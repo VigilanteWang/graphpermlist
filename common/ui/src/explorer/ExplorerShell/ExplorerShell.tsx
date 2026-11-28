@@ -41,7 +41,7 @@ export function ExplorerShell({
   const styles = useExplorerStyles();
   // 目录外壳保留筛选和展开记录，切换子页面时可以继续用同一份状态。
   const model = useExplorerController(client, viewportLayout);
-  const { resources, resource, familySource, families } = model.catalog;
+  const { resources, resource, legacyTotal, families } = model.catalog;
   return (
     <FluentProvider
       ref={model.root}
@@ -85,7 +85,7 @@ export function ExplorerShell({
           {resources.data?.dataState === 'ready' && model.resourceId === undefined && (
             <HomePage
               resources={resources.data}
-              familySource={familySource}
+              legacyTotal={legacyTotal}
               onBrowse={(resourceId) => model.navigate(resourceId, true)}
             />
           )}

@@ -43,7 +43,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
 3. Run the API against the scratch SQLite file with
    `PORT=3228 CORS_ORIGINS=http://127.0.0.1:5328 npm run start:api`. In
    another terminal run
-   `VITE_API_BASE_URL=http://127.0.0.1:3228/api/v1 npm run dev:web -- --port 5328 --strictPort`.
+   `VITE_API_BASE_URL=http://127.0.0.1:3228/api/v1 npm run dev -w @graph/web -- --port 5328 --strictPort`.
    Open `http://127.0.0.1:5328` and check the following.
 
    | Resource | Browse path | Visible definitions | Permission rows | RSC excluded |
@@ -82,13 +82,36 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    ```
 
    Expect the default suite to pass with the synthetic-only case skipped,
-   and all four targeted cases to pass with the extra manifest. A negative
+   and all six targeted cases to pass with the extra manifest. A negative
    test injects the invalid input only in scratch storage.
 6. Check that the production build still emits the existing API SPFx package
    and that React and compiled dependency checks pass. The website and SPFx
    retain API clients in this stage. Two-mode host initialization and
    SharePoint transport are #14. Actual tenant runtime, permissions and rollback
    to the previous verified schema 2 release are #15.
+
+## On-demand reads
+
+1. In the scratch website above, capture `/api/v1/resources` requests in
+   DevTools. Home only calls the resource list. Enter Graph and expect
+   `categories` and `families`. Enter Exchange, type a keyword, and change the
+   type, consent, family and disabled filters. Each change queries the scoped
+   list, and the family options stay fixed within Exchange. Power BI and
+   SharePoint each load their own permission list and family metadata. Graph's
+   unfiltered family endpoint returns 406 pairs.
+2. Query Graph detail `User.Read?permissionType=Delegated` and compare against
+   the previous PR head `668cbe0` with the same imported database. The body is
+   equivalent and SQLite uses `catalog_definition_value` for version/value.
+   Query Exchange and Exchange + Mail. Their candidate reads contain 73 and
+   13 definitions respectively, along with a separate lookup for the activity
+   pointer. Check that detail `allDefinitions` keeps hidden definitions while
+   `item.definitions` follows the active filters.
+3. Run `node --test tests/catalog.test.mjs tests/client.test.mjs tests/json-client.test.mjs`
+   after building. Expect version pinning across a second connection's commit,
+   same-type definition order, disabled-only family pairs, explicit empty
+   filters, legacy route fallback and cancellation to pass. The Chromium
+   suite compares the same ExplorerShell using HTTP and a published schema 2
+   snapshot. It also checks the legacy single-resource Home total of 1,664.
 
 Record `pass`, `change-needed` or `blocked` on [#18](https://github.com/VigilanteWang/graphpermlist/issues/18)
 with the step, expected/observed result and sanitized evidence.

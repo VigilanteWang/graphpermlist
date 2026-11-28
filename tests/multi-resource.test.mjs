@@ -96,6 +96,7 @@ test('default SQLite and schema 2 preserve all three sources, identity, metadata
   const { http, database, config, importer } = await openDatabase(t, join(dir, 'catalog.sqlite'));
   assert.deepEqual(await http.resources(), { dataState: 'not-imported', source: null, items: [] });
   await assert.rejects(http.categories(graph), { status: 404 });
+  await assert.rejects(http.families(graph), { status: 404 });
 
   // Reapply the additive migration over an existing Graph-only database.
   config.set('PERMISSIONS_CONFIG', await writeGraphManifest(join(dir, 'graph')));
@@ -146,6 +147,12 @@ test('default SQLite and schema 2 preserve all three sources, identity, metadata
 
     const allRows = await http.permissions(id, { showDisabled: true });
     assertParity(allRows, await json.permissions(id, { showDisabled: true }));
+    const pairKeys = items => items.map(({ category, family }) => JSON.stringify([category, family])).sort();
+    for (const category of [undefined, model.categories[0].category, '']) {
+      const [fromApi, fromSnapshot] = await Promise.all([http.families(id, category), json.families(id, category)]);
+      assertParity({ ...fromApi, items: pairKeys(fromApi.items) }, { ...fromSnapshot, items: pairKeys(fromSnapshot.items) });
+      assert.deepEqual(pairKeys(fromApi.items), pairKeys(model.families.filter(pair => category === undefined || pair.category === category)));
+    }
     const allDefinitions = allRows.items.flatMap(row => row.definitions.map(def => ({ ...def, value: row.value })));
     assert.equal(allDefinitions.length, expected.size);
     for (const definition of allDefinitions) {

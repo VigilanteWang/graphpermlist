@@ -45,16 +45,18 @@ installed source workspace. Keep original exports and SQLite databases local.
   `resources`. The command closes its connection on success or failure.
   Source metadata uses the configured filename.
 
-`TypeOrmCatalogReader` resolves an active version and maps its categories,
-families, and definitions using that version ID. `CatalogService` consumes
-plain snapshots and calls the shared query package. SQLite DDL remains in
-`apps/api/src/database/`.
+`TypeOrmCatalogReader` captures the activity pointers before reading definitions,
+navigation or counts for those versions. Detail uses the version/value index,
+scoped lists project matching candidates, and Home and keyword-free category
+views read SQL counts. The shared query package applies text matching, merges
+lists and formats categories. SQLite DDL remains in `apps/api/src/database/`.
 
 ## Read-only API examples
 
 ```sh
 curl http://localhost:3000/api/v1/resources
 curl http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-000000000000/categories
+curl 'http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-000000000000/families?category=exchange'
 curl 'http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-000000000000/permissions?q=Mail.Read&showDisabled=false'
 curl http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-000000000000/permissions/Mail.Read
 ```

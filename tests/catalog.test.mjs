@@ -16,7 +16,7 @@ const { validateEnvironment } = require('../apps/api/dist/configuration.js');
 const { configureApp } = require('../apps/api/dist/bootstrap.js');
 const { CatalogService } = require('../apps/api/dist/catalog/catalog.service.js');
 const { CatalogImportService } = require('../apps/api/dist/catalog/load/catalog-import.service.js');
-const { CatalogImport, CatalogDefinition, CatalogCategory, CatalogFamily } = require('../apps/api/dist/catalog/catalog.entities.js');
+const { CatalogImport, CatalogDefinition } = require('../apps/api/dist/catalog/catalog.entities.js');
 const { CATALOG_READER } = require('../apps/api/dist/catalog/read/catalog-reader.js');
 const { classifyPermission, CATEGORIES } = require('@graph/catalog-ingest');
 const graph = '00000003-0000-0000-c000-000000000000';
@@ -37,18 +37,19 @@ const expected = [
   ...source.oauth2PermissionScopes.map(d => ({ value: d.value, ...wire(d, 'Delegated') }))
 ];
 
-async function setup(t) {
+async function setup(t, { fileBacked = false } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'catalog-graph-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const configPath = await writeGraphManifest(directory);
+  const sqlitePath = fileBacked ? join(directory, 'catalog.sqlite') : ':memory:';
   const module = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(ConfigService).useValue(new ConfigService(validateEnvironment({ SQLITE_PATH: ':memory:', PERMISSIONS_CONFIG: configPath }))).compile();
+    .overrideProvider(ConfigService).useValue(new ConfigService(validateEnvironment({ SQLITE_PATH: sqlitePath, PERMISSIONS_CONFIG: configPath }))).compile();
   const app = module.createNestApplication({ logger: false });
   configureApp(app);
   await app.get(DataSource).runMigrations();
   await app.listen(0, '127.0.0.1');
   return { app, database: app.get(DataSource), importer: app.get(CatalogImportService),
-    config: app.get(ConfigService), base: `${await app.getUrl()}/api/v1/resources/${graph}` };
+    config: app.get(ConfigService), directory, base: `${await app.getUrl()}/api/v1/resources/${graph}` };
 }
 
 // Independent oracle derives search/consent/enabled semantics directly from official fields.
@@ -57,8 +58,8 @@ function oracle(query) {
     if (!query.showDisabled && !d.isEnabled) return false;
     if (query.permissionType && d.permissionType !== query.permissionType) return false;
     if (query.adminConsentRequired !== undefined && d.adminConsentRequired !== query.adminConsentRequired) return false;
-    if (query.category && classifyPermission(d.value).category !== query.category) return false;
-    if (query.family && classifyPermission(d.value).family !== query.family) return false;
+    if (query.category !== undefined && classifyPermission(d.value).category !== query.category) return false;
+    if (query.family !== undefined && classifyPermission(d.value).family !== query.family) return false;
     const q = query.q?.trim().toLowerCase();
     return !q || [d.value, d.id, d.title, d.description, d.userConsentTitle ?? '', d.userConsentDescription ?? '']
       .some(value => value.toLowerCase().includes(q));
@@ -66,7 +67,7 @@ function oracle(query) {
 }
 function keys(definitions) { return definitions.map(d => `${d.permissionType}/${d.id}`).sort(); }
 
-test('real snapshot, four HTTP APIs, matching definitions and consistent filtered counts', async t => {
+test('real snapshot, five HTTP APIs, matching definitions and consistent filtered counts', async t => {
   const { app, database, importer, base } = await setup(t);
   const get = async (path, query = {}) => {
     const response = await fetch(`${base}${path}?${new URLSearchParams(Object.entries(query).map(([k,v]) => [k,String(v)]))}`);
@@ -127,9 +128,11 @@ test('real snapshot, four HTTP APIs, matching definitions and consistent filtere
     });
 
     await t.test('filters, all search fields and category totals match an independent oracle', async () => {
-      const queries = [{}, {showDisabled: false}, {showDisabled: true}, {q:'  mAiL.rEaD  '},
+      const queries = [{}, {showDisabled: false}, {showDisabled: true}, {q:'  mAiL.rEaD  '}, {q:' \t\u00a0'},
         {q:'no-such-permission-xyz'}, {q:'%'}, {q:'_'}, {q:"' OR 1=1 --"}, {family:'Mail'},
         {family:'OpenID permissions'}, {family:'User-LifeCycleInfo'}, {category:'unknown-category'},
+        {category:''}, {family:''}, {family:'Mail',category:''}, {family:'',category:'exchange',q:'read'},
+        {family:'Mail',category:'exchange',q:'read',permissionType:'Delegated',adminConsentRequired:false},
         {permissionType:'Delegated',adminConsentRequired:false}, {permissionType:'Delegated',adminConsentRequired:true},
         {permissionType:'Application',adminConsentRequired:false}, {permissionType:'Application',adminConsentRequired:true},
         ...CATEGORIES.map(c => ({category:c.category,showDisabled:true})),
@@ -154,6 +157,28 @@ test('real snapshot, four HTTP APIs, matching definitions and consistent filtere
         }
         for (const row of list.items) assert.deepEqual(row.visibleTypes, [...new Set(row.definitions.map(d => d.permissionType))]);
       }
+    });
+
+    await t.test('family metadata returns exact referenced pairs across categories', async () => {
+      const all = await get('/families');
+      const key = ({ category, family }) => JSON.stringify([category, family]);
+      const pairs = new Set(expected.map(({ value }) => key(classifyPermission(value))));
+      assert.equal(all.dataState, 'ready');
+      assert.equal(all.items.length, pairs.size);
+      assert.deepEqual(new Set(all.items.map(key)), pairs);
+      assert.equal(all.source.sha256.length, 64);
+      assert.ok(all.items.filter(({ family }) => family === 'RoleManagement').length > 1);
+      assert.deepEqual((await get('/families', { category: 'exchange' })).items,
+        all.items.filter(({ category }) => category === 'exchange'));
+      for (const category of ['', 'Exchange', 'unknown-category']) {
+        assert.deepEqual(await get('/families', { category }), { ...all, items: [] });
+      }
+      for (const query of ['q=read', 'family=Mail', 'showDisabled=true', 'category=one&category=two', `category=${'a'.repeat(101)}`]) {
+        assert.equal((await fetch(`${base}/families?${query}`)).status, 400);
+      }
+      const unknown = await fetch(base.replace(graph, '11111111-1111-4111-8111-111111111111') + '/families');
+      assert.equal(unknown.status, 404);
+      assert.equal((await unknown.json()).message, 'Resource not found');
     });
 
     await t.test('disabled-only values, no matches and unknown/case-sensitive routes', async () => {
@@ -195,10 +220,11 @@ test('transactional publication, updated versions, corrupt input, rollback after
       assert.deepEqual(await catalog.permissions(graph,{showDisabled:true}),initial);
     }
     const changed = structuredClone(source);
-    const newRole = {...changed.appRoles[0], id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',value:'NewUnknownFamily.Read.All',isEnabled:true};
+    const newRole = {...changed.appRoles[0], id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',value:'NewUnknownFamily.Read.All',isEnabled:true};
     changed.appRoles.push(newRole);
-    // Distinct GUIDs of one type with the same value must both survive merging.
-    changed.appRoles.push({...newRole,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'});
+    // Distinct GUIDs of one type must survive in insertion order, even when a query uses an index.
+    const secondId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    changed.appRoles.push({...newRole,id:secondId});
     // A valid user/group-only app role is excluded from the ordinary application catalog.
     changed.appRoles.push({...newRole,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',value:'UsersOnly.Read',allowedMemberTypes:['User']});
     // One type disabled while the other stays enabled; detail must preserve both.
@@ -227,7 +253,12 @@ test('transactional publication, updated versions, corrupt input, rollback after
     assert.equal(current.definitionCount,1666);
     assert.equal(current.permissionCount,1037);
     assert.equal(current.items.find(d => d.value === newRole.value).category,'uncategorized');
-    assert.equal(current.items.find(d => d.value === newRole.value).definitions.length,2);
+    const ids = [newRole.id, secondId];
+    const scoped = await catalog.permissions(graph, { category: 'uncategorized', family: 'NewUnknownFamily' });
+    assert.deepEqual(scoped.items.find(d => d.value === newRole.value).definitions.map(d => d.id), ids);
+    const newDetail = await catalog.detail(graph, newRole.value, { q: secondId });
+    assert.deepEqual(newDetail.item.definitions.map(d => d.id), [secondId]);
+    assert.deepEqual(newDetail.allDefinitions.map(d => d.id), ids);
     assert.deepEqual(current.items.find(d => d.value === newRole.value).visibleTypes,['Application']);
     assert.ok(!current.items.some(d => d.value === 'UsersOnly.Read'));
     const mail = await catalog.detail(graph,'Mail.Read',{});
@@ -302,42 +333,64 @@ test('classification exact overrides, OIDC, complete prefixes and conservative f
   for (const d of expected) assert.ok(categories.has(classifyPermission(d.value).category));
 });
 
-test('injected TypeORM reader holds one version when the active snapshot changes mid-read', async t => {
-  const { app, database, importer } = await setup(t);
+test('all HTTP reads hold their selected version across a publication on a second SQLite connection', async t => {
+  const { app, database, importer, config, directory, base } = await setup(t, { fileBacked: true });
+  const publisher = new DataSource(database.options);
+  const release = Promise.withResolvers();
   try {
     const { resources: [{ versionId }] } = await importer.importFile();
-    const imports = database.getRepository(CatalogImport);
-    const old = await imports.findOneByOrFail({ id: versionId });
-    const nextId = 'reader-test-replacement';
-    await imports.insert({ ...old, id: nextId, displayName: 'Replacement', active: false });
-
-    const categories = database.getRepository(CatalogCategory);
-    const originalFind = categories.find.bind(categories);
-    categories.find = async options => {
-      await imports.update({ id: versionId }, { active: false });
-      await imports.update({ id: nextId }, { active: true });
-      return originalFind(options);
+    await publisher.initialize();
+    const resources = base.slice(0, -graph.length - 1);
+    const urls = [resources, ...['/families', '/categories', '/categories?q=read', '/permissions?category=exchange',
+      '/permissions/User.Read'].map(path => base + path)];
+    const get = async url => {
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      assert.equal(response.status, 200, url);
+      return response.json();
     };
-
+    const before = await Promise.all(urls.map(get));
     const reader = app.get(CATALOG_READER);
-    const snapshot = await reader.readActive(graph.toUpperCase());
-    assert.equal(snapshot.versionId, versionId);
-    assert.equal(snapshot.displayName, old.displayName);
-    assert.deepEqual(snapshot.source, old.source);
-    assert.equal(snapshot.classificationHash, old.classificationHash);
-    assert.ok(snapshot.categories.length);
-    assert.deepEqual(snapshot.families.length, await database.getRepository(CatalogFamily).countBy({ versionId }));
-    assert.equal(snapshot.definitions.length, expected.length);
-    for (const entry of [...snapshot.categories, ...snapshot.families, ...snapshot.definitions]) {
-      assert.equal(Object.getPrototypeOf(entry), Object.prototype);
-      assert.ok(!Object.hasOwn(entry, 'versionId'));
+    const pinned = Promise.withResolvers();
+    let reads = 0;
+    for (const method of ['activeVersion', 'activeVersions']) {
+      const read = reader[method].bind(reader);
+      reader[method] = async (...args) => {
+        const result = await read(...args);
+        assert.equal((Array.isArray(result) ? result[0] : result).versionId, versionId);
+        if (++reads === urls.length) pinned.resolve();
+        await release.promise;
+        return result;
+      };
     }
-    assert.deepEqual(await reader.readActive(graph), {
-      versionId: nextId, resourceId: graph, displayName: 'Replacement', browseMode: 'category',
-      source: old.source, classificationHash: old.classificationHash,
-      categories: [], families: [], definitions: []
+    const inFlight = Promise.all(urls.map(get));
+    await Promise.race([pinned.promise, inFlight.then(() => assert.fail('Requests completed before the publication'))]);
+    const disabled = { ...source.appRoles[0], value: 'OnlyDisabled.Read', isEnabled: false };
+    config.set('PERMISSIONS_CONFIG', await writeGraphManifest(join(directory, 'replacement'), JSON.stringify({
+      ...source, appRoles: [disabled], oauth2PermissionScopes: []
+    })));
+    try {
+      const update = await new CatalogImportService(publisher, config).importFile();
+      assert.notEqual(update.resources[0].versionId, versionId);
+    } finally {
+      for (const method of ['activeVersion', 'activeVersions']) delete reader[method];
+      release.resolve();
+      assert.deepEqual(await inFlight, before);
+    }
+    const home = await get(resources);
+    assert.notEqual(home.source.sha256, before[0].source.sha256);
+    assert.deepEqual(home.items.map(({ totalDefinitionCount, definitionCount, permissionCount }) =>
+      [totalDefinitionCount, definitionCount, permissionCount]), [[1, 0, 0]]);
+    const allFamilies = await get(base + '/families');
+    assert.deepEqual(allFamilies.items, [{ category: 'uncategorized', family: 'OnlyDisabled' }]);
+    assert.deepEqual(allFamilies.source, home.source);
+    assert.deepEqual(await get(base + '/categories'), {
+      dataState: 'ready', source: home.source, permissionCount: 0, definitionCount: 0, items: []
     });
+    assert.equal((await get(base + '/categories?showDisabled=true')).definitionCount, 1);
+    assert.equal((await fetch(base + '/permissions/User.Read')).status, 404);
   } finally {
+    release.resolve();
+    if (publisher.isInitialized) await publisher.destroy();
     await app.close();
   }
 });

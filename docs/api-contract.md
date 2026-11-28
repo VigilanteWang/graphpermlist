@@ -16,17 +16,20 @@ The path permission value is case-sensitive and URL encoded as one path segment.
 | --- | --- | --- |
 | `/resources` | `CatalogApiResourceListResponse` | Imported resource summaries; otherwise items=[], dataState=not-imported, source=null |
 | `/resources/{resourceId}/categories` | `CatalogApiCategoryListResponse` | Filtered category counts; unknown/unimported resource 404 |
+| `/resources/{resourceId}/families` | `CatalogApiFamilyListResponse` | Referenced category/family pairs; unknown/unimported resource 404 |
 | `/resources/{resourceId}/permissions` | `CatalogApiPermissionListResponse` | Filtered merged rows; unknown/unimported resource 404 |
 | `/resources/{resourceId}/permissions/{permissionValue}` | `CatalogApiPermissionDetailResponse` | Visible item plus all definitions; unknown/hidden value 404 |
 
-`GET /health` under the same prefix is an additional startup probe, not a fifth catalog API.
+`GET /health` under the same prefix is the startup probe.
 No credential is sent by the shared client; browser CORS origins are explicitly configured.
 
 ## Query parameters
 
 The categories, permission list and detail routes accept the same flat query object.
 Unknown/repeated query parameters and invalid values return 400 (no implicit Boolean conversion).
-The resource list has no query parameters. No pagination in V1.
+The resource list has no query parameters. The families route accepts only
+`category`. Unspecified category returns pairs across the resource. An unknown
+or empty category returns a ready empty list. No pagination in V1.
 
 | Parameter | Values/default | Meaning |
 | --- | --- | --- |
@@ -70,6 +73,12 @@ resource and is null for multiple resources. The other endpoints report the
 specified resource's source. Family-first resources publish the internal
 `all-permissions` category for the existing category query route.
 
+The families response contains `items` of `{ category, family }` without
+counts. A pair must be referenced by at least one ordinary definition.
+Disabled definitions count as references. The same family name may appear
+in multiple categories. Clients can filter, deduplicate and sort the display
+options within the current scope.
+
 `permissionCount` counts merged names; `definitionCount` counts matching definitions.
 Resource counts use default filters. Categories/list aggregate and category item counts
 use the exact current filter; empty categories are omitted. Details retain all type status
@@ -100,3 +109,9 @@ with `message: Internal server error`; never send database paths, SQL or stack t
 The shared client preserves HTTP status, normalizes text failures and distinguishes HTTP
 errors from network failures. UI displays loading, not-imported, no-results (#5) and API
 error states separately. API errors are not transformed into an empty imported catalog.
+
+The HTTP client supports the PR #10 Nest API. When that server explicitly reports
+the matching `Cannot GET .../families` route error, the client projects pairs from
+`permissions?showDisabled=true`. The single-resource Home also fills in its
+total when `totalDefinitionCount` is missing. Current API and schema 2 results
+provide both directly.

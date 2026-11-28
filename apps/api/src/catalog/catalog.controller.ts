@@ -1,7 +1,7 @@
-/** 目录的只读 HTTP 路由，接收 resource 列表、category 统计、permission 列表和详情请求。 */
+/** 目录的只读 HTTP 路由，接收 resource、category、family 及 permission 查询。 */
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
-import { EmptyQueryDto, PermissionQueryDto } from './permission-query.dto';
+import { EmptyQueryDto, FamilyQueryDto, PermissionQueryDto } from './permission-query.dto';
 
 /** /api/v1/resources 下的 HTTP 控制器，检查路径和查询参数后把查询交给 CatalogService。 */
 @Controller('resources')
@@ -17,6 +17,12 @@ export class CatalogController {
   @Get(':resourceId/categories')
   categories(@Param('resourceId', new ParseUUIDPipe()) resourceId: string, @Query() query: PermissionQueryDto) {
     return this.catalog.categories(resourceId, query);
+  }
+
+  /** family 导航的请求入口，仅接受可选的 category 作为范围。 */
+  @Get(':resourceId/families')
+  families(@Param('resourceId', new ParseUUIDPipe()) resourceId: string, @Query() { category }: FamilyQueryDto) {
+    return this.catalog.families(resourceId, category);
   }
 
   /** permission 列表的请求入口。可用 q 搜索，或用 category、permissionType 等字段缩小结果范围。 */

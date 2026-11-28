@@ -4,6 +4,7 @@ import type {
   CatalogQueryMetadata,
   CatalogResourceSummary,
   CategoryListResult,
+  FamilyListResult,
   PermissionDetailResult,
   PermissionListResult,
   ResourceListResult
@@ -23,6 +24,8 @@ export type CatalogApiResourceListResponse = Omit<CatalogApiResponse<ResourceLis
 };
 /** HTTP category 列表响应，包含筛选后的分类及计数。 */
 export type CatalogApiCategoryListResponse = CatalogApiResponse<CategoryListResult>;
+/** HTTP family 元数据响应，返回当前版本中被普通 definitions 引用的配对。 */
+export type CatalogApiFamilyListResponse = CatalogApiResponse<FamilyListResult>;
 /** HTTP permission 列表响应，包含合并行及计数。 */
 export type CatalogApiPermissionListResponse = CatalogApiResponse<PermissionListResult>;
 /** HTTP permission 详情响应，包含命中行和该 permission 的完整定义。 */

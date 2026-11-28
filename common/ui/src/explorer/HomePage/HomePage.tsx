@@ -11,14 +11,14 @@ import { useHomeStyles } from './HomePage.styles.js';
 /** 首页接收的目录列表、旧版目录统计查询状态，以及按 Resource App ID 打开浏览页的操作。 */
 interface HomePageProps {
   resources: ResourceListResult;
-  familySource: { data?: PermissionListResult; error?: string; retry: () => void };
+  legacyTotal: { data?: PermissionListResult; error?: string; retry: () => void };
   onBrowse: (resourceId: string) => void;
 }
 
 /** 目录首页。每个 resource 有独立的浏览入口和统计，提供来源记录时也显示来源详情。 */
 export function HomePage({
   resources,
-  familySource,
+  legacyTotal,
   onBrowse
 }: HomePageProps): React.ReactElement {
   const styles = useHomeStyles();
@@ -34,10 +34,10 @@ export function HomePage({
       </Body1>
       <ResourceCards
         resources={resources.items}
-        legacyTotalDefinitionCount={familySource.data?.definitionCount}
+        legacyTotalDefinitionCount={legacyTotal.data?.definitionCount}
         onBrowse={onBrowse}
       />
-      {familySource.error && <RequestError error={familySource.error} retry={familySource.retry} />}
+      {legacyTotal.error && <RequestError error={legacyTotal.error} retry={legacyTotal.retry} />}
       <CatalogAbout />
       {resources.items.map((resource) => {
         // 旧版单资源目录把来源放在列表顶层；新版目录的来源记录随各 resource 返回。

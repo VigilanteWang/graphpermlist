@@ -32,6 +32,10 @@ use one shared UI and select API or JSON through host configuration in #14.
 See the [increment plan](sharepoint-json-plan.md) for current scope and stage
 evidence. Earlier planning and delivery entries below are historical.
 
+PR #19 also delivers [on-demand catalog reads and family metadata](sharepoint-json-plan.md#on-demand-catalog-reads--18).
+See the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads)
+for query shape, compatibility and shared UI review.
+
 ## Human review at every stage completion
 
 At the end of each stage, publish an actionable human-review checklist as a comment

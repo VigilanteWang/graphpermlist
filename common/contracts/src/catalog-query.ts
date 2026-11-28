@@ -1,5 +1,5 @@
 /** 客户端的查询参数、目录概要、列表、计数和详情。 */
-import type { CatalogBrowseMode, CatalogCategoryMetadata, PermissionDefinition, PermissionType } from './catalog-model.js';
+import type { CatalogBrowseMode, CatalogCategoryMetadata, CatalogFamily, PermissionDefinition, PermissionType } from './catalog-model.js';
 
 /** 界面需要知道的目录状态。not-imported 表示尚无导入数据，ready 表示已有可查询数据。 */
 export type CatalogDataState = 'not-imported' | 'ready';
@@ -71,6 +71,10 @@ export interface ResourceListResult extends CatalogQueryMetadata {
 /** category 列表的中立查询结果，包含当前筛选下的分类和总数量。 */
 export interface CategoryListResult extends CatalogQueryMetadata, PermissionCounts {
   items: CatalogCategorySummary[];
+}
+/** family 元数据查询结果，保留 category 与 family 的配对，包含仅被 disabled definitions 引用的 pair。 */
+export interface FamilyListResult extends CatalogQueryMetadata {
+  items: CatalogFamily[];
 }
 /** permission 列表的中立查询结果，包含合并行和筛选数量。 */
 export interface PermissionListResult extends CatalogQueryMetadata, PermissionCounts {

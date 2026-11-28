@@ -1,11 +1,34 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-test('Chromium streams the real offline publication, verifies it and queries the pinned version', async ({ page }) => {
+async function browseExchange(page: Page) {
+  const family = page.getByLabel('Permission family', { exact: true });
+  const readOptions = () => family.locator('option').allTextContents();
+  await page.getByRole('button', { name: 'Browse Microsoft Graph', exact: true }).click();
+  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
+  const resourceOptions = await readOptions();
+  await page.getByRole('button', { name: 'Open Exchange', exact: true }).click();
+  await expect(family.locator('option:text-is("User")')).toHaveCount(0);
+  await expect(family.locator('option:text-is("Mail")')).toHaveCount(1);
+  const categoryOptions = await readOptions();
+
+  await family.selectOption('Mail');
+  await page.getByLabel('Permission type', { exact: true }).selectOption('Delegated');
+  await page.getByRole('textbox', { name: 'Search permissions', exact: true }).fill('Mail.Read');
+  const mail = page.getByRole('button', { name: 'Mail.Read', exact: true });
+  await expect(mail).toBeVisible();
+  const row = page.getByRole('row').filter({ has: mail });
+  await expect(row).toContainText('Delegated');
+  await expect(row).not.toContainText('Application');
+  expect(await readOptions()).toEqual(categoryOptions);
+  return { resourceOptions, categoryOptions, counts: await page.getByTestId('catalog-counts').textContent() };
+}
+
+test('Chromium verifies the offline publication and matches HTTP family browsing through ExplorerShell', async ({ page }) => {
   const dir = await mkdtemp(join(tmpdir(), 'catalog-json-browser-'));
   const generatedAt = '2026-11-20T00:00:00.000Z';
   const env = { ...process.env, PERMISSIONS_CONFIG: '' };
@@ -14,7 +37,7 @@ test('Chromium streams the real offline publication, verifies it and queries the
       '--generated-at', generatedAt], { env, timeout: 15_000 });
     const manifest = JSON.parse(await readFile(join(dir, 'current.json'), 'utf8'));
     const requested: string[] = [];
-    await page.route('**/stage-13-files/*', async route => {
+    await page.route('**/catalog-json-files/*', async route => {
       const file = new URL(route.request().url()).pathname.split('/').at(-1)!;
       requested.push(file);
       if (file === 'current.json' || file === manifest.snapshot) {
@@ -24,10 +47,19 @@ test('Chromium streams the real offline publication, verifies it and queries the
       }
     });
     await page.goto('/');
+    const apiBrowse = await browseExchange(page);
+    const host = `/@fs${resolve('tests/browser/json-host.ts')}`;
+    await page.route('**/catalog-json-browser-host', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en"><meta charset="UTF-8"><title>JSON test host</title><div id="root"></div><script type="module" src="${host}"></script></html>`
+    }));
+    const unexpectedApiCalls: string[] = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname.startsWith('/api/v1/resources')) unexpectedApiCalls.push(request.url());
+    });
+    await page.goto('/catalog-json-browser-host');
     const result = await page.evaluate(async moduleUrl => {
-      const { JsonCatalogClient } = await import(moduleUrl);
-      const client = new JsonCatalogClient((file: string, signal: AbortSignal) =>
-        fetch(`/stage-13-files/${file}`, { signal, cache: 'no-store', redirect: 'error' }));
+      const { client } = await import(moduleUrl);
       const [resources, detail] = await Promise.all([
         client.resources(),
         client.detail('00000003-0000-0000-c000-000000000000', 'Mail.Read', { adminConsentRequired: false })
@@ -41,7 +73,7 @@ test('Chromium streams the real offline publication, verifies it and queries the
         artifact: resources.artifact,
         nodePresent: 'process' in globalThis || 'require' in globalThis
       };
-    }, `/@fs${resolve('catalog/json-client/dist/esm/index.js')}`);
+    }, host);
     expect(result).toMatchObject({
       counts: [1660, 1664], definitions: [1, 2], types: ['Delegated'],
       source: { generatedAt, excludedRscCount: 60 },
@@ -49,6 +81,8 @@ test('Chromium streams the real offline publication, verifies it and queries the
       nodePresent: false
     });
     expect(result.source).not.toHaveProperty('importedAt');
+    expect(await browseExchange(page)).toEqual(apiBrowse);
+    expect(unexpectedApiCalls).toEqual([]);
     expect(requested).toEqual(['current.json', manifest.snapshot]);
   } finally {
     await rm(dir, { recursive: true, force: true });

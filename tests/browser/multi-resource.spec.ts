@@ -1,7 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import type { CatalogApiResourceListResponse } from '../../common/contracts/src/index.js';
 
-const api = `http://127.0.0.1:${Number(process.env.CATALOG_TEST_API_PORT ?? 3000)}/api/v1/resources`;
+const apiOrigin = `http://127.0.0.1:${Number(process.env.CATALOG_TEST_API_PORT ?? 3000)}`;
+const resourcesPath = '/api/v1/resources';
+const api = `${apiOrigin}${resourcesPath}`;
+const graphPath = `${resourcesPath}/00000003-0000-0000-c000-000000000000`;
+const powerBiPath = `${resourcesPath}/00000009-0000-0000-c000-000000000000`;
+const sharePointPath = `${resourcesPath}/00000003-0000-0ff1-ce00-000000000000`;
 const verificationId = 'aaaaaaaa-0000-4000-8000-000000000004';
 
 async function readResources(request: APIRequestContext): Promise<CatalogApiResourceListResponse['items']> {
@@ -15,6 +20,128 @@ async function readResources(request: APIRequestContext): Promise<CatalogApiReso
 function resourceNav(page: Page, displayName: string) {
   return page.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: displayName, exact: true });
 }
+
+function catalogPath(url: string): string | undefined {
+  const parsed = new URL(url);
+  if (parsed.origin !== apiOrigin || !parsed.pathname.startsWith(resourcesPath)) return undefined;
+  parsed.searchParams.sort();
+  return parsed.pathname + parsed.search;
+}
+
+function trackCatalogRequests(page: Page): string[] {
+  const calls: string[] = [];
+  page.on('request', request => {
+    const path = catalogPath(request.url());
+    if (path) calls.push(path);
+  });
+  return calls;
+}
+
+test('modern HTTP sends one family metadata request per resource and keeps filter queries scoped', async ({ page }) => {
+  const calls = trackCatalogRequests(page);
+  const family = page.getByLabel('Permission family', { exact: true });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Browse Microsoft Graph', exact: true }))
+    .toHaveAccessibleDescription(/1664 definitions including disabled/);
+  expect(calls.splice(0)).toEqual([resourcesPath]);
+
+  for (const [name, resourcePath, firstFamily] of [
+    ['Power BI Service', powerBiPath, 'Tenant'],
+    ['SharePoint Online', sharePointPath, 'Sites']
+  ]) {
+    await resourceNav(page, name).click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^${firstFamily} \\(\\d+\\)$`) })).toBeVisible();
+    await expect(family.locator(`option:text-is("${firstFamily}")`)).toHaveCount(1);
+    expect(calls.splice(0).sort()).toEqual([`${resourcePath}/families`, `${resourcePath}/permissions`]);
+  }
+
+  await resourceNav(page, 'Microsoft Graph').click();
+  await expect(page.getByRole('button', { name: 'Open Exchange', exact: true })).toBeVisible();
+  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
+  // RoleManagement belongs to multiple Graph categories and appears once in the dropdown.
+  await expect(family.locator('option:text-is("RoleManagement")')).toHaveCount(1);
+  expect(calls.splice(0).sort()).toEqual([`${graphPath}/categories`, `${graphPath}/families`]);
+
+  await page.getByRole('button', { name: 'Open Exchange', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Mail \(/ })).toBeVisible();
+  await expect(family.locator('option:text-is("User")')).toHaveCount(0);
+  await expect(family.locator('option:text-is("RoleManagement")')).toHaveCount(1);
+  const readFamilyOptions = () => family.locator('option').allTextContents();
+  const exchangeOptions = await readFamilyOptions();
+  const permissionsPath = `${graphPath}/permissions`;
+  expect(calls.splice(0)).toEqual([`${permissionsPath}?category=exchange`]);
+
+  const query = new URLSearchParams({ category: 'exchange' });
+  for (const [field, value, change] of [
+    ['q', 'Mail.Read', () => page.getByRole('textbox', { name: 'Search permissions', exact: true }).fill('Mail.Read')],
+    ['permissionType', 'Delegated', () => page.getByLabel('Permission type', { exact: true }).selectOption('Delegated')],
+    ['adminConsentRequired', 'false', () => page.getByLabel('Admin consent', { exact: true }).selectOption('false')],
+    ['family', 'Mail', () => family.selectOption('Mail')],
+    ['showDisabled', 'true', () => page.getByRole('checkbox', { name: 'Show disabled', exact: true }).check()]
+  ] as const) {
+    query.set(field, value);
+    query.sort();
+    const expected = `${permissionsPath}?${query}`;
+    await Promise.all([
+      page.waitForResponse(response => response.ok() && catalogPath(response.url()) === expected),
+      change()
+    ]);
+    expect(calls.splice(0)).toEqual([expected]);
+  }
+  await expect(page.getByRole('button', { name: 'Mail.Read', exact: true })).toBeVisible();
+  expect(await readFamilyOptions()).toEqual(exchangeOptions);
+
+  await page.getByRole('button', { name: 'Back to categories', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open Exchange', exact: true })).toBeVisible();
+  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
+  query.delete('category');
+  expect(calls).toEqual([`${graphPath}/categories?${query}`]);
+});
+
+test('PR #10 HTTP responses keep the Home total and restore family options through the legacy list', async ({ page }) => {
+  const calls = trackCatalogRequests(page);
+  await page.route(api, async route => {
+    const response = await route.fetch();
+    const body: CatalogApiResourceListResponse = await response.json();
+    const graph = body.items.find(item => item.displayName === 'Microsoft Graph');
+    if (!graph?.source) throw new Error('Missing Graph source for the legacy catalog response.');
+    const { resourceId, displayName, permissionCount, definitionCount } = graph;
+    await route.fulfill({
+      response,
+      json: { dataState: 'ready', source: graph.source, items: [{ resourceId, displayName, permissionCount, definitionCount }] }
+    });
+  });
+  await page.route(`${apiOrigin}${graphPath}/families`, route => route.fulfill({
+    status: 404,
+    json: { statusCode: 404, message: `Cannot GET ${graphPath}/families`, error: 'Not Found' }
+  }));
+  let releaseTotal!: () => void;
+  const pendingTotal = new Promise<void>(resolve => { releaseTotal = resolve; });
+  const allPermissions = `${graphPath}/permissions?showDisabled=true`;
+  await page.route(`${apiOrigin}${allPermissions}`, async route => {
+    const response = await route.fetch();
+    await pendingTotal;
+    await route.fulfill({ response });
+  });
+
+  await page.goto('/');
+  const graphCard = page.getByRole('button', { name: 'Browse Microsoft Graph', exact: true });
+  try {
+    await expect(graphCard).toBeEnabled();
+    await expect(graphCard).toHaveAccessibleDescription(/1660 enabled definitions$/);
+  } finally {
+    releaseTotal();
+  }
+  await expect(graphCard).toHaveAccessibleDescription(/1660 enabled definitions 1664 definitions including disabled/);
+  expect(calls.splice(0)).toEqual([resourcesPath, allPermissions]);
+
+  await graphCard.click();
+  await expect(page.getByRole('button', { name: 'Open Exchange', exact: true })).toBeVisible();
+  const family = page.getByLabel('Permission family', { exact: true });
+  await expect(family.locator('option:text-is("Mail")')).toHaveCount(1);
+  expect(calls.sort()).toEqual([`${graphPath}/categories`, `${graphPath}/families`, allPermissions]);
+});
 
 test('Home and navigation discover real API resources with their own counts and sources', async ({ page, request }) => {
   const resources = await readResources(request);

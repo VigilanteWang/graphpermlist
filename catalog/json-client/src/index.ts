@@ -1,10 +1,12 @@
 /** 从 current.json 找到并校验目录快照。界面随后可以从内存里的快照查询列表、计数和详情。 */
 import type {
-  CatalogClient, CatalogJsonArtifactMetadata, CatalogJsonResource, CatalogJsonSnapshot,
-  CatalogJsonSnapshotSource, CategoryListResult, PermissionDetailResult, PermissionListResult,
+  CatalogClient, CatalogFamily, CatalogJsonArtifactMetadata, CatalogJsonResource, CatalogJsonSnapshot,
+  CatalogJsonSnapshotSource, CategoryListResult, FamilyListResult, PermissionDetailResult, PermissionListResult,
   PermissionQueryOptions, ResourceListResult
 } from '@graph/contracts';
-import { countPermissions, queryCategories, queryDetail, queryPermissions } from '@graph/catalog-core';
+import {
+  categorySummaries, countCategoryDefinitions, countEnabledDefinitions, countPermissions, queryDetail, queryPermissions
+} from '@graph/catalog-core';
 import {
   JSON_MANIFEST_FILE, JSON_MANIFEST_MAX_BYTES, JSON_SNAPSHOT_MAX_BYTES,
   JsonCatalogError, readJsonManifest, readJsonSnapshot
@@ -20,6 +22,7 @@ export type JsonCatalogState = 'idle' | 'loading' | 'ready' | 'refreshing';
 interface Publication {
   snapshot: CatalogJsonSnapshot;
   artifact: CatalogJsonArtifactMetadata;
+  referencedFamilies: ReadonlyMap<string, readonly CatalogFamily[]>;
 }
 
 /** 多个调用共用的一次加载。subscribers 是等待结果的调用数，降到零时可以取消下载。 */
@@ -117,6 +120,14 @@ function findResource(publication: Publication, resourceId: string): CatalogJson
   return resource;
 }
 
+/** 已校验发布物的 family 索引。旧 schema 2 快照可能含有未被 definitions 引用的配对，导航只显示有引用的项。 */
+function indexReferencedFamilies(snapshot: CatalogJsonSnapshot): ReadonlyMap<string, readonly CatalogFamily[]> {
+  return new Map(snapshot.resources.map(resource => {
+    const referenced = new Set(resource.definitions.map(({ category, family }) => JSON.stringify([category, family])));
+    return [resource.resourceId, resource.families.filter(({ category, family }) => referenced.has(JSON.stringify([category, family])))];
+  }));
+}
+
 /** schema 2 的 resource 来源。快照生成时间对整批 resource 一致。 */
 function resourceSource(resource: CatalogJsonResource, generatedAt: string): CatalogJsonSnapshotSource {
   return { ...resource.source, generatedAt };
@@ -162,7 +173,7 @@ export class JsonCatalogClient implements CatalogClient {
     const { snapshot } = publication;
     const items = snapshot.resources.map(resource => {
       const { resourceId, displayName, definitions } = resource;
-      const counts = countPermissions(queryPermissions(resourceId, definitions));
+      const counts = countEnabledDefinitions(definitions);
       return {
         resourceId, displayName, ...counts,
         browseMode: resource.browseMode,
@@ -178,8 +189,18 @@ export class JsonCatalogClient implements CatalogClient {
     const publication = await this.getPublication(signal);
     checkAborted(signal);
     const resource = findResource(publication, resourceId);
-    const rows = queryPermissions(resource.resourceId, resource.definitions, query);
-    return { ...queryMetadata(publication, resource), ...countPermissions(rows), items: queryCategories(resource.categories, rows) };
+    const { byCategory, ...counts } = countCategoryDefinitions(resource.definitions, query);
+    return { ...queryMetadata(publication, resource), ...counts, items: categorySummaries(resource.categories, byCategory) };
+  }
+
+  /** family 导航查询，只返回被普通 definitions 引用的配对，禁用定义也算引用。 */
+  async families(resourceId: string, category?: string, signal?: AbortSignal): Promise<FamilyListResult> {
+    const publication = await this.getPublication(signal);
+    checkAborted(signal);
+    const resource = findResource(publication, resourceId);
+    const families = publication.referencedFamilies.get(resource.resourceId) ?? [];
+    const items = families.filter(item => category === undefined || item.category === category).map(item => ({ ...item }));
+    return { ...queryMetadata(publication, resource), items };
   }
 
   /** permission 列表查询，返回合并行和筛选统计。复制行内 definitions，让调用方修改结果时保留快照原样。 */
@@ -222,8 +243,10 @@ export class JsonCatalogClient implements CatalogClient {
           const manifest = readJsonManifest(await loadBytes(this.loader, JSON_MANIFEST_FILE, JSON_MANIFEST_MAX_BYTES, signal));
           const bytes = await loadBytes(this.loader, manifest.snapshot, JSON_SNAPSHOT_MAX_BYTES, signal);
           const snapshot = await readJsonSnapshot(bytes, manifest);
-          const publication = { snapshot, artifact: { schemaVersion: manifest.schemaVersion,
-            version: manifest.version, sha256: manifest.artifactSha256 } };
+          const publication = {
+            snapshot, referencedFamilies: indexReferencedFamilies(snapshot), artifact: { schemaVersion: manifest.schemaVersion,
+              version: manifest.version, sha256: manifest.artifactSha256 }
+          };
           // 被全部订阅者取消的旧任务即使迟到，也不能覆盖新任务或清除新任务状态。
           checkAborted(signal);
           if (this.flight === flight) this.current = publication;

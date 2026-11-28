@@ -16,6 +16,64 @@ const orderText = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
 export const countPermissions = (rows: readonly MergedPermissionRow[]): PermissionCounts => ({ permissionCount: rows.length,
   definitionCount: rows.reduce((sum, row) => sum + row.definitions.length, 0) });
 
+/** 一条 definition 的匹配规则。搜索词在开始一次查询时统一去空格并转成小写。 */
+function matchesDefinition(entry: CatalogDefinitionEntry, query: PermissionQueryOptions, q: string): boolean {
+  const definition = entry.definition;
+  // 搜索和其他筛选必须命中同一条 definition。同名 Application 与 Delegated 不会共享 consent 或文案。
+  if ((!query.showDisabled && !definition.isEnabled)
+    || (query.category !== undefined && query.category !== entry.category)
+    || (query.family !== undefined && query.family !== entry.family)
+    || (query.permissionType !== undefined && definition.permissionType !== query.permissionType)
+    || (query.adminConsentRequired !== undefined && definition.adminConsentRequired !== query.adminConsentRequired)) return false;
+  if (!q) return true;
+  const fields = [entry.value, definition.id, definition.title, definition.description];
+  if (definition.permissionType === 'Delegated') fields.push(definition.userConsentTitle, definition.userConsentDescription);
+  return fields.some(text => text.toLowerCase().includes(q));
+}
+
+/** resource 概览的计数，免去为整版 definitions 构造并排序列表。 */
+export function countEnabledDefinitions(entries: readonly CatalogDefinitionEntry[]): PermissionCounts {
+  const values = new Set<string>();
+  let definitionCount = 0;
+  for (const entry of entries) {
+    if (!entry.definition.isEnabled) continue;
+    values.add(entry.value);
+    definitionCount++;
+  }
+  return { permissionCount: values.size, definitionCount };
+}
+
+/** 同一次匹配所得的 resource 总数和各 category 的计数。 */
+export interface CategoryCounts extends PermissionCounts {
+  byCategory: ReadonlyMap<string, PermissionCounts>;
+}
+
+/** 直接统计命中 definitions。整体及各 category 分别按精确 value 去重，保持两种计数口径。 */
+export function countCategoryDefinitions(
+  entries: readonly CatalogDefinitionEntry[], query: PermissionQueryOptions = {}
+): CategoryCounts {
+  const q = query.q?.trim().toLowerCase() ?? '';
+  const values = new Set<string>();
+  const groups = new Map<string, { values: Set<string>; definitionCount: number }>();
+  let definitionCount = 0;
+  for (const entry of entries) {
+    if (!matchesDefinition(entry, query, q)) continue;
+    values.add(entry.value);
+    definitionCount++;
+    let group = groups.get(entry.category);
+    if (!group) {
+      group = { values: new Set(), definitionCount: 0 };
+      groups.set(entry.category, group);
+    }
+    group.values.add(entry.value);
+    group.definitionCount++;
+  }
+  const byCategory = new Map([...groups].map(([category, group]) => [
+    category, { permissionCount: group.values.size, definitionCount: group.definitionCount }
+  ]));
+  return { permissionCount: values.size, definitionCount, byCategory };
+}
+
 /**
  * 先筛选一个 resource 里的 definitions，再把同名 permission 放到同一行。
  * @param resourceId - 当前 resource 的 App ID。
@@ -29,23 +87,14 @@ export function queryPermissions(
   const q = query.q?.trim().toLowerCase() ?? '';
   const merged = new Map<string, MergedPermissionRow>();
   for (const entry of entries) {
-    const definition = entry.definition;
-    // 搜索词只命中 Delegated 文案时，即使同名 Application 满足 consent 筛选，这条 Application 也不会显示。
-    if ((!query.showDisabled && !definition.isEnabled)
-      || (query.category !== undefined && query.category !== entry.category)
-      || (query.family !== undefined && query.family !== entry.family)
-      || (query.permissionType !== undefined && definition.permissionType !== query.permissionType)
-      || (query.adminConsentRequired !== undefined && definition.adminConsentRequired !== query.adminConsentRequired)) continue;
-    const search = [entry.value, definition.id, definition.title, definition.description];
-    if (definition.permissionType === 'Delegated') search.push(definition.userConsentTitle, definition.userConsentDescription);
-    if (q && !search.some(text => text.toLowerCase().includes(q))) continue;
+    if (!matchesDefinition(entry, query, q)) continue;
     let row = merged.get(entry.value);
     if (!row) {
       row = { resourceId, value: entry.value, category: entry.category, family: entry.family,
         visibleTypes: [], definitions: [] };
       merged.set(entry.value, row);
     }
-    row.definitions.push(definition);
+    row.definitions.push(entry.definition);
   }
   return [...merged.values()].sort((a, b) => orderText(a.value, b.value)).map(row => {
     // 同一行先显示 Application 再显示 Delegated，同类型 definitions 按传入顺序显示。
@@ -59,9 +108,21 @@ export function queryPermissions(
 export function queryCategories(
   categories: readonly CatalogCategoryMetadata[], rows: readonly MergedPermissionRow[]
 ): CatalogCategorySummary[] {
-  return categories.map(({ category, displayName, description }) => ({ category, displayName, description,
-    ...countPermissions(rows.filter(row => row.category === category)) })).filter(item => item.permissionCount > 0)
-    .sort((a, b) => orderText(a.displayName, b.displayName));
+  const counts = new Map(categories.map(({ category }) =>
+    [category, countPermissions(rows.filter(row => row.category === category))]));
+  return categorySummaries(categories, counts);
+}
+
+/** 将 category 元数据与命中数合成卡片，沿用按显示名称排序和隐藏零结果的规则。 */
+export function categorySummaries(
+  categories: readonly CatalogCategoryMetadata[], counts: ReadonlyMap<string, PermissionCounts>
+): CatalogCategorySummary[] {
+  const items: CatalogCategorySummary[] = [];
+  for (const { category, displayName, description } of categories) {
+    const count = counts.get(category);
+    if (count?.permissionCount) items.push({ category, displayName, description, ...count });
+  }
+  return items.sort((a, b) => orderText(a.displayName, b.displayName));
 }
 
 /**

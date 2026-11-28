@@ -11,6 +11,11 @@ const parseBoolean = ({ value }: { value: unknown }): unknown => value === 'true
 /** 不接受查询参数的接口使用的 DTO，例如 resource 列表。 */
 export class EmptyQueryDto {}
 
+/** family 导航元数据的可选 category 范围。 */
+export class FamilyQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) category?: string;
+}
+
 /** permission 搜索和筛选参数。每项都可省略，传入时必须符合对应的类型、长度或取值要求。 */
 export class PermissionQueryDto implements PermissionQueryOptions {
   @IsOptional() @IsString() @MaxLength(500) q?: string;

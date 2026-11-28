@@ -38,28 +38,33 @@ export function useExplorerCatalog(
     resourceId === undefined && items?.length === 1 && items[0].totalDefinitionCount === undefined
       ? items[0]
       : undefined;
-  const familyResourceId = selectedId || legacyHomeResource?.resourceId || '';
-  // family 选项来自包含禁用项的 permission 列表。固定参数让选项不会随搜索或筛选条件变化而缩小。
+  const legacyHomeId = legacyHomeResource?.resourceId ?? '';
+  const legacyTotalLoad = React.useCallback(
+    (signal: AbortSignal) => client.permissions(legacyHomeId, { showDisabled: true }, signal),
+    [client, legacyHomeId]
+  );
+  // 每次进入 resource 读取一次元数据。切换 category 或筛选条件时，继续使用同一份 family 选项。
   const familiesLoad = React.useCallback(
-    (signal: AbortSignal) => client.permissions(familyResourceId, { showDisabled: true }, signal),
-    [client, familyResourceId]
+    (signal: AbortSignal) => client.families(selectedId, undefined, signal),
+    [client, selectedId]
   );
   // 每次渲染都按相同顺序调用各路 Hook。传入 undefined 时，该路的 Effect 会跳过请求。
   // 直接按 family 浏览时不请求 category；当前没有 category 筛选，查询覆盖整个 resource。
   const categories = useCatalogRequest(resource && !showFamilies ? categoriesLoad : undefined);
   const rows = useCatalogRequest(resource && showFamilies ? rowsLoad : undefined);
-  const familySource = useCatalogRequest(familyResourceId ? familiesLoad : undefined);
-  // 从已有结果里提取 family 名称。进入 category 后只取该 category 的行，再去重排序。
+  const familySource = useCatalogRequest(resource ? familiesLoad : undefined);
+  const legacyTotal = useCatalogRequest(legacyHomeResource ? legacyTotalLoad : undefined);
+  // 进入 category 后在本地限定范围，再对 family 名称去重和排序。
   const families = React.useMemo(
     () =>
       [
         ...new Set(
           familySource.data?.items
-            .filter((row) => !category || row.category === category.category)
-            .map((row) => row.family) ?? []
+            .filter((pair) => !category || pair.category === category.category)
+            .map((pair) => pair.family) ?? []
         )
       ].sort(),
     [familySource.data, category]
   );
-  return { resources, resource, showFamilies, categories, rows, familySource, families };
+  return { resources, resource, showFamilies, categories, rows, familySource, families, legacyTotal };
 }

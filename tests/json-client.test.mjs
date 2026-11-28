@@ -64,7 +64,7 @@ function clientFor(files = publication()) {
   return { client, calls };
 }
 
-test('JSON client pins a verified publication and serves all four queries from memory', async () => {
+test('JSON client pins a verified publication and serves directory queries from memory', async () => {
   const data = snapshot();
   const files = publication(data);
   const { client, calls } = clientFor(files);
@@ -82,6 +82,7 @@ test('JSON client pins a verified publication and serves all four queries from m
     ...metadata, permissionCount: 1, definitionCount: 4,
     items: [{ ...category, permissionCount: 1, definitionCount: 4 }]
   });
+  assert.deepEqual(await client.families(resourceId), { ...metadata, items: data.resources[0].families });
   const app = application(appId).definition;
   const otherApp = application(otherAppId).definition;
   const user = delegated().definition;
@@ -108,6 +109,45 @@ test('JSON client pins a verified publication and serves all four queries from m
   await assert.rejects(client.permissions(absentResourceId), { code: 'not-found' });
   await client.load();
   assert.deepEqual(calls.map(({ file }) => file), ['current.json', files.manifest.snapshot]);
+});
+
+test('family metadata keeps referenced pairs, including disabled-only families, across refresh and cancellation', async () => {
+  const initial = snapshot();
+  const { families, definitions, categories } = initial.resources[0];
+  const secondCategory = { category: 'second', displayName: 'Second service', description: 'Another category' };
+  categories.push(secondCategory);
+  const disabledValue = 'DisabledOnly.Read';
+  const disabledOnly = { category: category.category, family: 'DisabledOnly' };
+  const crossCategory = { category: secondCategory.category, family: 'Example' };
+  families.push({ category: category.category, family: 'Unreferenced' }, disabledOnly, crossCategory);
+  const extra = application('55555555-5555-4555-8555-555555555555', false);
+  definitions.push({ ...extra, ...disabledOnly, value: disabledValue, rawDefinition: { ...extra.rawDefinition, value: disabledValue } });
+  const another = application('66666666-6666-4666-8666-666666666666');
+  definitions.push({ ...another, ...crossCategory, value: 'Example.Write', rawDefinition: { ...another.rawDefinition, value: 'Example.Write' } });
+
+  let files = publication(initial);
+  const client = new JsonCatalogClient(async file => fileResponse(files, file));
+  const all = await client.families(resourceId.toUpperCase());
+  assert.deepEqual(all.items, [families[0], disabledOnly, crossCategory]);
+  assert.deepEqual(await client.families(resourceId, secondCategory.category), { ...all, items: [crossCategory] });
+  assert.deepEqual(await client.families(resourceId, ''), { ...all, items: [] });
+  all.items[0].family = 'Mutated';
+  assert.equal((await client.families(resourceId)).items[0].family, 'Example');
+  await assert.rejects(client.families(absentResourceId), { code: 'not-found' });
+  const abort = new AbortController();
+  abort.abort();
+  await assert.rejects(client.families(resourceId, undefined, abort.signal), { name: 'AbortError' });
+  assert.equal((await client.families(resourceId)).items.length, 3);
+
+  const replacement = snapshot('test-v2');
+  files = { ...publication(replacement), bytes: '{}' };
+  await assert.rejects(client.refresh(), { code: 'invalid-snapshot' });
+  assert.equal((await client.families(resourceId)).items.length, 3);
+  files = publication(replacement);
+  await client.refresh();
+  const refreshed = await client.families(resourceId);
+  assert.equal(refreshed.artifact.version, replacement.version);
+  assert.deepEqual(refreshed.items, replacement.resources[0].families);
 });
 
 test('consumer edits to query results cannot change the pinned publication', async () => {

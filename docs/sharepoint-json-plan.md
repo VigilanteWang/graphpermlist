@@ -749,3 +749,92 @@ Chromium passed 33 tests on loopback ports 3241/5341 and four additional checks
 with the fourth-resource manifest.
 Source scan and `git diff --check` passed. The [current checklist](verification/spfx-json-3-human-review.md)
 shows only the supported configuration. Actual SharePoint remains for #15.
+
+## On-demand catalog reads — #18
+
+[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) continues from
+`668cbe0`. Each HTTP request pins the activity pointer or pointer set before
+read-side SQL. Details use the version/value index and lists retrieve only the
+four fields needed by the query core. Home and keyword-free categories use SQL
+counts. Keyword categories apply exact filters in SQLite and use the shared
+JavaScript matcher and counters for text. JSON uses the same query rules and
+builds its referenced family index from each verified schema 2 release.
+
+The shared UI loads family metadata once per resource visit and scopes the
+dropdown locally. The PR #10 HTTP service remains supported. Its missing
+`totalDefinitionCount` triggers an independent Home count request. Its explicit
+missing-route error triggers a family fallback. Current API and JSON modes
+provide those values directly. The [API contract](api-contract.md) and
+[manual checks](verification/spfx-json-3-human-review.md#on-demand-reads)
+describe the five queries, error behavior and navigation.
+
+### Default catalog measurements
+
+Both builds use the same locally imported SQLite snapshot and Node 22.16.0.
+The independent client measures from request to receipt of the uncompressed
+body on loopback, with 120 requests per route and concurrency after warm-up.
+Rows count SQLite driver output including version lookups and metadata.
+Thirty HTTP comparisons passed, including validation errors and source fields.
+The family comparison uses the old unfiltered permissions response projected
+to unique category/family pairs.
+
+| Query | SQL statements / driver rows before → after | Body bytes before → after | Concurrent 1 p95 ms | Concurrent 8 p95 ms |
+| --- | --- | --- | ---: | ---: |
+| Home | 10 / 2,421 → 2 / 6 | 1,289 → 1,289 | 8.56 → 2.27 | 110.75 → 27.93 |
+| Graph categories, no keyword | 4 / 2,088 → 3 / 35 | 3,383 → 3,383 | 7.64 → 4.23 | 97.30 → 44.19 |
+| Graph categories, `q=read` | 4 / 2,088 → 3 / 1,678 | 3,381 → 3,381 | 8.40 → 5.91 | 109.10 → 67.28 |
+| Graph categories, `q=read` + Exchange/Mail/Delegated/false consent | 4 / 2,088 → 3 / 26 | 478 → 478 | 8.53 → 0.79 | 88.70 → 10.94 |
+| Graph family options | 4 / 2,088 → 2 / 407 | 1,028,130 → 22,756 | 11.30 → 0.69 | 131.04 → 4.92 |
+| Exchange permissions | 4 / 2,088 → 2 / 74 | 44,760 → 44,760 | 6.05 → 1.08 | 82.79 → 11.16 |
+| Exchange + Mail with the same filters | 4 / 2,088 → 2 / 14 | 4,609 → 4,609 | 6.53 → 0.71 | 81.98 → 7.02 |
+| Graph `User.Read` with Delegated | 4 / 2,088 → 2 / 2 | 1,743 → 1,743 | 5.89 → 0.40 | 79.51 → 2.56 |
+
+`EXPLAIN QUERY PLAN` shows `catalog_definition_value(versionId,value)` for
+detail and the family covering index for metadata. Scoped lists search within
+the version, filter category/family there and explicitly sort by rowid to
+preserve the imported definition order. Driver rows measure projected data
+returned to Node. The scope predicates can still scan the selected version
+using the existing indexes.
+
+### Growth sample and next-stage measurements
+
+A separate graph sample has 16,640 active definitions and 1,664 historical.
+Each representative route used 48 requests per concurrency after warm-up.
+`q=read` categories reads 16,600 candidates after the enabled gate and
+matches 15,090. Its concurrent-1 p95 fell from 102.78 to 66.21 ms. The
+shared matching/counting function p95 was 6.58 ms, compared with 14.40 ms
+for the original permission merge function alone. The same query with
+Exchange, Mail, Delegated and false consent reduced driver rows from 17,064
+to 98 and p95 from 90.73 to 4.13 ms. Detail used two driver rows and its
+p95 fell from 118.06 to 0.55 ms.
+
+A temporary `(versionId,category,family)` index on a copy of that database
+reduced concurrent-32 p95 from 677 to 198 ms for Exchange and from 107 to
+18 ms for the scoped keyword. The unscoped keyword remained about 2.60 s.
+The index added 1,355,776 bytes and took about 18 ms to create. This
+read benchmark copied synthetic rows directly in SQLite. Import overhead,
+family-only indexing, other growth dimensions and compression remain for
+load testing against a deployment budget. This PR uses the existing schema.
+
+#14 consumes the five-query client in both host configurations. #15 checks the
+same request boundaries in each host, measures actual SharePoint cold loading,
+and reviews performance under the target workload. A schema change, caching,
+pagination or JSON sharding depends on measured bottlenecks and a separate
+scope decision.
+
+### Verification and review
+
+| Command or check | Result |
+| --- | --- |
+| `npm ci`, `npm run verify:data`, `npm run typecheck` | Passed with Node 22.16.0 and npm 10.9.2. Strict TypeScript checking of the changed Chromium specs and test host also passed. |
+| `npm run build:api`, `npm run db:migrate`, two runs of `npm run import:data` | Scratch SQLite held 1,917 ordinary definitions. The repeat reused all three active versions. |
+| `npm --ignore-scripts run export:json` and `npm --ignore-scripts run verify:json` after building | The fixed-time schema 2 publication was 2,091,756 bytes and kept the SHA-256 from the manifest-only baseline. |
+| `npm test` | 103 passed. Includes same-type GUID order, disabled-only family, empty filters, legacy HTTP errors and fallback, family parity for all three resources, JSON refresh/cancellation and a second SQLite connection committing across six in-flight HTTP queries. |
+| `npm run build`, `npm run check:react` | Vite and one SPFx `.sppkg` built with existing identities. React and dependency checks passed. |
+| `CATALOG_TEST_API_PORT=3267 CATALOG_TEST_WEB_PORT=5367 npm run test:browser` | 35 passed and one fourth-resource case skipped as expected. The separate fourth-resource run of `tests/browser/multi-resource.spec.ts` passed all six. Chromium required local execution outside the macOS sandbox for Mach port registration. |
+| Source and diff review | Checked Chinese declaration/logic comments, English wire contract and read-side dependency boundaries. `git diff --check` passed. |
+
+Review [the #18 issue](https://github.com/VigilanteWang/graphpermlist/issues/18)
+and the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads).
+The SPFx package was generated locally. Actual SharePoint runtime and transport
+measurements remain part of #15.
