@@ -33,16 +33,6 @@ export function useExplorerCatalog(
     (signal: AbortSignal) => client.permissions(selectedId, query, signal),
     [client, selectedId, query]
   );
-  // 早期 Graph 单资源目录缺少普通 definitions 总数，Home 继续从包含禁用项的查询结果补读。
-  const legacyHomeResource =
-    resourceId === undefined && items?.length === 1 && items[0].totalDefinitionCount === undefined
-      ? items[0]
-      : undefined;
-  const legacyHomeId = legacyHomeResource?.resourceId ?? '';
-  const legacyTotalLoad = React.useCallback(
-    (signal: AbortSignal) => client.permissions(legacyHomeId, { showDisabled: true }, signal),
-    [client, legacyHomeId]
-  );
   // 每次进入 resource 读取一次元数据。切换 category 或筛选条件时，继续使用同一份 family 选项。
   const familiesLoad = React.useCallback(
     (signal: AbortSignal) => client.families(selectedId, undefined, signal),
@@ -53,7 +43,6 @@ export function useExplorerCatalog(
   const categories = useCatalogRequest(resource && !showFamilies ? categoriesLoad : undefined);
   const rows = useCatalogRequest(resource && showFamilies ? rowsLoad : undefined);
   const familySource = useCatalogRequest(resource ? familiesLoad : undefined);
-  const legacyTotal = useCatalogRequest(legacyHomeResource ? legacyTotalLoad : undefined);
   // 进入 category 后在本地限定范围，再对 family 名称去重和排序。
   const families = React.useMemo(
     () =>
@@ -66,5 +55,5 @@ export function useExplorerCatalog(
       ].sort(),
     [familySource.data, category]
   );
-  return { resources, resource, showFamilies, categories, rows, familySource, families, legacyTotal };
+  return { resources, resource, showFamilies, categories, rows, familySource, families };
 }

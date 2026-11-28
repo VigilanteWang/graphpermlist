@@ -34,7 +34,7 @@ evidence. Earlier planning and delivery entries below are historical.
 
 PR #19 also delivers [on-demand catalog reads and family metadata](sharepoint-json-plan.md#on-demand-catalog-reads--18).
 See the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads)
-for query shape, compatibility and shared UI review.
+for query shape and shared UI review with single-entry and multi-entry manifests.
 
 ## Human review at every stage completion
 

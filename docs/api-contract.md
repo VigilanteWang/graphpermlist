@@ -66,7 +66,7 @@ successful import and source=null. `ready` means an active import exists even if
 returns zero rows. `source` carries the logical source basename, SHA-256,
 ISO 8601 UTC import time, classification version and excluded RSC count.
 
-Each `/resources` item includes `browseMode` (`category` or `family`),
+Each `/resources` item must include `browseMode` (`category` or `family`),
 `totalDefinitionCount` including disabled ordinary definitions, and its own
 `source`. The top-level `source` remains populated for a single imported
 resource and is null for multiple resources. The other endpoints report the
@@ -110,8 +110,6 @@ The shared client preserves HTTP status, normalizes text failures and distinguis
 errors from network failures. UI displays loading, not-imported, no-results (#5) and API
 error states separately. API errors are not transformed into an empty imported catalog.
 
-The HTTP client supports the PR #10 Nest API. When that server explicitly reports
-the matching `Cannot GET .../families` route error, the client projects pairs from
-`permissions?showDisabled=true`. The single-resource Home also fills in its
-total when `totalDefinitionCount` is missing. Current API and schema 2 results
-provide both directly.
+The shared UI reads each resource summary directly from `/resources`. HTTP
+family navigation requires `GET /resources/{resourceId}/families`; its errors
+are surfaced through the usual request error and retry behavior.

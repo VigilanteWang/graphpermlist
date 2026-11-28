@@ -4,15 +4,15 @@ import { Accordion, AccordionHeader, AccordionItem, AccordionPanel } from '@flue
 import type { CatalogSourceMetadata } from '@graph/contracts';
 import { MetadataTable } from '../../../components/MetadataTable.js';
 
-/** 来源详情的数据和可选的 resource 名称；多资源目录用名称区分各来源区块。 */
+/** 来源详情的数据及所属 resource 的名称。 */
 interface CatalogSourceDetailsProps {
-  resourceName?: string;
+  resourceName: string;
   source: CatalogSourceMetadata;
 }
 
 /** 一个 resource 的来源折叠项。API 显示导入时间，JSON 显示发布文件的生成时间。 */
 export function CatalogSourceDetails({ resourceName, source }: CatalogSourceDetailsProps): React.ReactElement {
-  const label = resourceName ? `${resourceName} catalog data details` : 'Catalog data details';
+  const label = `${resourceName} catalog data details`;
   // 不从浏览器时间或文件属性补造时间，保留来源本身的 UTC 值。
   const timestamp =
     'importedAt' in source

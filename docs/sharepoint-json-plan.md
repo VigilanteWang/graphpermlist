@@ -761,10 +761,9 @@ JavaScript matcher and counters for text. JSON uses the same query rules and
 builds its referenced family index from each verified schema 2 release.
 
 The shared UI loads family metadata once per resource visit and scopes the
-dropdown locally. The PR #10 HTTP service remains supported. Its missing
-`totalDefinitionCount` triggers an independent Home count request. Its explicit
-missing-route error triggers a family fallback. Current API and JSON modes
-provide those values directly. The [API contract](api-contract.md) and
+dropdown locally. Single-entry and multi-entry manifests use the same Home
+layout and request flow. Each resource summary supplies the total, browse
+mode and source. The [API contract](api-contract.md) and
 [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads)
 describe the five queries, error behavior and navigation.
 
@@ -822,7 +821,7 @@ and reviews performance under the target workload. A schema change, caching,
 pagination or JSON sharding depends on measured bottlenecks and a separate
 scope decision.
 
-### Verification and review
+### Initial verification
 
 | Command or check | Result |
 | --- | --- |
@@ -838,3 +837,17 @@ Review [the #18 issue](https://github.com/VigilanteWang/graphpermlist/issues/18)
 and the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads).
 The SPFx package was generated locally. Actual SharePoint runtime and transport
 measurements remain part of #15.
+
+### Manifest-only UI follow-up
+
+The Home cards and source details read the same required summary fields for all
+manifest sizes. The Home title and per-resource source labels use one layout.
+The HTTP client uses the family endpoint directly, and a missing route surfaces
+as an HTTP error. The browser fixture now loads a real single-entry Graph
+manifest. It verifies one Home request with 1,664 definitions and the resource
+source, followed by only category and family requests on entry to Graph.
+
+Typecheck, 102 Node tests, the website and SPFx production builds, and
+`check:react` passed. Chromium passed 34 default cases, the single-entry
+case and five fourth-resource cases. See the
+[manifest setup and commands](verification/spfx-json-3-human-review.md).

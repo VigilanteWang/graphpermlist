@@ -39,14 +39,13 @@ export interface PermissionCounts {
   permissionCount: number; // 筛选结果中按名称合并后的行数
   definitionCount: number; // 命中筛选的可见定义数，不按名称合并
 }
-/** 单个目录 resource 的概览，包含 App ID、显示名称和当前可见的 permission 数量。 */
+/** 单个目录 resource 的概览，包含标识、浏览方式、默认计数、普通 definitions 总数及来源。 */
 export interface CatalogResourceSummary extends PermissionCounts {
   resourceId: string; // resource 的 App ID，在各数据源中标识同一个应用。
   displayName: string;
-  // 旧 HTTP 服务仍可返回只有计数的 resource 概览。
-  browseMode?: CatalogBrowseMode;
-  totalDefinitionCount?: number;
-  source?: CatalogSourceMetadata;
+  browseMode: CatalogBrowseMode;
+  totalDefinitionCount: number;
+  source: CatalogSourceMetadata;
 }
 /** 单个服务 category 的查询概览，包含分类元数据和命中筛选的数量。 */
 export interface CatalogCategorySummary extends CatalogCategoryMetadata, PermissionCounts {}

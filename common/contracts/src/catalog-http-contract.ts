@@ -16,7 +16,7 @@ type CatalogApiResponse<TResult extends CatalogQueryMetadata> = Omit<TResult, 's
 };
 
 /** HTTP resource 概览的来源对应 SQLite 的活动版本及实际导入时间。 */
-export type CatalogApiResourceSummary = Omit<CatalogResourceSummary, 'source'> & { source?: CatalogImportSource };
+export type CatalogApiResourceSummary = Omit<CatalogResourceSummary, 'source'> & { source: CatalogImportSource };
 
 /** HTTP resource 列表响应，尚无导入时返回空列表。 */
 export type CatalogApiResourceListResponse = Omit<CatalogApiResponse<ResourceListResult>, 'items'> & {

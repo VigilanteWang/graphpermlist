@@ -69,8 +69,9 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    restores that version's category and details. Graph-only JSON publishes
    through a single-entry manifest. Schema 1 manifests and snapshots return
    `unsupported-schema`.
-5. Run both Chromium checks. The test-only generator writes two fake
-   definitions and registers them in a copy of the real manifest.
+5. Run Chromium with the default manifest, the fourth-resource test manifest
+   and a single-entry Graph manifest. The fourth-resource generator writes
+   two synthetic definitions and registers them in a copy of the real manifest.
 
    ```sh
    CATALOG_TEST_API_PORT=3229 CATALOG_TEST_WEB_PORT=5329 npm run test:browser
@@ -79,11 +80,16 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    CATALOG_TEST_RESOURCE_CONFIG="$catalog_fourth_dir/catalog-resources.json" \
      CATALOG_TEST_API_PORT=3229 CATALOG_TEST_WEB_PORT=5329 \
      npm run test:browser -- tests/browser/multi-resource.spec.ts
+   CATALOG_TEST_RESOURCE_CONFIG="$catalog_review_dir/graph/catalog-resources.json" \
+     CATALOG_TEST_API_PORT=3229 CATALOG_TEST_WEB_PORT=5329 \
+     npm run test:browser -- tests/browser/multi-resource.spec.ts --grep 'single-entry manifest'
    ```
 
-   Expect the default suite to pass with the synthetic-only case skipped,
-   and all six targeted cases to pass with the extra manifest. A negative
-   test injects the invalid input only in scratch storage.
+   Expect the default suite to skip both manifest-specific cases. The
+   fourth-resource run passes five cases, with the single-entry case skipped.
+   The single-entry run verifies the standard Home, all 1,664 definitions
+   and the Graph source in one resource request, followed by category and
+   family requests when browsing Graph.
 6. Check that the production build still emits the existing API SPFx package
    and that React and compiled dependency checks pass. The website and SPFx
    retain API clients in this stage. Two-mode host initialization and
@@ -109,9 +115,9 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
 3. Run `node --test tests/catalog.test.mjs tests/client.test.mjs tests/json-client.test.mjs`
    after building. Expect version pinning across a second connection's commit,
    same-type definition order, disabled-only family pairs, explicit empty
-   filters, legacy route fallback and cancellation to pass. The Chromium
+   filters, direct family route errors and cancellation to pass. The Chromium
    suite compares the same ExplorerShell using HTTP and a published schema 2
-   snapshot. It also checks the legacy single-resource Home total of 1,664.
+   snapshot.
 
 Record `pass`, `change-needed` or `blocked` on [#18](https://github.com/VigilanteWang/graphpermlist/issues/18)
 with the step, expected/observed result and sanitized evidence.

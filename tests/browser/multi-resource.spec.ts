@@ -99,48 +99,26 @@ test('modern HTTP sends one family metadata request per resource and keeps filte
   expect(calls).toEqual([`${graphPath}/categories?${query}`]);
 });
 
-test('PR #10 HTTP responses keep the Home total and restore family options through the legacy list', async ({ page }) => {
+test('a single-entry manifest uses the same Home and family queries', async ({ page, request }) => {
+  const resources = await readResources(request);
+  test.skip(resources.length !== 1, 'Requires a single-entry Graph manifest.');
+  expect(resources[0].displayName).toBe('Microsoft Graph');
   const calls = trackCatalogRequests(page);
-  await page.route(api, async route => {
-    const response = await route.fetch();
-    const body: CatalogApiResourceListResponse = await response.json();
-    const graph = body.items.find(item => item.displayName === 'Microsoft Graph');
-    if (!graph?.source) throw new Error('Missing Graph source for the legacy catalog response.');
-    const { resourceId, displayName, permissionCount, definitionCount } = graph;
-    await route.fulfill({
-      response,
-      json: { dataState: 'ready', source: graph.source, items: [{ resourceId, displayName, permissionCount, definitionCount }] }
-    });
-  });
-  await page.route(`${apiOrigin}${graphPath}/families`, route => route.fulfill({
-    status: 404,
-    json: { statusCode: 404, message: `Cannot GET ${graphPath}/families`, error: 'Not Found' }
-  }));
-  let releaseTotal!: () => void;
-  const pendingTotal = new Promise<void>(resolve => { releaseTotal = resolve; });
-  const allPermissions = `${graphPath}/permissions?showDisabled=true`;
-  await page.route(`${apiOrigin}${allPermissions}`, async route => {
-    const response = await route.fetch();
-    await pendingTotal;
-    await route.fulfill({ response });
-  });
-
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Permissions Explorer', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'API resources' }).getByRole('button')).toHaveCount(1);
   const graphCard = page.getByRole('button', { name: 'Browse Microsoft Graph', exact: true });
-  try {
-    await expect(graphCard).toBeEnabled();
-    await expect(graphCard).toHaveAccessibleDescription(/1660 enabled definitions$/);
-  } finally {
-    releaseTotal();
-  }
   await expect(graphCard).toHaveAccessibleDescription(/1660 enabled definitions 1664 definitions including disabled/);
-  expect(calls.splice(0)).toEqual([resourcesPath, allPermissions]);
+  const detailsLabel = 'Microsoft Graph catalog data details';
+  await page.getByRole('button', { name: detailsLabel, exact: true }).click();
+  await expect(page.getByRole('table', { name: detailsLabel, exact: true })).toContainText(resources[0].source.sha256);
+  expect(calls.splice(0)).toEqual([resourcesPath]);
 
   await graphCard.click();
   await expect(page.getByRole('button', { name: 'Open Exchange', exact: true })).toBeVisible();
   const family = page.getByLabel('Permission family', { exact: true });
   await expect(family.locator('option:text-is("Mail")')).toHaveCount(1);
-  expect(calls.sort()).toEqual([`${graphPath}/categories`, `${graphPath}/families`, allPermissions]);
+  expect(calls.sort()).toEqual([`${graphPath}/categories`, `${graphPath}/families`]);
 });
 
 test('Home and navigation discover real API resources with their own counts and sources', async ({ page, request }) => {

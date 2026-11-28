@@ -114,7 +114,9 @@ flowchart TD
 | `resources` | API 资源列表和目录状态。Home 和侧栏使用同一份结果，并按 Resource App ID 定位选中的 resource。 |
 | `categories` | category 列表和计数，用于显示分类卡片。 |
 | `rows` | 当前 resource 或 category 中符合查询条件的 permission 行，用于 family 分组和表格。 |
-| `familySource` | 包含禁用项的 permission 查询结果，用于生成独立于当前筛选的 family 选项。旧版单资源目录也用它补读 Home 的 definitions 总数。 |
+| `familySource` | 当前 resource 的 family 元数据，包含仅由禁用定义引用的配对。选项独立于搜索和筛选，进入 category 后在本地限定范围。 |
+
+Home 直接使用每个 resource 概览的计数和来源。单项和多项资源清单使用相同的查询和页面结构。
 
 ## 接入与验证
 
