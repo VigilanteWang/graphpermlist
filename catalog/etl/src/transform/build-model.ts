@@ -3,7 +3,7 @@ import type {
   CatalogBrowseMode, CatalogClassification, CatalogDefinitionWithRawFields,
   CatalogResourceModel, SourceAppRoleFields, SourceScopeFields
 } from '@graph/contracts';
-import { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission } from './classification.js';
+import { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission } from './graph-classification.js';
 import { configuredNavigation } from './resource-classification.js';
 export { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission };
 

@@ -33,7 +33,7 @@ test('Chromium verifies the offline publication and matches HTTP family browsing
   const generatedAt = '2026-11-20T00:00:00.000Z';
   const env = { ...process.env, PERMISSIONS_CONFIG: '' };
   try {
-    await promisify(execFile)(process.execPath, ['catalog/etl/src/export/cli.mjs', 'export', '--output', dir,
+    await promisify(execFile)(process.execPath, ['catalog/etl/src/export/run-publication.mjs', 'export', '--output', dir,
       '--generated-at', generatedAt], { env, timeout: 15_000 });
     const manifest = JSON.parse(await readFile(join(dir, 'current.json'), 'utf8'));
     const requested: string[] = [];
@@ -97,7 +97,7 @@ test('Chromium rolls back to a previous verified schema 2 publication', async ({
   try {
     const run = promisify(execFile);
     const publish = (output: string, timestamp: string) => run(process.execPath,
-      ['catalog/etl/src/export/cli.mjs', 'export', '--output', output, '--generated-at', timestamp],
+      ['catalog/etl/src/export/run-publication.mjs', 'export', '--output', output, '--generated-at', timestamp],
       { env, timeout: 15_000 });
     const current = join(dir, 'current');
     const previous = join(dir, 'previous');

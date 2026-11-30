@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { createApiCatalogClient } from '@graph/api-client';
 import { JsonCatalogClient } from '@graph/json-client';
-import { loadPermissionsSources, sanitizePermissionsData } from '@graph/catalog-source';
+import { loadPermissionsSources, sanitizePermissionsData, validatePermissionsData } from '@graph/catalog-source';
 import { writeGraphManifest } from './fixtures/graph-manifest.mjs';
 import { addVerificationResource, sourceDigest, verificationId } from './fixtures/add-verification-resource.mjs';
 
@@ -37,7 +37,7 @@ async function directory(t) {
 }
 
 async function cli(command, output, { config = '' } = {}) {
-  return exec(process.execPath, ['catalog/etl/src/export/cli.mjs', command, '--output', output,
+  return exec(process.execPath, ['catalog/etl/src/export/run-publication.mjs', command, '--output', output,
     ...(command === 'export' ? ['--generated-at', generatedAt] : [])],
   { env: { ...process.env, PERMISSIONS_CONFIG: config }, timeout: 15_000 });
 }
@@ -276,16 +276,22 @@ test('fourth resource uses files and config only; failed batches and publication
   assert.equal((await json.detail(verificationId, 'Tenant.Read.All')).item.category, 'all-permissions');
 });
 
-test('source whitelist and config reject missing collections and duplicate identifiers', async t => {
+test('sanitization keeps public fields and validation rejects unapproved or invalid inputs', async t => {
   const dir = await directory(t);
   const { configPath, config } = await addVerificationResource(dir);
   const { data } = (await loadPermissionsSources({ configPath })).at(-1);
-  const withMetadata = { ...data, ignoredMetadata: 'synthetic', appRoles: data.appRoles.map(role => ({ ...role, extra: 'synthetic' })) };
-  assert.deepEqual(sanitizePermissionsData(withMetadata, verificationId), data);
-  assert.throws(() => sanitizePermissionsData({ ...data, resourceSpecificApplicationPermissions: undefined }, verificationId),
-    /all three collections/);
-  assert.throws(() => sanitizePermissionsData({ ...data, appRoles: [data.appRoles[0], { ...data.appRoles[0], id: data.appRoles[0].id.toUpperCase() }] },
+  const appRoles = data.appRoles.map(role => ({ ...role, extra: 'synthetic' }));
+  const raw = { ...data, passwordCredentials: [{ hint: 'synthetic' }], appRoles };
+  assert.deepEqual(sanitizePermissionsData(raw, verificationId), data);
+  assert.throws(() => validatePermissionsData(raw, verificationId),
+    /Unsupported source field/);
+  assert.throws(() => validatePermissionsData({ ...data, appRoles }, verificationId), /unsupported field/);
+  assert.throws(() => validatePermissionsData({ ...data, resourceSpecificApplicationPermissions: undefined }, verificationId),
+    /Missing permission collection/);
+  assert.throws(() => validatePermissionsData({ ...data, appRoles: [data.appRoles[0], { ...data.appRoles[0], id: data.appRoles[0].id.toUpperCase() }] },
     verificationId), /duplicate permission ID/);
+  assert.throws(() => sanitizePermissionsData({ ...raw, appId: 'aaaaaaaa-0000-4000-8000-000000000005' }, verificationId),
+    /expected Resource App ID/);
   config.resources.push({ ...config.resources.at(-1), appId: verificationId.toUpperCase(), fileName: 'another.json' });
   await writeFile(configPath, JSON.stringify(config));
   await assert.rejects(loadPermissionsSources({ configPath }), /Duplicate resource App ID/);

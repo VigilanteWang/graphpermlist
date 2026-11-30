@@ -5,7 +5,6 @@ Docker, tenant credentials or Graph connection is required.
 
 ```sh
 npm ci
-npm run verify:data
 npm run build:shared
 npm run build:api
 npm run db:migrate
@@ -17,9 +16,9 @@ Keep the API terminal running. In a second terminal run `npm run dev:web`.
 The website uses the HTTP API for the shared catalog browsing UI.
 
 The root `.env.example` documents HTTP, SQLite, and catalog input settings.
-Both CLI and HTTP use the same Nest configuration. Export, validation, and
-sanitization are standalone Node commands. Pass their variables in the command
-environment. Paths supplied in variables resolve from the working directory.
+The database CLI and HTTP server use the same Nest configuration. JSON export
+and publication verification are standalone Node commands. Pass their variables
+in the command environment. Paths in variables resolve from the working directory.
 The default manifest is `data/catalog-resources.json`, resolved from the
 installed source workspace. Keep original exports and SQLite databases local.
 

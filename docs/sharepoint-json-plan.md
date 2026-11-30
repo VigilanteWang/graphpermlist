@@ -851,3 +851,43 @@ Typecheck, 102 Node tests, the website and SPFx production builds, and
 `check:react` passed. Chromium passed 34 default cases, the single-entry
 case and five fourth-resource cases. See the
 [manifest setup and commands](verification/spfx-json-3-human-review.md).
+
+### Standalone source commands removed
+
+SQLite import and schema 2 JSON export validate the resource manifest, SHA-256,
+Resource App ID, permission fields and duplicate IDs through the shared source
+loader. The standalone source verification and sanitization commands have been
+removed. The Node-only source module exports `sanitizePermissionsData` for
+preparing a new input. Supply reviewed, already sanitized files as described in
+the [source guide](../data/README.md). Use `verify:json` to check a generated release.
+Earlier command logs record the checks performed at the time.
+
+`npm test` built the shared packages and API and passed all 102 tests with
+loopback access. Coverage includes single-entry and default source manifests,
+invalid App IDs and digests, SQLite import and schema 2 publication rollback.
+The [current checklist](verification/spfx-json-3-human-review.md) exercises
+source validation through import and export. SharePoint runtime acceptance
+remains in #15.
+
+#### ETL source names and sanitizer
+
+ETL source names use two words. `load-sources`, `load-manifest`,
+`build-model`, `publish-catalog` and `run-publication` name operations.
+`graph-classification` and `resource-classification` name the classification
+rules. Workspace package names and npm publication commands keep their existing
+names.
+
+`npm run typecheck`, `npm test` (102 tests), `npm run build` and
+`npm run check:react` passed. The Node tests confirmed that sanitization
+removes synthetic credential and extra permission fields, retains public
+fields, and rejects an unexpected Resource App ID. Both CommonJS and ESM
+resolved the sanitizer through `@graph/catalog-source`. The two targeted
+Chromium tests in `tests/browser/json-client.spec.ts` passed, covering
+publication, HTTP/JSON browsing parity and schema 2 rollback.
+With packages already built, the root `export:json` and `verify:json` scripts
+ran in a temporary directory using the checklist timestamp. The publication
+contained 1,917 ordinary definitions and matched the checklist SHA-256.
+
+After shortening the filenames, `npm test` (102 tests) and
+`npm run check:react` passed again. The root export and verification scripts
+produced and verified the same fixed-time publication digest.

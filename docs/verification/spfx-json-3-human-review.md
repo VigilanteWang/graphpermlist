@@ -7,7 +7,6 @@ checks below use a new directory and reserved loopback ports.
 ```sh
 npm ci
 unset PERMISSIONS_CONFIG
-npm run verify:data
 npm run typecheck
 npm test
 npm run build
@@ -22,7 +21,6 @@ npm run export:json -- --output "$catalog_review_dir/catalog" --generated-at 202
 npm run verify:json -- --output "$catalog_review_dir/catalog"
 SQLITE_PATH="$catalog_review_dir/graph.sqlite" npm run db:migrate
 node --input-type=module -e 'import { writeGraphManifest } from "./tests/fixtures/graph-manifest.mjs"; await writeGraphManifest(process.argv[1])' "$catalog_review_dir/graph"
-PERMISSIONS_CONFIG="$catalog_review_dir/graph/catalog-resources.json" npm run verify:data
 SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_review_dir/graph/catalog-resources.json" npm run import:data
 ```
 
@@ -36,8 +34,8 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    The current validator accepts schema 2 for both manifest and snapshot.
 2. Check that the first default import saves 1,917 ordinary definitions and
    the repeat reports the same three version IDs with `reused: true`. The separate
-   one-entry Graph manifest saves 1,664 ordinary definitions. Both commands
-   report one item in `resources` when run with that manifest.
+   one-entry Graph manifest saves 1,664 ordinary definitions and reports one
+   item in `resources`.
    The default schema 2 artifact verifies with SHA-256
    `f03b0daffb23e8dccaf55c2fc6158fafb2905c0961d3cdde8af325efa9cf2f47`.
 3. Run the API against the scratch SQLite file with
@@ -62,7 +60,9 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    and return to its card, and close a detail to return focus to its trigger.
    Stop both scratch services when finished.
 4. Run `node --test tests/multi-resource.test.mjs tests/json-parity.test.mjs tests/json-client.test.mjs`.
-   Expect all tests to pass, including invalid App ID/digest rollback,
+   Expect all tests to pass. The sanitizer drops synthetic credential and
+   extra permission fields and preserves the public source data. Import and
+   publication checks include invalid App ID/digest rollback,
    SQLite write failure in a mixed batch, fixed-time publication, schema
    validation and per-resource source/definition parity. The client refreshes
    from two schema 2 versions, then loads the previous verified manifest and

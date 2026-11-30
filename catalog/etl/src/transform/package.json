@@ -3,18 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "dist/cjs/permission-model.js",
-  "module": "dist/esm/permission-model.js",
-  "types": "dist/esm/permission-model.d.ts",
+  "main": "dist/cjs/build-model.js",
+  "module": "dist/esm/build-model.js",
+  "types": "dist/esm/build-model.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/esm/permission-model.d.ts",
-        "default": "./dist/esm/permission-model.js"
+        "types": "./dist/esm/build-model.d.ts",
+        "default": "./dist/esm/build-model.js"
       },
       "require": {
-        "types": "./dist/cjs/permission-model.d.ts",
-        "default": "./dist/cjs/permission-model.js"
+        "types": "./dist/cjs/build-model.d.ts",
+        "default": "./dist/cjs/build-model.js"
       }
     }
   },

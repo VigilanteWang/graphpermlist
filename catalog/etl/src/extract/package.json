@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "commonjs",
-  "main": "./permissions-source.cjs",
-  "types": "./permissions-source.d.cts",
+  "main": "./load-sources.cjs",
+  "types": "./load-sources.d.cts",
   "exports": {
     ".": {
-      "types": "./permissions-source.d.cts",
-      "node": "./permissions-source.cjs"
+      "types": "./load-sources.d.cts",
+      "node": "./load-sources.cjs"
     }
   },
   "dependencies": {

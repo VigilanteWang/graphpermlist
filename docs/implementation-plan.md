@@ -840,3 +840,7 @@ verification and the [schema 1 retirement](sharepoint-json-plan.md#schema-1-reti
 The [manifest-only input follow-up](sharepoint-json-plan.md#manifest-only-catalog-input--18)
 unifies source verification, SQLite import and JSON export, with evidence for
 both one-entry and default manifests.
+
+The [source command cleanup](sharepoint-json-plan.md#standalone-source-commands-removed)
+records the source module's sanitizer, the ETL file names, and the updated
+manual review checklist for SQLite import and JSON export.

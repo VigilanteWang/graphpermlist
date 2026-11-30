@@ -1,4 +1,4 @@
-/** 为 permission 指定目录导航中的 category 和 family。授权规则使用定义本身的字段。 */
+/** 为 Microsoft Graph permission 指定目录导航中的 category 和 family。授权规则使用定义本身的字段。 */
 /** 分类规则版本，随导入或发布结果一起保存。 */
 export const CLASSIFICATION_VERSION = '2026-11-13.1';
 

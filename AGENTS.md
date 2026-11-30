@@ -12,9 +12,10 @@ Keep Nest's default Express adapter, TypeORM/better-sqlite3 and synchronize:fals
 UI uses Fluent UI v9 and React 18.3.1 peers; host adapters own React roots and configuration.
 Shared packages must not import SPFx context or identity clients. Scope styles locally.
 The default input manifest is data/catalog-resources.json. PERMISSIONS_CONFIG
-selects a custom resource manifest for SQLite import, source verification and
-schema 2 JSON export. A manifest can contain one or more resources. Never invent
-missing input, import fixtures as production data, or commit credentials or local databases.
+selects a custom resource manifest for SQLite import and schema 2 JSON export.
+Both commands validate already sanitized inputs. A manifest can contain one or
+more resources. Never invent missing input, import fixtures as production data,
+or commit credentials or local databases.
 The #11 increment adds SharePoint-library JSON while retaining the API product.
 The website and existing SPFx share one UI via a neutral CatalogClient.
 Keep one SPFx solution, Web Part and sppkg with existing IDs and output.
@@ -30,7 +31,6 @@ identifiers, credentials or personal absolute paths. Public resource/permission 
 Use Node from .nvmrc and npm 10.9.2. Run from the repository root:
 - npm ci
 - npm run db:migrate / npm run import:data
-- npm run verify:data
 - npm run typecheck
 - npm test
 - npm run build

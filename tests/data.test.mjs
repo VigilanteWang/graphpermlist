@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,19 +27,10 @@ test('versioned snapshot digest verifies all collections; partial and missing so
   await assert.rejects(loadPermissionsSources({ configPath }), /Cannot read permissions input/);
 });
 
-test('data verification returns a resources array for one-entry and default manifests', async t => {
+test('the source loader validates single-entry and default manifests', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'catalog-verify-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const configPath = await writeGraphManifest(dir);
-  const verify = path => spawnSync(process.execPath, ['catalog/etl/src/extract/verify-data.mjs'], {
-    env: { ...process.env, PERMISSIONS_CONFIG: path },
-    encoding: 'utf8', timeout: 15000
-  });
-  for (const [path, expected] of [[configPath, 1], ['', 3]]) {
-    const result = verify(path);
-    assert.equal(result.status, 0, result.stderr);
-    const { status, resources } = JSON.parse(result.stdout);
-    assert.equal(status, 'ok');
-    assert.equal(resources.length, expected);
-  }
+  assert.equal((await loadPermissionsSources({ configPath })).length, 1);
+  assert.equal((await loadPermissionsSources({ configPath: '' })).length, 3);
 });

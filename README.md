@@ -87,7 +87,6 @@ graphpermlist/
 
 ```sh
 npm ci
-npm run verify:data
 npm run build:shared
 npm run build:api
 npm run db:migrate

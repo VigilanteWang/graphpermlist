@@ -103,8 +103,8 @@ for (const [pkg, allowed] of Object.entries(allowedDependencies)) {
 // 分别检查供 import 和 require 使用的构建产物。浏览器里的 JSON client 只需要查询与校验代码。
 const dualModules = [
   ['catalog/query', 'index', '.', []],
-  [transformPackage, 'permission-model', '.', ['./classification.js', './resource-classification.js']],
-  [transformPackage, 'classification', undefined, []],
+  [transformPackage, 'build-model', '.', ['./graph-classification.js', './resource-classification.js']],
+  [transformPackage, 'graph-classification', undefined, []],
   [transformPackage, 'resource-classification', undefined, []],
   ['catalog/json-format', 'validation', './validation', []],
   ['catalog/json-client', 'index', '.', ['@graph/catalog-core', '@graph/catalog-json/validation']]

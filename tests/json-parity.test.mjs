@@ -47,7 +47,7 @@ async function setupApi(t, configPath) {
 
 async function catalogCli(args, configPath) {
   const env = { ...process.env, PERMISSIONS_CONFIG: configPath ?? '' };
-  await run(process.execPath, ['catalog/etl/src/export/cli.mjs', ...args], { cwd: root, env, timeout: 15_000 });
+  await run(process.execPath, ['catalog/etl/src/export/run-publication.mjs', ...args], { cwd: root, env, timeout: 15_000 });
 }
 
 async function publish(output, configPath) {

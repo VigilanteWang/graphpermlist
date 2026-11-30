@@ -2,7 +2,7 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { JsonCatalogError, isIsoUtcTimestamp } from '@graph/catalog-json/validation';
-import { generate, verify } from './publication.mjs';
+import { generate, verify } from './publish-catalog.mjs';
 
 const USAGE = 'Usage: catalog-json export --output <directory> [--generated-at <ISO UTC>] | verify --output <directory>';
 

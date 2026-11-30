@@ -1,4 +1,4 @@
-/** 本地 permission 文件加载器的类型声明，供 TypeScript 调用 JavaScript 实现时使用。 */
+/** 本地 permission 源的类型声明，供 TypeScript 调用加载、校验和脱敏函数。 */
 
 import type { CatalogClassification, SourceAppRoleFields, SourceScopeFields } from '@graph/contracts';
 
@@ -46,5 +46,5 @@ interface ConfiguredPermissionsSource extends LoadedPermissionsSource {
 /** 异步批次加载函数，返回清单中全部已校验的源。 */
 export function loadPermissionsSources(options?: SourceOptions): Promise<ConfiguredPermissionsSource[]>;
 
-/** 将导出的公开字段投影到脱敏源结构，再以指定 Resource App ID 校验。 */
+/** permission 源的脱敏函数，保留公开字段并按预期 Resource App ID 校验结果。 */
 export function sanitizePermissionsData(data: unknown, appId: string): PermissionsSource;
