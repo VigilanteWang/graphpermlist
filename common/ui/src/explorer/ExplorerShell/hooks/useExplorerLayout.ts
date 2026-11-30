@@ -1,5 +1,5 @@
 /** 根据目录外壳的可用宽度，决定导航和主内容是并排显示还是上下排列。 */
-import * as React from 'react';
+import * as React from "react";
 
 /**
  * 目录外壳的布局 Hook。独立网站和 SharePoint 都按外壳的实际宽度选择布局。
@@ -15,7 +15,9 @@ export function useExplorerLayout() {
     const element = root.current;
     if (!element) return;
     // 观察外壳的内容区，SharePoint 栏宽变化时也能更新布局。小于 640px 时上下排列，正好 640px 时仍然并排。
-    const observer = new ResizeObserver((entries) => setNarrow(entries[0].contentRect.width < 640));
+    const observer = new ResizeObserver((entries) =>
+      setNarrow(entries[0].contentRect.width < 640),
+    );
     observer.observe(element);
     // 外壳卸载时停止观察，避免继续接收旧节点的宽度变化。
     return () => observer.disconnect();

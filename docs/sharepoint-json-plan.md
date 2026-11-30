@@ -154,18 +154,18 @@ Verification results and publication identifiers will be appended below after ch
 
 Node 22.16.0 / npm 10.9.2, macOS arm64; commands run at repository root:
 
-| Command/check | Verified result |
-| --- | --- |
-| npm ci | Passed initially and after local workspace lock update; final 1,425 packages. No registry version changes. |
-| npm run verify:data | Passed pinned source SHA256; Application 788, Delegated 876, disabled 4, excluded RSC 60. |
-| npm run typecheck | Passed all packages and fixtures; new snapshot/legacy-client fixture also passed `npx tsc -p tsconfig.tests.json`. |
-| npm test | 26 passed, 0 failed. Existing real-source HTTP oracle, transaction/CLI tests plus 12 explicit ESM/CJS synthetic query tests. |
-| npm run build | Passed shared/API/Vite and existing SPFx production lint/build/package. Existing host IDs/properties and build configurations unchanged. |
-| npm run check:react | Passed React 18.3.1/manifest and recursive shared dependency checks; both core outputs have no runtime imports. |
-| Boundary negative probes | Four nested temporary probes rejected Node builtin, Nest import, relative escape and dynamic nonliteral import; probes removed and clean check passed. |
-| node docs/verification/spfx-json-1/runtime-check.mjs | Passed isolated file SQLite migration/import/reuse plus new real CommonJS API process. All four routes, original source shape, counts/GUID/consent/400/404/CORS/OPTIONS verified. Process/database cleaned up. |
-| CATALOG_TEST_API_PORT=3216 CATALOG_TEST_WEB_PORT=5316 npm run test:browser | 26/26 Chromium passed (29.8s), including real browser core ESM and neutral generation-time metadata. Existing services and local database were not used or stopped. |
-| Chinese comment / diff checks | 8 changed source modules, 78/78 named declarations have Chinese TSDoc/JSDoc plus headers. Manual purpose/rules/data-flow/domain-term accuracy review and git diff --check passed. |
+| Command/check                                                              | Verified result                                                                                                                                                                                                |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm ci                                                                     | Passed initially and after local workspace lock update; final 1,425 packages. No registry version changes.                                                                                                     |
+| npm run verify:data                                                        | Passed pinned source SHA256; Application 788, Delegated 876, disabled 4, excluded RSC 60.                                                                                                                      |
+| npm run typecheck                                                          | Passed all packages and fixtures; new snapshot/legacy-client fixture also passed `npx tsc -p tsconfig.tests.json`.                                                                                             |
+| npm test                                                                   | 26 passed, 0 failed. Existing real-source HTTP oracle, transaction/CLI tests plus 12 explicit ESM/CJS synthetic query tests.                                                                                   |
+| npm run build                                                              | Passed shared/API/Vite and existing SPFx production lint/build/package. Existing host IDs/properties and build configurations unchanged.                                                                       |
+| npm run check:react                                                        | Passed React 18.3.1/manifest and recursive shared dependency checks; both core outputs have no runtime imports.                                                                                                |
+| Boundary negative probes                                                   | Four nested temporary probes rejected Node builtin, Nest import, relative escape and dynamic nonliteral import; probes removed and clean check passed.                                                         |
+| node docs/verification/spfx-json-1/runtime-check.mjs                       | Passed isolated file SQLite migration/import/reuse plus new real CommonJS API process. All four routes, original source shape, counts/GUID/consent/400/404/CORS/OPTIONS verified. Process/database cleaned up. |
+| CATALOG_TEST_API_PORT=3216 CATALOG_TEST_WEB_PORT=5316 npm run test:browser | 26/26 Chromium passed (29.8s), including real browser core ESM and neutral generation-time metadata. Existing services and local database were not used or stopped.                                            |
+| Chinese comment / diff checks                                              | 8 changed source modules, 78/78 named declarations have Chinese TSDoc/JSDoc plus headers. Manual purpose/rules/data-flow/domain-term accuracy review and git diff --check passed.                              |
 
 [Sanitized command logs, runtime helper and package hash](verification/spfx-json-1/).
 [Actionable human-review checklist](verification/spfx-json-1-human-review.md).
@@ -233,16 +233,16 @@ ExplorerShellProps; host callers, manifests, dependencies and contracts are unch
 
 Verification with Node 22.16.0 / npm 10.9.2, from repository root:
 
-| Command/check | Result |
-| --- | --- |
-| npm run verify:data | Passed unchanged source digest and 788/876/60 collections. |
-| npm run typecheck | Passed all shared packages, hosts, API and type fixtures. |
-| npm test | 26 passed, 0 failed; real-source HTTP/SQLite/CLI and core tests unchanged. |
-| npm run build | Passed shared/API/Vite and existing API SPFx production build/package. |
-| npm run check:react | Passed React 18.3.1 and recursive shared dependency/host boundaries. |
-| CATALOG_TEST_API_PORT=3226 CATALOG_TEST_WEB_PORT=5326 npm run test:browser | 26/26 Chromium passed, 0 failed (30.0s), after the sandbox launch retry. |
-| Source review | 16 Chinese file headers; 32/32 named function/interface/type/style declarations have Chinese TSDoc. Manually checked purpose, key rules, Graph terms and English product/official wording. |
-| Extraction comparison | Temporary AST comparison confirmed original style property values and normalized JSX English text multiset unchanged. Diff whitespace check passed. |
+| Command/check                                                              | Result                                                                                                                                                                                     |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| npm run verify:data                                                        | Passed unchanged source digest and 788/876/60 collections.                                                                                                                                 |
+| npm run typecheck                                                          | Passed all shared packages, hosts, API and type fixtures.                                                                                                                                  |
+| npm test                                                                   | 26 passed, 0 failed; real-source HTTP/SQLite/CLI and core tests unchanged.                                                                                                                 |
+| npm run build                                                              | Passed shared/API/Vite and existing API SPFx production build/package.                                                                                                                     |
+| npm run check:react                                                        | Passed React 18.3.1 and recursive shared dependency/host boundaries.                                                                                                                       |
+| CATALOG_TEST_API_PORT=3226 CATALOG_TEST_WEB_PORT=5326 npm run test:browser | 26/26 Chromium passed, 0 failed (30.0s), after the sandbox launch retry.                                                                                                                   |
+| Source review                                                              | 16 Chinese file headers; 32/32 named function/interface/type/style declarations have Chinese TSDoc. Manually checked purpose, key rules, Graph terms and English product/official wording. |
+| Extraction comparison                                                      | Temporary AST comparison confirmed original style property values and normalized JSX English text multiset unchanged. Diff whitespace check passed.                                        |
 
 The existing dependency installation was reused because dependencies/lockfile did
 not change. An ephemeral pinned Prettier 3.6.2 invocation formatted only UI source;
@@ -315,14 +315,14 @@ Fluent product families, so those APIs were not applied to React v9. The Nav usa
 page labels the component Preview; this change uses the already pinned package
 rather than upgrading dependencies or making a production-runtime claim.
 
-| Previous presentation | Current component and preserved behavior |
-| --- | --- |
-| Native nav with manually styled action buttons | Controlled Fluent Nav/NavItem, selectedValue, native disabled items and aria-current; same Home/Graph navigation, keyboard activation and Coming soon items. |
-| Home and detail dl/dt/dd | Shared Fluent Table/TableBody/TableRow/TableHeaderCell/TableCell and Text; accessible rowheader + scope=row, all field names/official values and Clipboard controls preserved. |
-| Native source details/summary | Fluent Accordion with default collapsed state, keyboard activation and aria-expanded. |
-| Bare p/span/strong/h1 presentation | Fluent Body1/Text/heading presets with supported semantic as values; focusable catalog heading uses ref-capable Text as h1. |
-| Statistics div and definition section surfaces | Fluent Card, with existing layout and unique definition region labels. |
-| Native layout wrappers and Select options | Retained main landmark, Grid/scroll/spacing divs and Select's required option children; these provide semantics/layout rather than competing styled controls. |
+| Previous presentation                          | Current component and preserved behavior                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Native nav with manually styled action buttons | Controlled Fluent Nav/NavItem, selectedValue, native disabled items and aria-current; same Home/Graph navigation, keyboard activation and Coming soon items.                   |
+| Home and detail dl/dt/dd                       | Shared Fluent Table/TableBody/TableRow/TableHeaderCell/TableCell and Text; accessible rowheader + scope=row, all field names/official values and Clipboard controls preserved. |
+| Native source details/summary                  | Fluent Accordion with default collapsed state, keyboard activation and aria-expanded.                                                                                          |
+| Bare p/span/strong/h1 presentation             | Fluent Body1/Text/heading presets with supported semantic as values; focusable catalog heading uses ref-capable Text as h1.                                                    |
+| Statistics div and definition section surfaces | Fluent Card, with existing layout and unique definition region labels.                                                                                                         |
+| Native layout wrappers and Select options      | Retained main landmark, Grid/scroll/spacing divs and Select's required option children; these provide semantics/layout rather than competing styled controls.                  |
 
 All TSX components were inspected. No native nav/dl/dt/dd/details/summary/p/span/
 strong/heading/section presentation remains. Existing Fluent Button/Field/Input/
@@ -344,17 +344,17 @@ not change, so the existing installation was reused; no registry upgrades or new
 runtime packages. No persistent local database was migrated/imported for this UI
 change; real-source Node/browser integration tests create their own isolated data.
 
-| Command/check | Result |
-| --- | --- |
-| npm run verify:data | Passed unchanged source digest and 788/876/60 collections. |
-| npm run typecheck | Passed all packages/hosts/type fixtures after final integration. |
-| npm test | 26 passed, 0 failed. |
-| npm run build | Passed shared/API/Vite plus existing API SPFx production lint/build/package. |
-| npm run check:react | Passed React 18.3.1, SPFx externals and recursive dependency boundaries. |
-| CATALOG_TEST_API_PORT=3227 CATALOG_TEST_WEB_PORT=5327 npm run test:browser | 28 passed, 0 failed (30.0s). Known MachPort sandbox restriction was handled by using the permitted Chromium execution environment directly. |
-| Comment and source audit | 38 source headers and 66/66 named declarations/style Hooks have Chinese TSDoc; purpose/rules/Graph terms checked manually. All native JSX elements reviewed by actual role. |
-| Visual review | Inspected browser-produced Home and 320px detail PNGs; Nav selection/Card surfaces/field table render correctly and the long real permission detail remains within the viewport. Browser checks also cover 320/360px and embedded-host widths. |
-| Review and hygiene | Bounded independent read-only review found no concrete controller/expansion/lifecycle/focus/metadata-HTML regression. git diff --check and local doc links pass. |
+| Command/check                                                              | Result                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm run verify:data                                                        | Passed unchanged source digest and 788/876/60 collections.                                                                                                                                                                                     |
+| npm run typecheck                                                          | Passed all packages/hosts/type fixtures after final integration.                                                                                                                                                                               |
+| npm test                                                                   | 26 passed, 0 failed.                                                                                                                                                                                                                           |
+| npm run build                                                              | Passed shared/API/Vite plus existing API SPFx production lint/build/package.                                                                                                                                                                   |
+| npm run check:react                                                        | Passed React 18.3.1, SPFx externals and recursive dependency boundaries.                                                                                                                                                                       |
+| CATALOG_TEST_API_PORT=3227 CATALOG_TEST_WEB_PORT=5327 npm run test:browser | 28 passed, 0 failed (30.0s). Known MachPort sandbox restriction was handled by using the permitted Chromium execution environment directly.                                                                                                    |
+| Comment and source audit                                                   | 38 source headers and 66/66 named declarations/style Hooks have Chinese TSDoc; purpose/rules/Graph terms checked manually. All native JSX elements reviewed by actual role.                                                                    |
+| Visual review                                                              | Inspected browser-produced Home and 320px detail PNGs; Nav selection/Card surfaces/field table render correctly and the long real permission detail remains within the viewport. Browser checks also cover 320/360px and embedded-host widths. |
+| Review and hygiene                                                         | Bounded independent read-only review found no concrete controller/expansion/lifecycle/focus/metadata-HTML regression. git diff --check and local doc links pass.                                                                               |
 
 Two bounded subagents used explicit GPT-6.1 Sol/medium settings for disjoint Home
 and permission files; main owned shell, shared MetadataTable, imports, tests, docs
@@ -496,17 +496,17 @@ handoff. GitHub returned no hosted PR workflow runs for the final #16 head.
 
 Node 22.16.0 and npm 10.9.2 on macOS arm64, from the repository root.
 
-| Command or check | Verified result |
-| --- | --- |
-| `npm ci --cache /private/tmp/graphpermlist-stage13-npm-cache --no-audit --no-fund` | Installed 1,425 locked packages. Existing upstream deprecation notices remain. |
-| `npm run verify:data` | Pinned input digest and counts pass. Source bytes and package lock are unchanged. |
+| Command or check                                                                                                                                                      | Verified result                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci --cache /private/tmp/graphpermlist-stage13-npm-cache --no-audit --no-fund`                                                                                    | Installed 1,425 locked packages. Existing upstream deprecation notices remain.                                                                                                                                                                                                                                         |
+| `npm run verify:data`                                                                                                                                                 | Pinned input digest and counts pass. Source bytes and package lock are unchanged.                                                                                                                                                                                                                                      |
 | `npm run export:json -- --output ./release/stage-13-catalog --generated-at 2026-11-20T00:00:00.000Z` and `npm run verify:json -- --output ./release/stage-13-catalog` | Produced and verified the local pair. Snapshot is 1,844,873 bytes, version `c487c38d18601335d3bfecef2ba89d99201361c68e80b905429827288463247b`, artifact SHA-256 `c36f834e8c98d9cd14eda29878c2ab9f646fa161284dc7a99ae569c37294d409`. Source SHA-256 `d566bed3c4d7a4cf09ec54d35c25aee7b232df5b46c765af7a377dd9fe0b96a0`. |
-| `npm run typecheck` and strict standalone TypeScript check of `tests/browser/json-client.spec.ts` | Passed. The JSON client declarations also resolve under TypeScript Bundler and legacy Node resolution. |
-| `npm test` | 89 pass, 0 fail. Real-source SQLite and HTTP parity across all four routes, independent filter/count/identity expectations, immutable publication, digest and strict schema rejection, session refresh/rollback/retry/cancellation and stale responses. |
-| `npm run build` and `npm run check:react` | Passed API, Vite, existing API SPFx production build and package, React 18.3.1 and emitted dependency checks. Package `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg` is 124,464 bytes. Existing Vite size warning and Heft zero Web Part Jest suites remain. |
-| `node docs/verification/spfx-json-1/runtime-check.mjs` | Standalone CommonJS API with isolated file SQLite. Migration and first import pass, repeat import reuses the version. All four routes, CORS, errors and counts pass. The verification process and temporary database were cleaned up. |
-| `CATALOG_TEST_API_PORT=3217 CATALOG_TEST_WEB_PORT=5317 npm run test:browser` | Chromium 29/29 passed. One new test streams real generated bytes into the compiled ESM JSON client using a local test route, checks browser SHA-256, queries the result and observes exactly two file requests. The other cases exercise existing website/UI behavior. |
-| Chinese source comments | AST check passed 11 headers and 84 named declarations. Manual review covered purpose-first wording, key rules, data flow and English domain terms. Configuration, tests and generated files are outside the comment scope. |
+| `npm run typecheck` and strict standalone TypeScript check of `tests/browser/json-client.spec.ts`                                                                     | Passed. The JSON client declarations also resolve under TypeScript Bundler and legacy Node resolution.                                                                                                                                                                                                                 |
+| `npm test`                                                                                                                                                            | 89 pass, 0 fail. Real-source SQLite and HTTP parity across all four routes, independent filter/count/identity expectations, immutable publication, digest and strict schema rejection, session refresh/rollback/retry/cancellation and stale responses.                                                                |
+| `npm run build` and `npm run check:react`                                                                                                                             | Passed API, Vite, existing API SPFx production build and package, React 18.3.1 and emitted dependency checks. Package `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg` is 124,464 bytes. Existing Vite size warning and Heft zero Web Part Jest suites remain.                                         |
+| `node docs/verification/spfx-json-1/runtime-check.mjs`                                                                                                                | Standalone CommonJS API with isolated file SQLite. Migration and first import pass, repeat import reuses the version. All four routes, CORS, errors and counts pass. The verification process and temporary database were cleaned up.                                                                                  |
+| `CATALOG_TEST_API_PORT=3217 CATALOG_TEST_WEB_PORT=5317 npm run test:browser`                                                                                          | Chromium 29/29 passed. One new test streams real generated bytes into the compiled ESM JSON client using a local test route, checks browser SHA-256, queries the result and observes exactly two file requests. The other cases exercise existing website/UI behavior.                                                 |
+| Chinese source comments                                                                                                                                               | AST check passed 11 headers and 84 named declarations. Manual review covered purpose-first wording, key rules, data flow and English domain terms. Configuration, tests and generated files are outside the comment scope.                                                                                             |
 
 Standalone browser test type check used
 `./node_modules/.bin/tsc --noEmit --module NodeNext --moduleResolution NodeNext --target ES2022 --strict --skipLibCheck tests/browser/json-client.spec.ts`.
@@ -521,30 +521,30 @@ GPT-6.2 Sol / medium. This session did not expose a main model override.
 ### Stage 2 human review
 
 - [ ] Check out this stage PR. Use Node 22.16.0 and npm 10.9.2. Run `npm ci`,
-  `npm run verify:data`, `npm run typecheck`, `npm test`, `npm run build` and
-  `npm run check:react`. Expect 89 Node passes, a website build and the existing
-  API SPFx package with its original identity.
+      `npm run verify:data`, `npm run typecheck`, `npm test`, `npm run build` and
+      `npm run check:react`. Expect 89 Node passes, a website build and the existing
+      API SPFx package with its original identity.
 - [ ] Generate twice in two fresh directories using the same timestamp in the
-  command table. Verify each directory and compare both `current.json` files and
-  the two referenced snapshots byte for byte. Expect the recorded size and
-  digest, 1,664 ordinary definitions, 4 disabled and 60 RSC excluded. In one
-  scratch copy append a newline to the snapshot. Expect `verify:json` to exit 1
-  for the digest mismatch. Re-export into that copy with the original timestamp.
-  Expect exit 1 and an unchanged `current.json` and versioned file.
+      command table. Verify each directory and compare both `current.json` files and
+      the two referenced snapshots byte for byte. Expect the recorded size and
+      digest, 1,664 ordinary definitions, 4 disabled and 60 RSC excluded. In one
+      scratch copy append a newline to the snapshot. Expect `verify:json` to exit 1
+      for the digest mismatch. Re-export into that copy with the original timestamp.
+      Expect exit 1 and an unchanged `current.json` and versioned file.
 - [ ] Run `node --test tests/json-client.test.mjs tests/json-parity.test.mjs` after
-  the build. Expect isolated API/JSON parity, `Mail.Read` with both types and full
-  detail, `User.Read` with Delegated only, same-type GUID retention and an empty
-  result when conditions match different definitions. Check valid empty data,
-  denied/missing/invalid files, cancellation while another waiter remains, retry,
-  and explicit refresh/rollback with the previous version still readable on failure.
+      the build. Expect isolated API/JSON parity, `Mail.Read` with both types and full
+      detail, `User.Read` with Delegated only, same-type GUID retention and an empty
+      result when conditions match different definitions. Check valid empty data,
+      denied/missing/invalid files, cancellation while another waiter remains, retry,
+      and explicit refresh/rollback with the previous version still readable on failure.
 - [ ] With Playwright Chromium installed, reserve 3217/5317 and run the browser
-  command above. Expect all 29 cases to pass. When reviewing the file loader
-  interface, check that authentication and URL/redirect policy can remain in the
-  host and that refreshing can reread the current manifest.
+      command above. Expect all 29 cases to pass. When reviewing the file loader
+      interface, check that authentication and URL/redirect policy can remain in the
+      host and that refreshing can reread the current manifest.
 - [ ] Record `pass`, `change-needed` or `blocked` against each step. For anything
-  other than a pass, include the step, expected/observed result and sanitized
-  evidence. Mark actual SharePoint file permissions, expiry/redirect behavior,
-  publication, rollback, performance and page lifecycle as pending in this stage.
+      other than a pass, include the step, expected/observed result and sanitized
+      evidence. Mark actual SharePoint file permissions, expiry/redirect behavior,
+      publication, rollback, performance and page lifecycle as pending in this stage.
 
 ### Stage 2 scope and handoff
 
@@ -617,16 +617,16 @@ flowchart LR
 
 ### Results
 
-| Command or check | Result |
-| --- | --- |
-| `npm run verify:data` | Three reviewed SHA-256 values matched. Power BI and SharePoint retained the public resource fields and official definitions. Their local exports were preserved; earlier Git history contains the pre-sanitization files. |
-| Isolated `npm run db:migrate` and `npm run import:data` twice | Original and additive migrations applied. First import stored 1,917 ordinary definitions. Repeat kept each resource's version ID. An existing Graph snapshot also retains its ID across the migration. |
-| `npm run export:json` and `npm run verify:json` with fixed `--generated-at 2026-11-20T00:00:00.000Z` on export | Schema 2 reproduced across directories. Artifact is 2,091,756 bytes, SHA-256 `f03b0daffb23e8dccaf55c2fc6158fafb2905c0961d3cdde8af325efa9cf2f47`. Explicit `PERMISSIONS_SOURCE` reproduced schema 1 bytes. |
-| `npm test` | 94 passed. Real HTTP and JSON parity with independent raw field, GUID, consent, disabled, and counts checks. Covered invalid App ID/digest, database failure during a batch, duplicate identifiers, invalid schema 2, switching and rollback. |
-| `npm run typecheck`, standalone strict TypeScript check for the two browser verification files, `npm run build`, `npm run check:react` | Passed. Actual ESM and CommonJS execution exercised the public entries. The existing API SPFx output and React 18.3.1 checks passed. |
-| `CATALOG_TEST_API_PORT=3229 CATALOG_TEST_WEB_PORT=5329 npm run test:browser` | 33 passed in Chromium. The synthetic-only case was run separately with its verification manifest. Chromium needed execution outside the macOS sandbox due to its Mach port registration. |
-| `CATALOG_TEST_RESOURCE_CONFIG` test manifest and `npm run test:browser -- tests/browser/multi-resource.spec.ts` | 4 passed. A temporary data file and its manifest entry made a fourth resource available. Covered direct family browse, source/counts, cross-resource filters and isolated expansion, detail and focus state. |
-| Chinese source comments and diff checks | Reviewed 37 changed handwritten module headers and 191 named declarations for purpose-first descriptions, placement, and scope. Checked key rules, flow, and English domain terms. `git diff --check` passed. |
+| Command or check                                                                                                                       | Result                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify:data`                                                                                                                  | Three reviewed SHA-256 values matched. Power BI and SharePoint retained the public resource fields and official definitions. Their local exports were preserved; earlier Git history contains the pre-sanitization files.                     |
+| Isolated `npm run db:migrate` and `npm run import:data` twice                                                                          | Original and additive migrations applied. First import stored 1,917 ordinary definitions. Repeat kept each resource's version ID. An existing Graph snapshot also retains its ID across the migration.                                        |
+| `npm run export:json` and `npm run verify:json` with fixed `--generated-at 2026-11-20T00:00:00.000Z` on export                         | Schema 2 reproduced across directories. Artifact is 2,091,756 bytes, SHA-256 `f03b0daffb23e8dccaf55c2fc6158fafb2905c0961d3cdde8af325efa9cf2f47`. Explicit `PERMISSIONS_SOURCE` reproduced schema 1 bytes.                                     |
+| `npm test`                                                                                                                             | 94 passed. Real HTTP and JSON parity with independent raw field, GUID, consent, disabled, and counts checks. Covered invalid App ID/digest, database failure during a batch, duplicate identifiers, invalid schema 2, switching and rollback. |
+| `npm run typecheck`, standalone strict TypeScript check for the two browser verification files, `npm run build`, `npm run check:react` | Passed. Actual ESM and CommonJS execution exercised the public entries. The existing API SPFx output and React 18.3.1 checks passed.                                                                                                          |
+| `CATALOG_TEST_API_PORT=3229 CATALOG_TEST_WEB_PORT=5329 npm run test:browser`                                                           | 33 passed in Chromium. The synthetic-only case was run separately with its verification manifest. Chromium needed execution outside the macOS sandbox due to its Mach port registration.                                                      |
+| `CATALOG_TEST_RESOURCE_CONFIG` test manifest and `npm run test:browser -- tests/browser/multi-resource.spec.ts`                        | 4 passed. A temporary data file and its manifest entry made a fourth resource available. Covered direct family browse, source/counts, cross-resource filters and isolated expansion, detail and focus state.                                  |
+| Chinese source comments and diff checks                                                                                                | Reviewed 37 changed handwritten module headers and 191 named declarations for purpose-first descriptions, placement, and scope. Checked key rules, flow, and English domain terms. `git diff --check` passed.                                 |
 
 [Manual review checklist](verification/spfx-json-3-human-review.md) records commands,
 expected observations and scratch-data setup. The shipped hosts continue using
@@ -655,16 +655,16 @@ owns offline serialization, validation and publication.
 
 Node 22.16.0 and npm 10.9.2, run from the repository root:
 
-| Command or check | Result |
-| --- | --- |
-| `npm ci`, `npm ls --workspaces --depth=0` | Installed 1,429 packages. The lock changed only workspace locations; source, transform and format resolved to the new directories. |
-| `npm run verify:data`, `npm run sanitize:data` | All three pinned digests matched. A temporary sanitized Graph copy passed explicit-source verification; repeat sanitization rejected the existing destination. |
-| `npm run typecheck`, `npm test` | Passed. All 94 Node tests passed, including real HTTP/JSON parity, failed SQLite batch rollback and CLI verification plus client rollback between two schema 2 snapshots. |
-| `npm run db:migrate`, `npm run import:data` twice | Used scratch SQLite. Imported 1,917 definitions and reused all three version IDs on repeat. |
-| `npm run export:json`, `npm run verify:json` | Both schemas matched the fixed-time SHA-256 baselines above. |
-| `npm run build`, `npm run check:react` | Passed Vite and SPFx production builds, React 18.3.1 and shared dependency checks. Direct Node import/require of transform and JSON validation worked. |
+| Command or check                                                             | Result                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`, `npm ls --workspaces --depth=0`                                    | Installed 1,429 packages. The lock changed only workspace locations; source, transform and format resolved to the new directories.                                                                                                                                |
+| `npm run verify:data`, `npm run sanitize:data`                               | All three pinned digests matched. A temporary sanitized Graph copy passed explicit-source verification; repeat sanitization rejected the existing destination.                                                                                                    |
+| `npm run typecheck`, `npm test`                                              | Passed. All 94 Node tests passed, including real HTTP/JSON parity, failed SQLite batch rollback and CLI verification plus client rollback between two schema 2 snapshots.                                                                                         |
+| `npm run db:migrate`, `npm run import:data` twice                            | Used scratch SQLite. Imported 1,917 definitions and reused all three version IDs on repeat.                                                                                                                                                                       |
+| `npm run export:json`, `npm run verify:json`                                 | Both schemas matched the fixed-time SHA-256 baselines above.                                                                                                                                                                                                      |
+| `npm run build`, `npm run check:react`                                       | Passed Vite and SPFx production builds, React 18.3.1 and shared dependency checks. Direct Node import/require of transform and JSON validation worked.                                                                                                            |
 | `CATALOG_TEST_API_PORT=3238 CATALOG_TEST_WEB_PORT=5338 npm run test:browser` | 33 passed; the synthetic-only case was skipped as expected. A second run of `tests/browser/multi-resource.spec.ts` with the fourth-resource manifest passed all 4 cases. Chromium required a retry outside the macOS sandbox after Mach port registration failed. |
-| Source and diff review | Build and workspace changes preserve Chinese module headers and purpose-first declaration comments. Reviewed path changes, transform/format browser boundaries and unchanged English product text. `git diff --check` passed. |
+| Source and diff review                                                       | Build and workspace changes preserve Chinese module headers and purpose-first declaration comments. Reviewed path changes, transform/format browser boundaries and unchanged English product text. `git diff --check` passed.                                     |
 
 Both existing host entry points still use HTTP. The ETL follow-up preceded
 schema 1 retirement. Its two-format results above record that earlier
@@ -691,15 +691,15 @@ input and output shapes at this revision. The rollback target is the previous
 verified schema 2 manifest and snapshot. The follow-up below supersedes the
 explicit Graph input.
 
-| Command or check | Result |
-| --- | --- |
-| `npm run verify:data` with default and explicit Graph inputs | Passed, retaining their batch and single-source shapes. Existing installation reused. Manifests and lockfile are unchanged. |
-| `npm run typecheck`, strict standalone browser-spec typecheck, `npm test` | Final run passed. 98 Node tests cover schema 1 rejection at the manifest and snapshot, required schema 2 collections, Graph-only JSON and real HTTP parity, publication failure and rollback. The first run caught a fixture syntax error, which was corrected. |
-| `npm run db:migrate`, `npm run import:data` | Scratch SQLite received 1,917 definitions from the default manifest, with all three versions reused on repeat. The explicit Graph import in a separate database reported one version and 1,664 definitions. |
-| `npm --ignore-scripts run export:json` and `npm --ignore-scripts run verify:json` after building | The default publication kept the fixed-time schema 2 digest above. Verification rejected the actual #13 manifest. The shared validator also rejected its snapshot with `unsupported-schema` after matching the snapshot digest. |
-| `npm run build`, `npm run check:react` | Passed Vite, SPFx packaging and browser dependency checks for the CommonJS and ESM outputs. |
-| `CATALOG_TEST_API_PORT=3239 CATALOG_TEST_WEB_PORT=5339 npm run test:browser` | 33 passed, including loading verified bytes and rolling back to a previous schema 2 publication. The fourth-resource case was skipped in the default run and passed with the three other cases in the separate fixture run. |
-| Source and diff review | Reviewed updated Chinese comments and English error text. Remaining schema 1 references describe historical evidence or rejection. `git diff --check` passed. |
+| Command or check                                                                                 | Result                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify:data` with default and explicit Graph inputs                                     | Passed, retaining their batch and single-source shapes. Existing installation reused. Manifests and lockfile are unchanged.                                                                                                                                     |
+| `npm run typecheck`, strict standalone browser-spec typecheck, `npm test`                        | Final run passed. 98 Node tests cover schema 1 rejection at the manifest and snapshot, required schema 2 collections, Graph-only JSON and real HTTP parity, publication failure and rollback. The first run caught a fixture syntax error, which was corrected. |
+| `npm run db:migrate`, `npm run import:data`                                                      | Scratch SQLite received 1,917 definitions from the default manifest, with all three versions reused on repeat. The explicit Graph import in a separate database reported one version and 1,664 definitions.                                                     |
+| `npm --ignore-scripts run export:json` and `npm --ignore-scripts run verify:json` after building | The default publication kept the fixed-time schema 2 digest above. Verification rejected the actual #13 manifest. The shared validator also rejected its snapshot with `unsupported-schema` after matching the snapshot digest.                                 |
+| `npm run build`, `npm run check:react`                                                           | Passed Vite, SPFx packaging and browser dependency checks for the CommonJS and ESM outputs.                                                                                                                                                                     |
+| `CATALOG_TEST_API_PORT=3239 CATALOG_TEST_WEB_PORT=5339 npm run test:browser`                     | 33 passed, including loading verified bytes and rolling back to a previous schema 2 publication. The fourth-resource case was skipped in the default run and passed with the three other cases in the separate fixture run.                                     |
+| Source and diff review                                                                           | Reviewed updated Chinese comments and English error text. Remaining schema 1 references describe historical evidence or rejection. `git diff --check` passed.                                                                                                   |
 
 The revised [#18 issue checklist](https://github.com/VigilanteWang/graphpermlist/issues/18#issuecomment-7210533618)
 tracks review of [PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19).
@@ -717,14 +717,14 @@ The per-resource Graph classification is part of its manifest entry. The
 subsequent development cleanup removed the old-settings check introduced in
 this revision. Current commands read only the manifest configuration.
 
-| Command or check | Result |
-| --- | --- |
-| `npm run typecheck`, `npm test` | Passed with Node 22.16.0 and npm 10.9.2. All 99 Node tests passed after updating the per-resource reuse assertion. Covers one-entry results, retired settings, malformed input and transaction rollback. Existing locked dependencies reused. |
-| `npm run verify:data`, `npm run db:migrate`, `npm run import:data` | Separate scratch databases accepted the default manifest with 1,917 ordinary definitions and a Graph-only manifest with 1,664. Import and verification both returned a `resources` array. A second import reused all IDs. An old setting supplied through an isolated API `.env` produced the migration message. |
-| `npm --ignore-scripts run export:json`, `npm --ignore-scripts run verify:json` after the shared build | Both manifests published and verified schema 2. The fixed-time default artifact matched the recorded SHA-256. |
-| `npm run build`, `npm run check:react` | Passed Vite and SPFx production builds and shared dependency checks. |
-| `CATALOG_TEST_API_PORT=3240 CATALOG_TEST_WEB_PORT=5340 npm run test:browser` | 33 Chromium tests passed. The fourth-resource case was skipped in the default run and passed with all four cases in the separate `CATALOG_TEST_RESOURCE_CONFIG` run. |
-| Source and diff review | Reviewed changed Chinese comments, declaration coverage, manifest digest and transaction rules, and the English configuration error. `git diff --check` passed. |
+| Command or check                                                                                      | Result                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`, `npm test`                                                                       | Passed with Node 22.16.0 and npm 10.9.2. All 99 Node tests passed after updating the per-resource reuse assertion. Covers one-entry results, retired settings, malformed input and transaction rollback. Existing locked dependencies reused.                                                                    |
+| `npm run verify:data`, `npm run db:migrate`, `npm run import:data`                                    | Separate scratch databases accepted the default manifest with 1,917 ordinary definitions and a Graph-only manifest with 1,664. Import and verification both returned a `resources` array. A second import reused all IDs. An old setting supplied through an isolated API `.env` produced the migration message. |
+| `npm --ignore-scripts run export:json`, `npm --ignore-scripts run verify:json` after the shared build | Both manifests published and verified schema 2. The fixed-time default artifact matched the recorded SHA-256.                                                                                                                                                                                                    |
+| `npm run build`, `npm run check:react`                                                                | Passed Vite and SPFx production builds and shared dependency checks.                                                                                                                                                                                                                                             |
+| `CATALOG_TEST_API_PORT=3240 CATALOG_TEST_WEB_PORT=5340 npm run test:browser`                          | 33 Chromium tests passed. The fourth-resource case was skipped in the default run and passed with all four cases in the separate `CATALOG_TEST_RESOURCE_CONFIG` run.                                                                                                                                             |
+| Source and diff review                                                                                | Reviewed changed Chinese comments, declaration coverage, manifest digest and transaction rules, and the English configuration error. `git diff --check` passed.                                                                                                                                                  |
 
 The [current human review steps](verification/spfx-json-3-human-review.md) and
 [#18 issue checklist](https://github.com/VigilanteWang/graphpermlist/issues/18#issuecomment-7210533618)
@@ -777,16 +777,16 @@ Thirty HTTP comparisons passed, including validation errors and source fields.
 The family comparison uses the old unfiltered permissions response projected
 to unique category/family pairs.
 
-| Query | SQL statements / driver rows before → after | Body bytes before → after | Concurrent 1 p95 ms | Concurrent 8 p95 ms |
-| --- | --- | --- | ---: | ---: |
-| Home | 10 / 2,421 → 2 / 6 | 1,289 → 1,289 | 8.56 → 2.27 | 110.75 → 27.93 |
-| Graph categories, no keyword | 4 / 2,088 → 3 / 35 | 3,383 → 3,383 | 7.64 → 4.23 | 97.30 → 44.19 |
-| Graph categories, `q=read` | 4 / 2,088 → 3 / 1,678 | 3,381 → 3,381 | 8.40 → 5.91 | 109.10 → 67.28 |
-| Graph categories, `q=read` + Exchange/Mail/Delegated/false consent | 4 / 2,088 → 3 / 26 | 478 → 478 | 8.53 → 0.79 | 88.70 → 10.94 |
-| Graph family options | 4 / 2,088 → 2 / 407 | 1,028,130 → 22,756 | 11.30 → 0.69 | 131.04 → 4.92 |
-| Exchange permissions | 4 / 2,088 → 2 / 74 | 44,760 → 44,760 | 6.05 → 1.08 | 82.79 → 11.16 |
-| Exchange + Mail with the same filters | 4 / 2,088 → 2 / 14 | 4,609 → 4,609 | 6.53 → 0.71 | 81.98 → 7.02 |
-| Graph `User.Read` with Delegated | 4 / 2,088 → 2 / 2 | 1,743 → 1,743 | 5.89 → 0.40 | 79.51 → 2.56 |
+| Query                                                              | SQL statements / driver rows before → after | Body bytes before → after | Concurrent 1 p95 ms | Concurrent 8 p95 ms |
+| ------------------------------------------------------------------ | ------------------------------------------- | ------------------------- | ------------------: | ------------------: |
+| Home                                                               | 10 / 2,421 → 2 / 6                          | 1,289 → 1,289             |         8.56 → 2.27 |      110.75 → 27.93 |
+| Graph categories, no keyword                                       | 4 / 2,088 → 3 / 35                          | 3,383 → 3,383             |         7.64 → 4.23 |       97.30 → 44.19 |
+| Graph categories, `q=read`                                         | 4 / 2,088 → 3 / 1,678                       | 3,381 → 3,381             |         8.40 → 5.91 |      109.10 → 67.28 |
+| Graph categories, `q=read` + Exchange/Mail/Delegated/false consent | 4 / 2,088 → 3 / 26                          | 478 → 478                 |         8.53 → 0.79 |       88.70 → 10.94 |
+| Graph family options                                               | 4 / 2,088 → 2 / 407                         | 1,028,130 → 22,756        |        11.30 → 0.69 |       131.04 → 4.92 |
+| Exchange permissions                                               | 4 / 2,088 → 2 / 74                          | 44,760 → 44,760           |         6.05 → 1.08 |       82.79 → 11.16 |
+| Exchange + Mail with the same filters                              | 4 / 2,088 → 2 / 14                          | 4,609 → 4,609             |         6.53 → 0.71 |        81.98 → 7.02 |
+| Graph `User.Read` with Delegated                                   | 4 / 2,088 → 2 / 2                           | 1,743 → 1,743             |         5.89 → 0.40 |        79.51 → 2.56 |
 
 `EXPLAIN QUERY PLAN` shows `catalog_definition_value(versionId,value)` for
 detail and the family covering index for metadata. Scoped lists search within
@@ -823,15 +823,15 @@ scope decision.
 
 ### Initial verification
 
-| Command or check | Result |
-| --- | --- |
-| `npm ci`, `npm run verify:data`, `npm run typecheck` | Passed with Node 22.16.0 and npm 10.9.2. Strict TypeScript checking of the changed Chromium specs and test host also passed. |
-| `npm run build:api`, `npm run db:migrate`, two runs of `npm run import:data` | Scratch SQLite held 1,917 ordinary definitions. The repeat reused all three active versions. |
-| `npm --ignore-scripts run export:json` and `npm --ignore-scripts run verify:json` after building | The fixed-time schema 2 publication was 2,091,756 bytes and kept the SHA-256 from the manifest-only baseline. |
-| `npm test` | 103 passed. Includes same-type GUID order, disabled-only family, empty filters, legacy HTTP errors and fallback, family parity for all three resources, JSON refresh/cancellation and a second SQLite connection committing across six in-flight HTTP queries. |
-| `npm run build`, `npm run check:react` | Vite and one SPFx `.sppkg` built with existing identities. React and dependency checks passed. |
-| `CATALOG_TEST_API_PORT=3267 CATALOG_TEST_WEB_PORT=5367 npm run test:browser` | 35 passed and one fourth-resource case skipped as expected. The separate fourth-resource run of `tests/browser/multi-resource.spec.ts` passed all six. Chromium required local execution outside the macOS sandbox for Mach port registration. |
-| Source and diff review | Checked Chinese declaration/logic comments, English wire contract and read-side dependency boundaries. `git diff --check` passed. |
+| Command or check                                                                                 | Result                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`, `npm run verify:data`, `npm run typecheck`                                             | Passed with Node 22.16.0 and npm 10.9.2. Strict TypeScript checking of the changed Chromium specs and test host also passed.                                                                                                                                   |
+| `npm run build:api`, `npm run db:migrate`, two runs of `npm run import:data`                     | Scratch SQLite held 1,917 ordinary definitions. The repeat reused all three active versions.                                                                                                                                                                   |
+| `npm --ignore-scripts run export:json` and `npm --ignore-scripts run verify:json` after building | The fixed-time schema 2 publication was 2,091,756 bytes and kept the SHA-256 from the manifest-only baseline.                                                                                                                                                  |
+| `npm test`                                                                                       | 103 passed. Includes same-type GUID order, disabled-only family, empty filters, legacy HTTP errors and fallback, family parity for all three resources, JSON refresh/cancellation and a second SQLite connection committing across six in-flight HTTP queries. |
+| `npm run build`, `npm run check:react`                                                           | Vite and one SPFx `.sppkg` built with existing identities. React and dependency checks passed.                                                                                                                                                                 |
+| `CATALOG_TEST_API_PORT=3267 CATALOG_TEST_WEB_PORT=5367 npm run test:browser`                     | 35 passed and one fourth-resource case skipped as expected. The separate fourth-resource run of `tests/browser/multi-resource.spec.ts` passed all six. Chromium required local execution outside the macOS sandbox for Mach port registration.                 |
+| Source and diff review                                                                           | Checked Chinese declaration/logic comments, English wire contract and read-side dependency boundaries. `git diff --check` passed.                                                                                                                              |
 
 Review [the #18 issue](https://github.com/VigilanteWang/graphpermlist/issues/18)
 and the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads).

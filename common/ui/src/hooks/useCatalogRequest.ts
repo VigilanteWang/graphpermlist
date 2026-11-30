@@ -1,5 +1,5 @@
 /** 在渲染提交后执行目录请求，保存结果，并处理取消和重试。 */
-import * as React from 'react';
+import * as React from "react";
 
 /** 一路目录请求的状态。key 保存执行查询时的 load 函数引用，data 和 error 保存结果或错误。 */
 export interface RequestState<T> {
@@ -15,7 +15,9 @@ export interface RequestState<T> {
  * @param load - 接收取消信号并返回 Promise 的查询函数。传入 undefined 时跳过请求。
  * @returns 本次渲染可用的数据、错误、加载状态，以及触发重试的函数。
  */
-export function useCatalogRequest<T>(load: ((signal: AbortSignal) => Promise<T>) | undefined): {
+export function useCatalogRequest<T>(
+  load: ((signal: AbortSignal) => Promise<T>) | undefined,
+): {
   data?: T;
   error?: string;
   loading: boolean;
@@ -37,7 +39,11 @@ export function useCatalogRequest<T>(load: ((signal: AbortSignal) => Promise<T>)
       })
       .catch((error: unknown) => {
         if (!abort.signal.aborted)
-          setState({ key: load, error: error instanceof Error ? error.message : 'Catalog is unavailable' });
+          setState({
+            key: load,
+            error:
+              error instanceof Error ? error.message : "Catalog is unavailable",
+          });
       });
     // Effect 重跑或组件卸载时，取消这一轮请求。
     return () => abort.abort();
@@ -52,6 +58,6 @@ export function useCatalogRequest<T>(load: ((signal: AbortSignal) => Promise<T>)
     retry: () => {
       setState({ key: undefined });
       setAttempt((value) => value + 1);
-    }
+    },
   };
 }

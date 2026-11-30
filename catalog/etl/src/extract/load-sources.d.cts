@@ -1,6 +1,10 @@
 /** 本地 permission 源的类型声明，供 TypeScript 调用加载、校验和脱敏函数。 */
 
-import type { CatalogClassification, SourceAppRoleFields, SourceScopeFields } from '@graph/contracts';
+import type {
+  CatalogClassification,
+  SourceAppRoleFields,
+  SourceScopeFields,
+} from "@graph/contracts";
 
 /** 输入文件中一条 RSC definition 的字段。目录模型会单独统计这组 definition。 */
 interface RawRscPermission {
@@ -12,8 +16,11 @@ interface RawRscPermission {
 }
 /** 输入 JSON 的顶层结构，包含一个 resource 的名称、App ID 和三组 permission definition。 */
 export interface PermissionsSource {
-  appId: string; displayName: string; appDisplayName: string;
-  appRoles: SourceAppRoleFields[]; oauth2PermissionScopes: SourceScopeFields[];
+  appId: string;
+  displayName: string;
+  appDisplayName: string;
+  appRoles: SourceAppRoleFields[];
+  oauth2PermissionScopes: SourceScopeFields[];
   resourceSpecificApplicationPermissions: RawRscPermission[];
 }
 /**
@@ -22,7 +29,10 @@ export interface PermissionsSource {
  * @param appId - 预期 Resource App ID，省略时使用 Graph 的 App ID。
  * @returns 集合总数、禁用数量和 Application permission 数量。
  */
-export function validatePermissionsData(data: unknown, appId?: string): Record<string, unknown>;
+export function validatePermissionsData(
+  data: unknown,
+  appId?: string,
+): Record<string, unknown>;
 /** 一个已校验的输入及其来源。sourcePath 仅供本地调用方使用，公开结果使用 fileName。 */
 export interface LoadedPermissionsSource {
   data: PermissionsSource;
@@ -44,7 +54,12 @@ interface ConfiguredPermissionsSource extends LoadedPermissionsSource {
 }
 
 /** 异步批次加载函数，返回清单中全部已校验的源。 */
-export function loadPermissionsSources(options?: SourceOptions): Promise<ConfiguredPermissionsSource[]>;
+export function loadPermissionsSources(
+  options?: SourceOptions,
+): Promise<ConfiguredPermissionsSource[]>;
 
 /** permission 源的脱敏函数，保留公开字段并按预期 Resource App ID 校验结果。 */
-export function sanitizePermissionsData(data: unknown, appId: string): PermissionsSource;
+export function sanitizePermissionsData(
+  data: unknown,
+  appId: string,
+): PermissionsSource;

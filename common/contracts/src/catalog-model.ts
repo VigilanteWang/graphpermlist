@@ -1,6 +1,6 @@
 /** 目录读写共用的数据结构，包含 permission、definition、category、family 和完整 resource。 */
 /** 普通 permission 的类型，取值为 Delegated 或 Application；不包含 RSC。 */
-export type PermissionType = 'Delegated' | 'Application';
+export type PermissionType = "Delegated" | "Application";
 /** category 的固定标识、名称和简介，供快照及查询核心使用。 */
 export interface CatalogCategoryMetadata {
   category: string; // 稳定的 category 标识，包含 uncategorized
@@ -17,22 +17,23 @@ export interface PermissionDefinitionBase {
 }
 /** 一条 Application 定义。目录把这类定义的 admin consent 标为必需。 */
 export interface ApplicationPermissionDefinition extends PermissionDefinitionBase {
-  permissionType: 'Application';
-  adminConsentRule: 'application-always-required';
+  permissionType: "Application";
+  adminConsentRule: "application-always-required";
 }
 /** 一条 Delegated 定义。目录用 consent type 判断是否需要 admin consent，另保留 user consent 文案。 */
 export interface DelegatedPermissionDefinition extends PermissionDefinitionBase {
-  permissionType: 'Delegated';
-  consentType: 'Admin' | 'User';
+  permissionType: "Delegated";
+  consentType: "Admin" | "User";
   userConsentTitle: string;
   userConsentDescription: string;
-  adminConsentRule: 'delegated-consent-type';
+  adminConsentRule: "delegated-consent-type";
 }
 /**
  * permission 定义的联合类型，一条定义可以是 ApplicationPermissionDefinition 或 DelegatedPermissionDefinition。
  * 根据 permissionType 判断具体类型后，即可读取该类型的专有字段。
  */
-export type PermissionDefinition = ApplicationPermissionDefinition | DelegatedPermissionDefinition;
+export type PermissionDefinition =
+  ApplicationPermissionDefinition | DelegatedPermissionDefinition;
 /** 已校验的普通 definition 及其导航归属；仅属于一个 resource，不包含 RSC。 */
 export interface CatalogDefinitionEntry {
   value: string;
@@ -60,7 +61,7 @@ export interface SourceScopeFields {
   id: string;
   value: string;
   isEnabled: boolean;
-  type: 'Admin' | 'User';
+  type: "Admin" | "User";
   adminConsentDisplayName: string;
   adminConsentDescription: string;
   userConsentDisplayName: string;
@@ -80,11 +81,13 @@ export interface CatalogResourceModel {
 }
 
 /** resource 的浏览方式。category 先选分类，family 直接展示按 family 分组的 permission。 */
-export type CatalogBrowseMode = 'category' | 'family';
+export type CatalogBrowseMode = "category" | "family";
 
 /** 目录导入时使用的分类配置。Graph 使用内置规则，其他 resource 可按 family 映射 category。 */
-export type CatalogClassification = { mode: 'graph' } | {
-  mode: 'categories';
-  version: string;
-  categories: (CatalogCategoryMetadata & { families: string[] })[];
-};
+export type CatalogClassification =
+  | { mode: "graph" }
+  | {
+      mode: "categories";
+      version: string;
+      categories: (CatalogCategoryMetadata & { families: string[] })[];
+    };

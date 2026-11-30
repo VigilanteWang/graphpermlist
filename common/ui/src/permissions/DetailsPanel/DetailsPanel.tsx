@@ -1,5 +1,5 @@
 /** 点击 permission 名称后打开的详情抽屉。这里能看到该名称下的全部 definitions，包括禁用项。 */
-import * as React from 'react';
+import * as React from "react";
 import {
   Button,
   Drawer,
@@ -9,13 +9,13 @@ import {
   MessageBar,
   MessageBarBody,
   Spinner,
-  Text
-} from '@fluentui/react-components';
-import type { CatalogClient, PermissionQueryOptions } from '@graph/contracts';
-import { CopyValue } from './components/CopyValue.js';
-import { DefinitionDetails } from './components/DefinitionDetails.js';
-import { usePermissionDetails } from './hooks/usePermissionDetails.js';
-import { useDetailStyles } from './DetailsPanel.styles.js';
+  Text,
+} from "@fluentui/react-components";
+import type { CatalogClient, PermissionQueryOptions } from "@graph/contracts";
+import { CopyValue } from "./components/CopyValue.js";
+import { DefinitionDetails } from "./components/DefinitionDetails.js";
+import { usePermissionDetails } from "./hooks/usePermissionDetails.js";
+import { useDetailStyles } from "./DetailsPanel.styles.js";
 
 /** 详情抽屉需要的查询条件和关闭操作。mountNode 让弹出的抽屉留在目录的 FluentProvider 容器内。 */
 export interface DetailsPanelProps {
@@ -34,13 +34,18 @@ export function DetailsPanel({
   value,
   query,
   onClose,
-  mountNode
+  mountNode,
 }: DetailsPanelProps): React.ReactElement {
   const styles = useDetailStyles();
-  const { current, retry } = usePermissionDetails(client, resourceId, value, query);
+  const { current, retry } = usePermissionDetails(
+    client,
+    resourceId,
+    value,
+    query,
+  );
   return (
     <Drawer
-      aria-label={`${value ?? 'Permission'} details`}
+      aria-label={`${value ?? "Permission"} details`}
       type="overlay"
       modalType="modal"
       open={value !== undefined}
@@ -56,7 +61,11 @@ export function DetailsPanel({
       <DrawerHeader>
         <DrawerHeaderTitle
           action={
-            <Button appearance="subtle" onClick={onClose} aria-label="Close details">
+            <Button
+              appearance="subtle"
+              onClick={onClose}
+              aria-label="Close details"
+            >
               Close
             </Button>
           }
@@ -67,12 +76,16 @@ export function DetailsPanel({
       <DrawerBody className={styles.body}>
         <div className={styles.stack}>
           <Text weight="semibold">{value}</Text>
-          {value !== undefined && <CopyValue key={value} value={value} label="permission name" />}
+          {value !== undefined && (
+            <CopyValue key={value} value={value} label="permission name" />
+          )}
           <Text>
-            Details include all definitions, including definitions that do not match the current filters and
-            disabled definitions.
+            Details include all definitions, including definitions that do not
+            match the current filters and disabled definitions.
           </Text>
-          {!current?.result && !current?.error && <Spinner label="Loading permission details" />}
+          {!current?.result && !current?.error && (
+            <Spinner label="Loading permission details" />
+          )}
           {current?.error && (
             <MessageBar intent="error">
               <MessageBarBody>

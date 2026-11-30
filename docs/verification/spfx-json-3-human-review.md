@@ -44,11 +44,11 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    `VITE_API_BASE_URL=http://127.0.0.1:3228/api/v1 npm run dev -w @graph/web -- --port 5328 --strictPort`.
    Open `http://127.0.0.1:5328` and check the following.
 
-   | Resource | Browse path | Visible definitions | Permission rows | RSC excluded |
-   | --- | --- | ---: | ---: | ---: |
-   | Microsoft Graph | Category, then family | 1,660 | 1,034 | 60 |
-   | Power BI Service | Family | 204 | 202 | 0 |
-   | SharePoint Online | Family | 49 | 34 | 0 |
+   | Resource          | Browse path           | Visible definitions | Permission rows | RSC excluded |
+   | ----------------- | --------------------- | ------------------: | --------------: | -----------: |
+   | Microsoft Graph   | Category, then family |               1,660 |           1,034 |           60 |
+   | Power BI Service  | Family                |                 204 |             202 |            0 |
+   | SharePoint Online | Family                |                  49 |              34 |            0 |
 
    On Home, expand each resource's data details and compare its file name
    and SHA-256 with [the manifest](../../data/catalog-resources.json).
@@ -59,6 +59,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    category and detail close. Use the keyboard to enter a Graph category
    and return to its card, and close a detail to return focus to its trigger.
    Stop both scratch services when finished.
+
 4. Run `node --test tests/multi-resource.test.mjs tests/json-parity.test.mjs tests/json-client.test.mjs`.
    Expect all tests to pass. The sanitizer drops synthetic credential and
    extra permission fields and preserves the public source data. Import and
@@ -90,6 +91,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    The single-entry run verifies the standard Home, all 1,664 definitions
    and the Graph source in one resource request, followed by category and
    family requests when browsing Graph.
+
 6. Check that the production build still emits the existing API SPFx package
    and that React and compiled dependency checks pass. The website and SPFx
    retain API clients in this stage. Two-mode host initialization and

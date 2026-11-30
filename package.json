@@ -38,11 +38,12 @@
     "dev:api:https": "node scripts/serve-api-https.mjs"
   },
   "devDependencies": {
-    "typescript": "5.8.3",
+    "@playwright/test": "1.56.1",
     "@types/node": "22.15.30",
     "@types/react": "18.2.79",
     "@types/react-dom": "18.2.25",
-    "@playwright/test": "1.56.1"
+    "prettier": "3.10.1",
+    "typescript": "5.8.3"
   },
   "overrides": {
     "@types/react": "18.2.79",

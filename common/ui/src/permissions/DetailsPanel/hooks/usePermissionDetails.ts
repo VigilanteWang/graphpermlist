@@ -1,6 +1,10 @@
 /** 打开详情后获取当前 permission 的数据。切换 permission 或筛选时，旧请求的结果不会出现在新抽屉里。 */
-import * as React from 'react';
-import type { CatalogClient, PermissionDetailResult, PermissionQueryOptions } from '@graph/contracts';
+import * as React from "react";
+import type {
+  CatalogClient,
+  PermissionDetailResult,
+  PermissionQueryOptions,
+} from "@graph/contracts";
 
 /** 详情请求的状态结构，通过请求键阻止上一次 permission 的内容出现在新面板中。 */
 interface DetailState {
@@ -14,7 +18,7 @@ export function usePermissionDetails(
   client: CatalogClient,
   resourceId: string,
   value: string | undefined,
-  query: PermissionQueryOptions
+  query: PermissionQueryOptions,
 ) {
   // 每次重试都换一个请求键，即使仍然查看同一个 permission。
   const [attempt, setAttempt] = React.useState(0);
@@ -26,21 +30,26 @@ export function usePermissionDetails(
     query.family,
     query.permissionType,
     query.adminConsentRequired,
-    query.showDisabled
+    query.showDisabled,
   ]);
   const requestKey = JSON.stringify([resourceId, value, queryKey, attempt]);
   React.useEffect(() => {
     if (value === undefined) return;
     const abort = new AbortController();
-    const [q, category, family, permissionType, adminConsentRequired, showDisabled] = JSON.parse(
-      queryKey
-    ) as [
-      PermissionQueryOptions['q'],
-      PermissionQueryOptions['category'],
-      PermissionQueryOptions['family'],
-      PermissionQueryOptions['permissionType'],
-      PermissionQueryOptions['adminConsentRequired'],
-      PermissionQueryOptions['showDisabled']
+    const [
+      q,
+      category,
+      family,
+      permissionType,
+      adminConsentRequired,
+      showDisabled,
+    ] = JSON.parse(queryKey) as [
+      PermissionQueryOptions["q"],
+      PermissionQueryOptions["category"],
+      PermissionQueryOptions["family"],
+      PermissionQueryOptions["permissionType"],
+      PermissionQueryOptions["adminConsentRequired"],
+      PermissionQueryOptions["showDisabled"],
     ];
     // 筛选未设置时，序列化后的数组会用 null 占位。发请求前恢复为 undefined，布尔值 false 仍然保留。
     const snapshot: PermissionQueryOptions = {
@@ -49,7 +58,7 @@ export function usePermissionDetails(
       family: family ?? undefined,
       permissionType: permissionType ?? undefined,
       adminConsentRequired: adminConsentRequired ?? undefined,
-      showDisabled: showDisabled ?? undefined
+      showDisabled: showDisabled ?? undefined,
     };
     setState({ key: requestKey });
     client
@@ -61,7 +70,10 @@ export function usePermissionDetails(
         if (!abort.signal.aborted)
           setState({
             key: requestKey,
-            error: error instanceof Error ? error.message : 'Permission details are unavailable.'
+            error:
+              error instanceof Error
+                ? error.message
+                : "Permission details are unavailable.",
           });
       });
     return () => abort.abort();

@@ -59,8 +59,11 @@ export function useExplorerController(
   React.useEffect(() => {
     const trigger = categoryTrigger.current;
     if (!resourceId || category || !catalog.categories.data || !trigger) return;
-    const buttons = root.current?.querySelectorAll<HTMLButtonElement>("[data-category]");
-    const button = Array.from(buttons ?? []).find((item) => item.dataset.category === trigger);
+    const buttons =
+      root.current?.querySelectorAll<HTMLButtonElement>("[data-category]");
+    const button = Array.from(buttons ?? []).find(
+      (item) => item.dataset.category === trigger,
+    );
     // 返回时聚焦原卡片以继续浏览，找不到则聚焦一级标题，浏览器通常会将焦点目标滚入视野。
     (button ?? heading.current)?.focus();
     categoryTrigger.current = undefined;
@@ -73,7 +76,11 @@ export function useExplorerController(
   function navigate(nextResourceId?: string, fromHomeCard = false): void {
     if (nextResourceId && nextResourceId !== lastResourceId.current) {
       // 回到 Home 再打开同一 resource 时可以继续使用原 family；打开另一个 resource 时重新选择。
-      setCriteria((previous) => previous.family === undefined ? previous : { ...previous, family: undefined });
+      setCriteria((previous) =>
+        previous.family === undefined
+          ? previous
+          : { ...previous, family: undefined },
+      );
       lastResourceId.current = nextResourceId;
     }
     focusResourceHeading.current = fromHomeCard;

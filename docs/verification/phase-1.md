@@ -18,14 +18,14 @@ npm run check:react
 npm test
 ```
 
-| Command | Observed result | Transcript |
-| --- | --- | --- |
-| npm ci | 1424 packages installed; lockfile accepted; native module loads | [install](clean-install.log.txt) |
-| verify:data | SHA256 match; Application 788, Delegated 876, RSC 60; disabled 2/2/0 | [data](clean-data.log.txt) |
-| typecheck | Shared packages, all three applications and typed fixture pass | [types](clean-typecheck.log.txt) |
-| build | Shared/API/Vite compile; SPFx production Heft/Webpack/lint/package pass | [build](clean-build.log.txt) |
+| Command     | Observed result                                                                                   | Transcript                             |
+| ----------- | ------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| npm ci      | 1424 packages installed; lockfile accepted; native module loads                                   | [install](clean-install.log.txt)       |
+| verify:data | SHA256 match; Application 788, Delegated 876, RSC 60; disabled 2/2/0                              | [data](clean-data.log.txt)             |
+| typecheck   | Shared packages, all three applications and typed fixture pass                                    | [types](clean-typecheck.log.txt)       |
+| build       | Shared/API/Vite compile; SPFx production Heft/Webpack/lint/package pass                           | [build](clean-build.log.txt)           |
 | check:react | Host/UI resolve React 18.3.1; SPFx manifest externals correct; no shared SPFx identity dependency | [boundaries](clean-boundaries.log.txt) |
-| npm test | 6 tests pass, 0 failures | [tests](clean-tests.log.txt) |
+| npm test    | 6 tests pass, 0 failures                                                                          | [tests](clean-tests.log.txt)           |
 
 SPFx package is generated at apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg
 (ignored output, reproducible with the build command). [Built manifest](spfx-built-manifest.json)

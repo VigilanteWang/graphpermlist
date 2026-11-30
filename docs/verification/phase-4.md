@@ -13,11 +13,11 @@ implementation plan. The checkout was clean on main, with one Git worktree and n
 attached worktree/PR artifacts. After fetch, HEAD and origin/main were both
 `53d85a1af7d2201a13966939eb2230f99d10dba5`. Live PR metadata and Git ancestry confirm:
 
-| Stage | Merged PR | Merge commit | Evidence |
-| --- | --- | --- | --- |
-| #3 | [#7](https://github.com/VigilanteWang/graphpermlist/pull/7) | `81682a9` | [Foundation](phase-1.md) |
-| #4 | [#8](https://github.com/VigilanteWang/graphpermlist/pull/8) | `b13d5c9` | [Data/API](phase-2.md) |
-| #5 | [#9](https://github.com/VigilanteWang/graphpermlist/pull/9) | `53d85a1` | [Shared UI and follow-ups](phase-3.md) |
+| Stage | Merged PR                                                   | Merge commit | Evidence                               |
+| ----- | ----------------------------------------------------------- | ------------ | -------------------------------------- |
+| #3    | [#7](https://github.com/VigilanteWang/graphpermlist/pull/7) | `81682a9`    | [Foundation](phase-1.md)               |
+| #4    | [#8](https://github.com/VigilanteWang/graphpermlist/pull/8) | `b13d5c9`    | [Data/API](phase-2.md)                 |
+| #5    | [#9](https://github.com/VigilanteWang/graphpermlist/pull/9) | `53d85a1`    | [Shared UI and follow-ups](phase-3.md) |
 
 Issue #5 and older plan entries still described pre-merge states; code and live PR
 merge evidence take precedence for prerequisites. No issue body or acceptance box
@@ -38,11 +38,11 @@ Chromium before fixing it. The reviewer then re-read both final fixes and regres
 tests and found no remaining issue in those changes. No dependency, lockfile, data,
 API contract, classification or database behavior changed.
 
-| Finding | Evidence and resolution | Regression |
-| --- | --- | --- |
+| Finding                                                                              | Evidence and resolution                                                                                                                                                                                                               | Regression                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Return loses keyboard location when current criteria remove the originating category | `packages/ui/src/index.tsx`: return effect could only focus the old category card. Exchange → a User.Read GUID or no-match query → keyboard Back removes that card. Now focus the card if present, otherwise the first-level heading. | [Baseline failure](phase-4/focus-before.log.txt); two added cases in `tests/browser/catalog.spec.ts`; final 24/24 pass. Tests check retained query, correct global counts, absent Exchange card, heading focus and subsequent Shift+Tab. |
-| Source guide wrongly claimed duplicate values were rejected | `data/README.md`: corrected GUID uniqueness wording; different GUIDs sharing a value remain valid and preserved. | Reviewer validated a duplicate-value/new-GUID input. Existing `tests/catalog.test.mjs` verifies both same-type definitions survive import and display merge. |
-| Plan/README delivery state was stale | Updated stage merge state, current Home usage, verification entry points and pending runtime status. Earlier plan history is explicitly historical. | Links, actual commands, final diff and privacy checks reviewed. |
+| Source guide wrongly claimed duplicate values were rejected                          | `data/README.md`: corrected GUID uniqueness wording; different GUIDs sharing a value remain valid and preserved.                                                                                                                      | Reviewer validated a duplicate-value/new-GUID input. Existing `tests/catalog.test.mjs` verifies both same-type definitions survive import and display merge.                                                                             |
+| Plan/README delivery state was stale                                                 | Updated stage merge state, current Home usage, verification entry points and pending runtime status. Earlier plan history is explicitly historical.                                                                                   | Links, actual commands, final diff and privacy checks reviewed.                                                                                                                                                                          |
 
 Review covered data fidelity/RSC exclusion, classifications and unknown prefixes,
 transactional publication/rollback and idempotency, matching-definition filtering,
@@ -55,8 +55,7 @@ and [React 18 upgrade guidance](https://learn.microsoft.com/en-us/sharepoint/dev
 
 ## Clean reproduction and actual commands
 
-Environment: macOS arm64, Node 22.16.0, npm 10.9.2, existing Playwright Chromium
-1194. No global settings were changed. A source-only `git archive 53d85a1` was
+Environment: macOS arm64, Node 22.16.0, npm 10.9.2, existing Playwright Chromium 1194. No global settings were changed. A source-only `git archive 53d85a1` was
 extracted into a new empty temporary directory. It contained no node_modules,
 .env, SQLite or build output. Reproduction can use:
 
@@ -83,25 +82,24 @@ need no reinstall. The existing checkout's npm ci also succeeded; its existing l
 SQLite and development services were not used by acceptance. No original export,
 personal path, Graph token, login, Docker or separate database service was needed.
 
-| Actual command/action | Result | Retained evidence |
-| --- | --- | --- |
-| `npm ci` | 1,424 packages; exit 0 | [Install](phase-4/00-install.log.txt) |
-| `npm run verify:data` | Correct pinned SHA256, 788/876/60 collections, 4 disabled | [Data](phase-4/01-verify-data.log.txt) |
-| `npm run typecheck` | All workspaces/tests pass; repeated after UI fix | [Final typecheck](phase-4/09-final-typecheck.log.txt) |
-| `npm test` | 14 tests pass, including isolated SQLite/HTTP/CLI and failure rollback | [Tests](phase-4/03-test.log.txt) |
-| `npm run build` | Shared/API/Vite/SPFx production build, lint and .sppkg pass; repeated after UI fix | [Final build](phase-4/10-final-build.log.txt) |
-| `npm run check:react` | Shared host boundary and React checks pass | [Boundaries](phase-4/05-check-react.log.txt) |
-| `SQLITE_PATH=./var/phase4-clean.sqlite npm run db:migrate` | Explicit versioned schema applied | [Migration](phase-4/06-db-migrate.log.txt) |
-| Same SQLite path, `npm run import:data` twice | 1,664 definitions, same version reused on second run | [First](phase-4/07-import-data.log.txt), [second](phase-4/08-import-data.log.txt) |
-| `PORT=3217 CORS_ORIGINS=http://localhost:5317 SQLITE_PATH=./var/phase4-clean.sqlite npm run start:api` | New HTTP process reads persisted CLI database; health/resources/categories/permissions/Mail.Read and GET/OPTIONS CORS assertions pass | [HTTP summary](phase-4/11-persisted-http.json) |
-| `CATALOG_TEST_API_PORT=3216 CATALOG_TEST_WEB_PORT=5316 npm run test:browser` | 24/24 real Chromium tests pass in 28.2s | [Browser](phase-4/12-browser.log.txt) |
-| Chinese comment audit and `git diff --check` | Pass | [Audit](phase-4/comment-audit.json) |
+| Actual command/action                                                                                  | Result                                                                                                                                | Retained evidence                                                                 |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm ci`                                                                                               | 1,424 packages; exit 0                                                                                                                | [Install](phase-4/00-install.log.txt)                                             |
+| `npm run verify:data`                                                                                  | Correct pinned SHA256, 788/876/60 collections, 4 disabled                                                                             | [Data](phase-4/01-verify-data.log.txt)                                            |
+| `npm run typecheck`                                                                                    | All workspaces/tests pass; repeated after UI fix                                                                                      | [Final typecheck](phase-4/09-final-typecheck.log.txt)                             |
+| `npm test`                                                                                             | 14 tests pass, including isolated SQLite/HTTP/CLI and failure rollback                                                                | [Tests](phase-4/03-test.log.txt)                                                  |
+| `npm run build`                                                                                        | Shared/API/Vite/SPFx production build, lint and .sppkg pass; repeated after UI fix                                                    | [Final build](phase-4/10-final-build.log.txt)                                     |
+| `npm run check:react`                                                                                  | Shared host boundary and React checks pass                                                                                            | [Boundaries](phase-4/05-check-react.log.txt)                                      |
+| `SQLITE_PATH=./var/phase4-clean.sqlite npm run db:migrate`                                             | Explicit versioned schema applied                                                                                                     | [Migration](phase-4/06-db-migrate.log.txt)                                        |
+| Same SQLite path, `npm run import:data` twice                                                          | 1,664 definitions, same version reused on second run                                                                                  | [First](phase-4/07-import-data.log.txt), [second](phase-4/08-import-data.log.txt) |
+| `PORT=3217 CORS_ORIGINS=http://localhost:5317 SQLITE_PATH=./var/phase4-clean.sqlite npm run start:api` | New HTTP process reads persisted CLI database; health/resources/categories/permissions/Mail.Read and GET/OPTIONS CORS assertions pass | [HTTP summary](phase-4/11-persisted-http.json)                                    |
+| `CATALOG_TEST_API_PORT=3216 CATALOG_TEST_WEB_PORT=5316 npm run test:browser`                           | 24/24 real Chromium tests pass in 28.2s                                                                                               | [Browser](phase-4/12-browser.log.txt)                                             |
+| Chinese comment audit and `git diff --check`                                                           | Pass                                                                                                                                  | [Audit](phase-4/comment-audit.json)                                               |
 
 The HTTP smoke used Python stdlib subprocess/urllib assertions and stopped only its
 own API process. Read endpoints: `/api/v1/health`, `/resources`,
 `/resources/{Graph App ID}/categories?showDisabled=true`, `/permissions` with/without
-showDisabled, and `/permissions/Mail.Read`; it checked exact CORS origin and OPTIONS
-204. Browser webServer invokes `npm run dev -w @graph/web` (the root `dev:web`
+showDisabled, and `/permissions/Mail.Read`; it checked exact CORS origin and OPTIONS 204. Browser webServer invokes `npm run dev -w @graph/web` (the root `dev:web`
 script delegates to the same command) with a separate real Nest server and migrated,
 imported in-memory SQLite. Only state/failure scenarios intercept responses.
 
@@ -121,22 +119,22 @@ across runs. Packages/local databases are ignored and are not committed.
 
 “Pass” below means the indicated local evidence, not a release authorization.
 
-| #2 acceptance item (original order) | Implementation/evidence | Status |
-| --- | --- | --- |
-| 1. 788 Application + 876 Delegated = 1,664; four disabled; 1,660 default | Source loader/importer; data test, full-field API comparison and persisted HTTP summary | Pass |
-| 2. 60 RSC excluded and visible in source metadata | ImportService, Home; API/source assertions and Home screenshot | Pass |
-| 3. Conservation, merged/raw counts, unknown prefix retention | Classification/CatalogService; independent filter oracle, category sums, unknown-family import test; 1,036 merged names and 17 categories | Pass |
-| 4. Reimport idempotent; corrupt/mid-failure cannot replace active snapshot | ImportService transaction; duplicate CLI import, injected insert/publish failures, persisted DB tests | Pass |
-| 5. User.Read Delegated only; Mail.Read merged with two GUIDs/wording | CatalogService and PermissionViews; API and browser detail/clipboard tests | Pass |
-| 6. Per-type consent differences and no cross-definition filter match | DefinitionField plus pre-merge filtering; API oracle, Application+Not required empty and browser checks | Pass |
-| 7. Disabled/GUID/no-result/error/full detail | Query DTO/service/UI request hooks; API and real browser suite (injected errors distinct) | Pass |
-| 8. Vite/SPFx same-data category/search/list/detail comparison | Both adapters statically use ExplorerShell/createCatalogClient; builds pass, actual SPFx comparison unavailable | **Pending runtime comparison** |
-| 9. Both host build/runtime; real SharePoint package/styles/narrow width | Vite runtime and both production builds pass; embedded 320px/isolation tests are Vite-host simulations | **Partial — actual SharePoint pending** |
-| 10. Back/transition/reduced-motion/keyboard/focus | Shared UI and 24 browser tests, including final fallback fix | Pass in Vite; SharePoint pending |
-| 11. Repeatable install/migrate/import/start/build/test docs | README, operations/UI guides and clean run above | Pass locally |
-| 12. Nest Controller/Service/Repository DI, isolated four routes/validation/errors | `tests/api.test.mjs`, `tests/catalog.test.mjs` | Pass |
-| 13. Shared CLI/HTTP service/entities, connection close, no DB service | Nest context CLI; independent CLI processes, persisted HTTP reads, closure/bounded failure tests | Pass |
-| 14. Real tenant required; build cannot imply runtime | Explicit pending status and [human checklist](phase-4-human-review.md) | Boundary recorded; runtime **not passed** |
+| #2 acceptance item (original order)                                               | Implementation/evidence                                                                                                                   | Status                                    |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| 1. 788 Application + 876 Delegated = 1,664; four disabled; 1,660 default          | Source loader/importer; data test, full-field API comparison and persisted HTTP summary                                                   | Pass                                      |
+| 2. 60 RSC excluded and visible in source metadata                                 | ImportService, Home; API/source assertions and Home screenshot                                                                            | Pass                                      |
+| 3. Conservation, merged/raw counts, unknown prefix retention                      | Classification/CatalogService; independent filter oracle, category sums, unknown-family import test; 1,036 merged names and 17 categories | Pass                                      |
+| 4. Reimport idempotent; corrupt/mid-failure cannot replace active snapshot        | ImportService transaction; duplicate CLI import, injected insert/publish failures, persisted DB tests                                     | Pass                                      |
+| 5. User.Read Delegated only; Mail.Read merged with two GUIDs/wording              | CatalogService and PermissionViews; API and browser detail/clipboard tests                                                                | Pass                                      |
+| 6. Per-type consent differences and no cross-definition filter match              | DefinitionField plus pre-merge filtering; API oracle, Application+Not required empty and browser checks                                   | Pass                                      |
+| 7. Disabled/GUID/no-result/error/full detail                                      | Query DTO/service/UI request hooks; API and real browser suite (injected errors distinct)                                                 | Pass                                      |
+| 8. Vite/SPFx same-data category/search/list/detail comparison                     | Both adapters statically use ExplorerShell/createCatalogClient; builds pass, actual SPFx comparison unavailable                           | **Pending runtime comparison**            |
+| 9. Both host build/runtime; real SharePoint package/styles/narrow width           | Vite runtime and both production builds pass; embedded 320px/isolation tests are Vite-host simulations                                    | **Partial — actual SharePoint pending**   |
+| 10. Back/transition/reduced-motion/keyboard/focus                                 | Shared UI and 24 browser tests, including final fallback fix                                                                              | Pass in Vite; SharePoint pending          |
+| 11. Repeatable install/migrate/import/start/build/test docs                       | README, operations/UI guides and clean run above                                                                                          | Pass locally                              |
+| 12. Nest Controller/Service/Repository DI, isolated four routes/validation/errors | `tests/api.test.mjs`, `tests/catalog.test.mjs`                                                                                            | Pass                                      |
+| 13. Shared CLI/HTTP service/entities, connection close, no DB service             | Nest context CLI; independent CLI processes, persisted HTTP reads, closure/bounded failure tests                                          | Pass                                      |
+| 14. Real tenant required; build cannot imply runtime                              | Explicit pending status and [human checklist](phase-4-human-review.md)                                                                    | Boundary recorded; runtime **not passed** |
 
 Current snapshots remain conservatively classified: 189 definitions / 113 names in
 Uncategorized. Classification is editorial navigation, not an authorization boundary.

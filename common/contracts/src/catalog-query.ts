@@ -1,8 +1,14 @@
 /** 客户端的查询参数、目录概要、列表、计数和详情。 */
-import type { CatalogBrowseMode, CatalogCategoryMetadata, CatalogFamily, PermissionDefinition, PermissionType } from './catalog-model.js';
+import type {
+  CatalogBrowseMode,
+  CatalogCategoryMetadata,
+  CatalogFamily,
+  PermissionDefinition,
+  PermissionType,
+} from "./catalog-model.js";
 
 /** 界面需要知道的目录状态。not-imported 表示尚无导入数据，ready 表示已有可查询数据。 */
-export type CatalogDataState = 'not-imported' | 'ready';
+export type CatalogDataState = "not-imported" | "ready";
 /** 目录输入文件的共同来源字段，供数据库导入和离线 JSON 生成记录使用。 */
 export interface CatalogSourceFileMetadata {
   fileName: string;
@@ -19,7 +25,8 @@ export interface CatalogJsonSnapshotSource extends CatalogSourceFileMetadata {
   generatedAt: string; // 离线快照生成时间，采用 ISO 8601 UTC。
 }
 /** 中立查询结果中支持的来源类型，可通过 importedAt 或 generatedAt 区分。 */
-export type CatalogSourceMetadata = CatalogImportSource | CatalogJsonSnapshotSource;
+export type CatalogSourceMetadata =
+  CatalogImportSource | CatalogJsonSnapshotSource;
 
 /** JSON client 加载的快照产物标识，sha256 对应完整快照文件字节。 */
 export interface CatalogJsonArtifactMetadata {
@@ -48,7 +55,8 @@ export interface CatalogResourceSummary extends PermissionCounts {
   source: CatalogSourceMetadata;
 }
 /** 单个服务 category 的查询概览，包含分类元数据和命中筛选的数量。 */
-export interface CatalogCategorySummary extends CatalogCategoryMetadata, PermissionCounts {}
+export interface CatalogCategorySummary
+  extends CatalogCategoryMetadata, PermissionCounts {}
 
 /**
  * permission 列表中的一行数据，由同一 resource 内同名 permission 的定义合并而成。
@@ -68,7 +76,8 @@ export interface ResourceListResult extends CatalogQueryMetadata {
   items: CatalogResourceSummary[];
 }
 /** category 列表的中立查询结果，包含当前筛选下的分类和总数量。 */
-export interface CategoryListResult extends CatalogQueryMetadata, PermissionCounts {
+export interface CategoryListResult
+  extends CatalogQueryMetadata, PermissionCounts {
   items: CatalogCategorySummary[];
 }
 /** family 元数据查询结果，保留 category 与 family 的配对，包含仅被 disabled definitions 引用的 pair。 */
@@ -76,7 +85,8 @@ export interface FamilyListResult extends CatalogQueryMetadata {
   items: CatalogFamily[];
 }
 /** permission 列表的中立查询结果，包含合并行和筛选数量。 */
-export interface PermissionListResult extends CatalogQueryMetadata, PermissionCounts {
+export interface PermissionListResult
+  extends CatalogQueryMetadata, PermissionCounts {
   items: MergedPermissionRow[];
 }
 /**
@@ -88,7 +98,8 @@ export interface PermissionDetail {
   allDefinitions: PermissionDefinition[]; // 包含被隐藏、禁用或未命中筛选的类型定义
 }
 /** permission 详情的中立查询结果，附带目录状态和来源元数据。 */
-export interface PermissionDetailResult extends PermissionDetail, CatalogQueryMetadata {}
+export interface PermissionDetailResult
+  extends PermissionDetail, CatalogQueryMetadata {}
 
 /**
  * 列表、category 计数和详情共用的筛选条件。showDisabled 默认关闭。

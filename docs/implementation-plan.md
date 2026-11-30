@@ -316,7 +316,6 @@ CommonJS，共享包保持 ESM，SPFx 保留官方 rig。安装、数据校验�
 浏览器、安装及隔离数据库验证沿用上方本次配置维护的验证记录，不重复声明新结果。
 保留正式版本优化重复快照存储的后续需求。未经授权不合并、关闭 issue 或部署。
 
-
 ## Stage 3 implementation and handoff — 2026-11-17
 
 Started after live GitHub confirmed #7/#8 merged and fetch confirmed clean
@@ -368,7 +367,6 @@ remains unchecked. Review this PR, request fixes on the same branch, and merge o
 with user authorization.
 After merge, verify main and wait for the user to start #6; do not start it automatically.
 
-
 ## Stage 3 review fix: shared search criteria — 2026-11-17
 
 Continued on the existing, unmerged PR #9 branch from clean `34bce1e`; no branch switch
@@ -389,6 +387,7 @@ A full browser regression also exposed narrow modal clipping with non-overlay sc
 locking; Drawer max-width now respects its containing width and both edges are checked.
 
 Verification under Node 22.16.0/npm 10.9.2:
+
 - `npm run typecheck`: passed after final source changes.
 - `npm test`: 14/14 passed; no backend/data/client contracts changed.
 - `npm run build`: shared/API/Vite/SPFx production build, lint and package passed.
@@ -413,7 +412,6 @@ two and return; expect the same current criteria, with only search scope broaden
 The following handoff update changes documentation only; checked `git diff --check`
 and did not repeat runtime tests. PR #9 remains Ready for review and unmerged.
 
-
 ## Stage 3 review follow-up: search toolbar layout — 2026-11-17
 
 Continued on PR #9's clean, unmerged branch at `e7d2e6a`. Removed the explanatory
@@ -428,6 +426,7 @@ Added actual browser geometry checks at 1754x1055 comparing all three select wid
 between the Graph category page, Education and Exchange, plus absence of helper text.
 Existing narrow-container, keyboard, filter and detail regressions remain in the suite.
 Verified:
+
 - `npm run build:shared` and `npm run typecheck -w @graph/web`: passed.
 - `npm run build`: shared/API/Vite/SPFx production build, lint and package passed.
 - `CATALOG_TEST_API_PORT=3100 CATALOG_TEST_WEB_PORT=5273 npm run test:browser`:
@@ -449,7 +448,6 @@ verify no helper text or select-width jump on category entry/return. This final
 publication update changes documentation only; `git diff --check` passed.
 No data/API/dependency changes; no install or local database migration/import needed.
 
-
 ## Stage 3 review follow-up: Home and fixed sidebar — 2026-11-17
 
 Continued on the clean existing `codex/phase-3-permissions-ui` branch for PR #9.
@@ -470,6 +468,7 @@ Coming soon placeholders. Cards wrap at 240–340px width and share 200px height
 containers smaller than the minimum may shrink them to avoid horizontal overflow.
 
 Final verification with Node 22.16.0 / npm 10.9.2:
+
 - `npm run typecheck`: passed.
 - `npm run build`: shared/API/Vite/SPFx build, lint and package passed.
 - `CATALOG_TEST_API_PORT=3100 CATALOG_TEST_WEB_PORT=5273 npm run test:browser`:
@@ -504,7 +503,6 @@ only when source metadata is needed. Record pass/change-needed/blocked with sani
 evidence. This is a local review follow-up, not a new stage completion. Changes remain
 uncommitted/unpushed for review; no external issue/PR writes, merge, issue closure,
 deployment or next-stage work were performed.
-
 
 ## Research: SharePoint-hosted static catalog — 2026-11-17
 
@@ -544,6 +542,7 @@ query service and data documentation. No implementation stage was started.
   for file permissions, refresh/rollback, narrow layout and load/query latency.
 
 Official references consulted:
+
 - [SPHttpClient and authentication cookies](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/connect-to-sharepoint)
 - [File content through SharePoint REST](https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-folders-and-files-with-rest)
 - [Microsoft 365 CDN, JSON policy and caching](https://learn.microsoft.com/en-us/microsoft-365/enterprise/use-microsoft-365-cdn-with-spo?view=o365-worldwide)
@@ -586,6 +585,7 @@ no remaining actionable issue. Main agent owns integration, documentation and Gi
 
 Clean reproduction used a new empty directory extracted by `git archive 53d85a1`,
 with no dependencies, builds, .env or database. Node 22.16.0/npm 10.9.2. Commands:
+
 - `npm ci`: passed, 1,424 packages. Existing checkout install also passed; local
   database and development services were not used by acceptance.
 - `npm run verify:data`: passed; pinned SHA256 and 788/876/60 collections, 4 disabled.
@@ -652,7 +652,6 @@ upstream tool output trailing spaces in retained build/reproduction logs. Normal
 only those logs, preserving command results; checked the staged whole-stage diff
 against main. No source change or runtime rerun was needed.
 
-
 ## Research follow-up: SPFx solution boundaries — 2026-11-17
 
 Evaluated the requested SharePoint-library JSON direction against current manifests,
@@ -668,6 +667,7 @@ parallel deployment or release ownership becomes an actual requirement. Rebuildi
 or copying the UI creates duplicate maintenance without simplifying JSON querying.
 
 Proposed implementation boundaries, not yet implemented:
+
 - Move the data-reader interface from api-client to contracts, keeping UI independent
   of the selected transport. Use source-neutral loading/error descriptions.
 - Keep SharePoint authentication, SPHttpClient, configuration and file loading inside
@@ -688,7 +688,6 @@ SharePoint deployment/runtime verification performed. Only this research record 
 edited; no application or dependency changes, Git publication or external comments.
 Implementation acceptance should compare JSON and API query results and inspect
 actual SharePoint page behavior and the packaged browser dependencies.
-
 
 ## Planned increment: two SPFx solutions and three shared-UI entries — 2026-11-17
 
@@ -733,7 +732,6 @@ manifest, lockfile, database, build or tenant changes; no implementation tests w
 needed. No commit/push, PR creation, merge or deployment was performed. No subagents
 or global model-setting changes were used. Start #12 in a separate conversation using
 its published prompt when ready; actual SharePoint runtime remains unverified.
-
 
 ## SharePoint JSON stage 1 — #12
 

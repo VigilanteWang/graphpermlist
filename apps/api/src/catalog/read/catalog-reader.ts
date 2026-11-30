@@ -1,12 +1,17 @@
 /** 目录查询服务使用的读取契约。适配器读取已发布的普通目录数据，再交给查询核心。 */
-import type { CategoryCounts } from '@graph/catalog-core';
+import type { CategoryCounts } from "@graph/catalog-core";
 import type {
-  CatalogBrowseMode, CatalogCategoryMetadata, CatalogDefinitionEntry, CatalogFamily, CatalogImportSource,
-  PermissionCounts, PermissionQueryOptions
-} from '@graph/contracts';
+  CatalogBrowseMode,
+  CatalogCategoryMetadata,
+  CatalogDefinitionEntry,
+  CatalogFamily,
+  CatalogImportSource,
+  PermissionCounts,
+  PermissionQueryOptions,
+} from "@graph/contracts";
 
 /** Nest 读取 provider 的标识，用于把 CatalogReader 接口接入查询服务。 */
-export const CATALOG_READER = Symbol('CatalogReader');
+export const CATALOG_READER = Symbol("CatalogReader");
 
 /** 一次查询固定使用的活动版本及其来源，用 versionId 读取该版内容。 */
 export interface ActiveCatalogVersion {
@@ -36,11 +41,23 @@ export interface CatalogReader {
   /** 指定版本下可供导航的 category/family 配对；指定 category 时仅返回该分类下的配对。 */
   families(versionId: string, category?: string): Promise<CatalogFamily[]>;
   /** 指定版本下精确 value 的全部普通 definitions，保留被当前筛选隐藏的项。 */
-  definitionsByValue(versionId: string, value: string): Promise<CatalogDefinitionEntry[]>;
+  definitionsByValue(
+    versionId: string,
+    value: string,
+  ): Promise<CatalogDefinitionEntry[]>;
   /** 指定版本下满足 category 和 family 范围的列表候选，保留导入顺序。 */
-  listCandidates(versionId: string, scope: Pick<PermissionQueryOptions, 'category' | 'family'>): Promise<CatalogDefinitionEntry[]>;
+  listCandidates(
+    versionId: string,
+    scope: Pick<PermissionQueryOptions, "category" | "family">,
+  ): Promise<CatalogDefinitionEntry[]>;
   /** 不含关键词的 category 统计，用同一条 definition 应用精确筛选。 */
-  categoryCounts(versionId: string, filters: Omit<PermissionQueryOptions, 'q'>): Promise<CategoryCounts>;
+  categoryCounts(
+    versionId: string,
+    filters: Omit<PermissionQueryOptions, "q">,
+  ): Promise<CategoryCounts>;
   /** category 文本搜索的候选，先按精确条件缩小范围，再由查询核心匹配文案。 */
-  categoryCandidates(versionId: string, filters: Omit<PermissionQueryOptions, 'q'>): Promise<CatalogDefinitionEntry[]>;
+  categoryCandidates(
+    versionId: string,
+    filters: Omit<PermissionQueryOptions, "q">,
+  ): Promise<CatalogDefinitionEntry[]>;
 }

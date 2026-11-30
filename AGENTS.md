@@ -29,6 +29,7 @@ Code, documentation, fixtures and retained logs must not contain personal data, 
 identifiers, credentials or personal absolute paths. Public resource/permission IDs are valid.
 
 Use Node from .nvmrc and npm 10.9.2. Run from the repository root:
+
 - npm ci
 - npm run db:migrate / npm run import:data
 - npm run typecheck

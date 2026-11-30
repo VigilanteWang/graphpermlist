@@ -151,14 +151,14 @@ npm run test:browser
 
 根 `tsconfig.base.json` 提供通用类型检查选项和 ES2020 语法基线；模块规则由各 workspace 明确选择，SPFx 单独继承官方 rig。
 
-| 范围 | module / moduleResolution | target | 实际模块格式 |
-| --- | --- | --- | --- |
-| API | NodeNext / NodeNext | ES2020 | `apps/api/package.json` 显式 `type: commonjs`，输出 CommonJS，由 Node 直接执行 |
-| contracts、api-client、ui | NodeNext / NodeNext | ES2020 | 各包保留 `type: module`，输出 ESM 与类型声明 |
-| query、ingest、catalog-json、json-client | NodeNext / NodeNext；另编译 CommonJS / Node | ES2020 | 单一源码生成 ESM/CJS，条件出口供浏览器和现有 Node API 使用 |
-| Web | ESNext / Bundler | ES2022 | TypeScript 只检查类型，Vite 构建浏览器产物 |
-| 测试夹具 | NodeNext / NodeNext | ES2020 | 只做类型检查，不输出代码 |
-| SPFx | ESNext / node（官方 rig） | ES5 | Heft 额外输出 CommonJS，Webpack 负责打包 |
+| 范围                                     | module / moduleResolution                   | target | 实际模块格式                                                                   |
+| ---------------------------------------- | ------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| API                                      | NodeNext / NodeNext                         | ES2020 | `apps/api/package.json` 显式 `type: commonjs`，输出 CommonJS，由 Node 直接执行 |
+| contracts、api-client、ui                | NodeNext / NodeNext                         | ES2020 | 各包保留 `type: module`，输出 ESM 与类型声明                                   |
+| query、ingest、catalog-json、json-client | NodeNext / NodeNext；另编译 CommonJS / Node | ES2020 | 单一源码生成 ESM/CJS，条件出口供浏览器和现有 Node API 使用                     |
+| Web                                      | ESNext / Bundler                            | ES2022 | TypeScript 只检查类型，Vite 构建浏览器产物                                     |
+| 测试夹具                                 | NodeNext / NodeNext                         | ES2020 | 只做类型检查，不输出代码                                                       |
+| SPFx                                     | ESNext / node（官方 rig）                   | ES5    | Heft 额外输出 CommonJS，Webpack 负责打包                                       |
 
 Web 在 `vite.config.ts` 显式保留 Chrome 107、Edge 107、Firefox 104、Safari 16 的构建目标；这与 TypeScript 的 ES2022 target 分开管理。Web 的 `lib` 仍为 ES2020 / DOM，避免仅因提高语法目标而开放更多内置 API 类型。`lib` 不提供 polyfill，构建目标也不等于对应浏览器已经完成实测。
 

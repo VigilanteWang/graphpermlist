@@ -1,6 +1,9 @@
 /** 定义离线工具生成的 current.json 和目录快照，以及 JSON client 读取这两份文件时使用的错误类型。 */
-import type { CatalogBrowseMode, CatalogResourceModel } from './catalog-model.js';
-import type { CatalogSourceFileMetadata } from './catalog-query.js';
+import type {
+  CatalogBrowseMode,
+  CatalogResourceModel,
+} from "./catalog-model.js";
+import type { CatalogSourceFileMetadata } from "./catalog-query.js";
 
 /** schema 2 中一个 resource 的目录和单独追溯所需的来源及分类摘要。 */
 export interface CatalogJsonResource extends CatalogResourceModel {
@@ -29,7 +32,12 @@ export interface CatalogJsonManifest {
 }
 /** JSON client 的失败分类，涵盖文件读取、快照校验、schema 版本和目录查询。 */
 export type CatalogJsonErrorCode =
-  'load-failed' | 'permission-denied' | 'file-not-found' | 'invalid-snapshot' | 'unsupported-schema' | 'not-found';
+  | "load-failed"
+  | "permission-denied"
+  | "file-not-found"
+  | "invalid-snapshot"
+  | "unsupported-schema"
+  | "not-found";
 /** JSON client 用于 reject 的错误结构，取消请求时沿用 AbortError。 */
 export interface CatalogJsonError extends Error {
   readonly code: CatalogJsonErrorCode;

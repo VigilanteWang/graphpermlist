@@ -12,13 +12,13 @@ Base URL includes `/api/v1`. `resourceId` is the resource **App ID**, not the ex
 service principal Object ID. A malformed UUID returns 400; unknown/unimported resource 404.
 The path permission value is case-sensitive and URL encoded as one path segment.
 
-| GET path | Response type | Behavior |
-| --- | --- | --- |
-| `/resources` | `CatalogApiResourceListResponse` | Imported resource summaries; otherwise items=[], dataState=not-imported, source=null |
-| `/resources/{resourceId}/categories` | `CatalogApiCategoryListResponse` | Filtered category counts; unknown/unimported resource 404 |
-| `/resources/{resourceId}/families` | `CatalogApiFamilyListResponse` | Referenced category/family pairs; unknown/unimported resource 404 |
-| `/resources/{resourceId}/permissions` | `CatalogApiPermissionListResponse` | Filtered merged rows; unknown/unimported resource 404 |
-| `/resources/{resourceId}/permissions/{permissionValue}` | `CatalogApiPermissionDetailResponse` | Visible item plus all definitions; unknown/hidden value 404 |
+| GET path                                                | Response type                        | Behavior                                                                             |
+| ------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `/resources`                                            | `CatalogApiResourceListResponse`     | Imported resource summaries; otherwise items=[], dataState=not-imported, source=null |
+| `/resources/{resourceId}/categories`                    | `CatalogApiCategoryListResponse`     | Filtered category counts; unknown/unimported resource 404                            |
+| `/resources/{resourceId}/families`                      | `CatalogApiFamilyListResponse`       | Referenced category/family pairs; unknown/unimported resource 404                    |
+| `/resources/{resourceId}/permissions`                   | `CatalogApiPermissionListResponse`   | Filtered merged rows; unknown/unimported resource 404                                |
+| `/resources/{resourceId}/permissions/{permissionValue}` | `CatalogApiPermissionDetailResponse` | Visible item plus all definitions; unknown/hidden value 404                          |
 
 `GET /health` under the same prefix is the startup probe.
 No credential is sent by the shared client; browser CORS origins are explicitly configured.
@@ -31,14 +31,14 @@ The resource list has no query parameters. The families route accepts only
 `category`. Unspecified category returns pairs across the resource. An unknown
 or empty category returns a ready empty list. No pagination in V1.
 
-| Parameter | Values/default | Meaning |
-| --- | --- | --- |
-| `q` | string, max 500, default empty | Trim and search case-insensitively in value, GUID, official titles/admin and user consent text |
-| `category` | stable category slug, max 100 | Exact main category; unknown slug has no matches |
-| `family` | exact family key, max 256 | Full prefix before first dot; OIDC uses `OpenID permissions` |
-| `permissionType` | `Delegated` or `Application` | Exact type, case-sensitive |
-| `adminConsentRequired` | literal `true` or `false`; default unspecified | Type-specific consent rule |
-| `showDisabled` | literal `true` or `false`; default false | Include disabled definitions; not a disabled-only filter |
+| Parameter              | Values/default                                 | Meaning                                                                                        |
+| ---------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `q`                    | string, max 500, default empty                 | Trim and search case-insensitively in value, GUID, official titles/admin and user consent text |
+| `category`             | stable category slug, max 100                  | Exact main category; unknown slug has no matches                                               |
+| `family`               | exact family key, max 256                      | Full prefix before first dot; OIDC uses `OpenID permissions`                                   |
+| `permissionType`       | `Delegated` or `Application`                   | Exact type, case-sensitive                                                                     |
+| `adminConsentRequired` | literal `true` or `false`; default unspecified | Type-specific consent rule                                                                     |
+| `showDisabled`         | literal `true` or `false`; default false       | Include disabled definitions; not a disabled-only filter                                       |
 
 For each row, first select definitions satisfying **all definition-specific filters on
 the same definition** (type, admin consent, enabled state and definition text/ID search).
@@ -88,7 +88,7 @@ remain distinct definitions in the merged row; visibleTypes contains no duplicat
 Examples (illustrative, not live catalog responses):
 
 ```json
-{"dataState":"not-imported","source":null,"items":[]}
+{ "dataState": "not-imported", "source": null, "items": [] }
 ```
 
 A ready empty permission search returns 200 with `items:[]`, both counts zero and the
@@ -101,7 +101,11 @@ row and detail shape. Fixture IDs/text are not claimed to be the official snapsh
 Use Nest's default error JSON, not a custom success/error envelope:
 
 ```json
-{"statusCode":400,"message":["showDisabled must be a boolean value"],"error":"Bad Request"}
+{
+  "statusCode": 400,
+  "message": ["showDisabled must be a boolean value"],
+  "error": "Bad Request"
+}
 ```
 
 404 has a string `message` and `error: Not Found`. Unexpected service failures return 500

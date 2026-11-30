@@ -4,11 +4,11 @@ The default [resource manifest](catalog-resources.json) pins the exact bytes of
 three sanitized exports. Resource App IDs identify the public APIs. Official
 permission labels and definitions are preserved, including disabled entries.
 
-| Resource | Application | Delegated | Disabled ordinary definitions | RSC excluded from catalog |
-| --- | ---: | ---: | ---: | ---: |
-| Microsoft Graph | 788 | 876 | 4 | 60 |
-| Power BI Service | 2 | 202 | 0 | 0 |
-| SharePoint Online | 20 | 29 | 0 | 0 |
+| Resource          | Application | Delegated | Disabled ordinary definitions | RSC excluded from catalog |
+| ----------------- | ----------: | --------: | ----------------------------: | ------------------------: |
+| Microsoft Graph   |         788 |       876 |                             4 |                        60 |
+| Power BI Service  |           2 |       202 |                             0 |                         0 |
+| SharePoint Online |          20 |        29 |                             0 |                         0 |
 
 SharePoint has the public display name `Office 365 SharePoint Online` in the
 source. The manifest sets its catalog label to `SharePoint Online`. The Graph
@@ -56,7 +56,12 @@ Earlier Git commits retain their original contents.
      "mode": "categories",
      "version": "v1",
      "categories": [
-       { "category": "reports", "displayName": "Reports", "description": "Reporting permissions", "families": ["Report"] }
+       {
+         "category": "reports",
+         "displayName": "Reports",
+         "description": "Reporting permissions",
+         "families": ["Report"]
+       }
      ]
    }
    ```
