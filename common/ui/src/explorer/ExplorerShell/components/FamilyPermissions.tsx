@@ -33,7 +33,13 @@ export function FamilyPermissions({
         multiple
         collapsible
         openItems={browse.open}
-        onToggle={(_, data) => browse.setOpen(data.openItems as string[])}
+        onToggle={(_, data) =>
+          browse.setOpen(
+            data.openItems.filter(
+              (item): item is string => typeof item === "string",
+            ),
+          )
+        }
       >
         {browse.groups.map(([family, items]) => (
           <AccordionItem value={family} key={family} className={styles.group}>

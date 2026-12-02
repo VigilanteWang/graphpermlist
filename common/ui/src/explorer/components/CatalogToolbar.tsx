@@ -8,7 +8,7 @@ import {
   mergeClasses,
   Select,
 } from "@fluentui/react-components";
-import type { PermissionQueryOptions, PermissionType } from "@graph/contracts";
+import type { PermissionQueryOptions } from "@graph/contracts";
 import { useToolbarStyles } from "./CatalogToolbar.styles.js";
 
 /** 筛选框接收的当前筛选条件、可选 family 和更新条件的回调。 */
@@ -42,8 +42,10 @@ export function CatalogToolbar({
             value={criteria.permissionType ?? ""}
             onChange={(_, data) =>
               updateCriteria({
-                permissionType: (data.value || undefined) as
-                  PermissionType | undefined,
+                permissionType:
+                  data.value === "Application" || data.value === "Delegated"
+                    ? data.value
+                    : undefined,
               })
             }
           >

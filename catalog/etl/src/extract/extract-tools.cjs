@@ -11,12 +11,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DIGEST = /^[a-f0-9]{64}$/i;
 const FILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,122}\.json$/;
 
-/** 校验数据和配置的断言。消息只包含字段名称和固定说明。 */
+/**
+ * 校验数据和配置的断言。消息只包含字段名称和固定说明。
+ * @param {unknown} condition 要检查的条件。
+ * @param {string} message 校验失败时的说明。
+ * @returns {asserts condition}
+ */
 function requireCondition(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-/** 可显示的目录名称或标识。限制长度，并拒绝控制字符和空值。 */
+/**
+ * 可显示的目录名称或标识。限制长度，并拒绝控制字符和空值。
+ * @param {unknown} value 待校验的值。
+ * @returns {value is string}
+ */
 function isLabel(value) {
   return (
     typeof value === "string" &&
@@ -26,21 +35,38 @@ function isLabel(value) {
   );
 }
 
-/** 配置对象校验。只接受当前契约中列出的字段。 */
-function requireFields(value, fields, message) {
+/**
+ * JSON 对象的形状检查。字段类型仍需由调用方校验。
+ * @param {unknown} value 待检查的值。
+ * @returns {value is Record<string, unknown>}
+ */
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * 配置对象校验。已提供的字段必须在允许列表中，必填字段由调用方检查。
+ * @param {unknown} value 待校验的配置。
+ * @param {readonly string[]} fields 允许出现的字段。
+ * @param {string} message 校验失败时的说明。
+ * @returns {asserts value is Record<string, unknown>}
+ */
+function allowedFields(value, fields, message) {
   requireCondition(
-    value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      Object.keys(value).every((key) => fields.includes(key)),
+    isRecord(value) && Object.keys(value).every((key) => fields.includes(key)),
     message,
   );
 }
 
-/** 可选分类规则的校验函数。一个 family 在同一 resource 中最多配置一个 category。 */
+/**
+ * 可选分类规则的校验函数。一个 family 在同一 resource 中最多配置一个 category。
+ * @param {unknown} classification 待校验的分类配置。
+ * @param {string} appId resource 的小写 App ID。
+ * @returns {asserts classification is import("@graph/contracts").CatalogClassification | undefined}
+ */
 function validateClassification(classification, appId) {
   if (classification === undefined) return;
-  requireFields(
+  allowedFields(
     classification,
     ["mode", "version", "categories"],
     "Invalid resource classification.",
@@ -63,9 +89,12 @@ function validateClassification(classification, appId) {
     "Invalid category classification rules.",
   );
   const usedCategories = new Set(["uncategorized", "all-permissions"]);
+  /** @type {Set<string>} */
   const usedFamilies = new Set();
-  for (const entry of categories) {
-    requireFields(
+  /** @type {readonly unknown[]} */
+  const categoryEntries = categories;
+  for (const entry of categoryEntries) {
+    allowedFields(
       entry,
       ["category", "displayName", "description", "families"],
       "Invalid category configuration.",
@@ -83,7 +112,9 @@ function validateClassification(classification, appId) {
       "Invalid or duplicate category configuration.",
     );
     usedCategories.add(category);
-    for (const family of families) {
+    /** @type {readonly unknown[]} */
+    const familyNames = families;
+    for (const family of familyNames) {
       requireCondition(
         isLabel(family) && !usedFamilies.has(family),
         "Invalid or duplicate family classification.",
@@ -93,8 +124,13 @@ function validateClassification(classification, appId) {
   }
 }
 
-/** 文件 JSON 读取函数。拒绝损坏的 UTF-8，错误说明不回显本机路径或文件片段。 */
+/**
+ * 文件 JSON 读取函数。拒绝损坏的 UTF-8，错误说明不回显本机路径或文件片段。
+ * @param {string} file 要读取的文件路径。
+ * @param {string} label 错误消息中用于区分文件用途的名称。
+ */
 async function readJsonInput(file, label) {
+  /** @type {Buffer} */
   let bytes;
   try {
     bytes = await readFile(file);
@@ -104,7 +140,10 @@ async function readJsonInput(file, label) {
       { cause: error },
     );
   }
-  /** 将已读取的原始字节解码为 JSON，供调用方先校验摘要再解析。 */
+  /**
+   * 将已读取的原始字节解码为 JSON，供调用方先校验摘要再解析。
+   * @returns {unknown} 解析完成但尚未校验结构的数据。
+   */
   function parse() {
     try {
       return JSON.parse(
@@ -124,17 +163,20 @@ async function loadResourceConfig(path = DEFAULT_CONFIG) {
   const configPath = resolve(path);
   const { parse } = await readJsonInput(configPath, "resource configuration");
   const config = parse();
-  requireFields(config, ["resources"], "Invalid resource configuration.");
+  allowedFields(config, ["resources"], "Invalid resource configuration.");
+  const { resources } = config;
   requireCondition(
-    Array.isArray(config.resources) &&
-      config.resources.length > 0 &&
-      config.resources.length <= 32,
-    "Resource configuration requires 1–32 resources.",
+    Array.isArray(resources) && resources.length > 0 && resources.length <= 32,
+    "Resource configuration requires 1-32 resources.",
   );
+  /** @type {Set<string>} */
   const ids = new Set();
+  /** @type {Set<string>} */
   const files = new Set();
-  return config.resources.map((entry) => {
-    requireFields(
+  /** @type {readonly unknown[]} */
+  const resourceEntries = resources;
+  return resourceEntries.map((entry) => {
+    allowedFields(
       entry,
       ["appId", "fileName", "sha256", "displayName", "classification"],
       "Invalid configured resource.",
@@ -165,8 +207,11 @@ async function loadResourceConfig(path = DEFAULT_CONFIG) {
     files.add(fileName.toLowerCase());
     validateClassification(classification, id);
     return {
-      ...entry,
       appId: id,
+      fileName,
+      sha256,
+      ...(displayName === undefined ? {} : { displayName }),
+      ...(classification === undefined ? {} : { classification }),
       sourcePath: resolve(dirname(configPath), fileName),
     };
   });
@@ -176,6 +221,7 @@ module.exports = {
   GRAPH_APP_ID,
   UUID,
   isLabel,
+  isRecord,
   requireCondition,
   readJsonInput,
   loadResourceConfig,

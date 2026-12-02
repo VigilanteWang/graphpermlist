@@ -8,6 +8,7 @@ import type {
   CatalogDefinitionEntry,
   CatalogFamily as FamilyMetadata,
   PermissionCounts,
+  PermissionDefinition,
   PermissionQueryOptions,
 } from "@graph/contracts";
 import {
@@ -26,6 +27,76 @@ import type {
 type StoredDefinition = Omit<CatalogDefinitionEntry, "definition"> & {
   definition: string;
 };
+
+/** SQLite JSON 列中的普通 definition。只恢复查询需要的规范化字段，并拒绝损坏的已存数据。 */
+function parseStoredDefinition(text: string): PermissionDefinition {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new Error("Invalid stored permission definition.");
+  }
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !("isEnabled" in value) ||
+    typeof value.isEnabled !== "boolean" ||
+    !("title" in value) ||
+    typeof value.title !== "string" ||
+    !("description" in value) ||
+    typeof value.description !== "string" ||
+    !("adminConsentRequired" in value) ||
+    typeof value.adminConsentRequired !== "boolean"
+  ) {
+    throw new Error("Invalid stored permission definition.");
+  }
+  const base = {
+    id: value.id,
+    isEnabled: value.isEnabled,
+    title: value.title,
+    description: value.description,
+    adminConsentRequired: value.adminConsentRequired,
+  };
+  if (
+    "permissionType" in value &&
+    value.permissionType === "Application" &&
+    "adminConsentRule" in value &&
+    value.adminConsentRule === "application-always-required" &&
+    value.adminConsentRequired
+  ) {
+    return {
+      ...base,
+      permissionType: value.permissionType,
+      adminConsentRule: value.adminConsentRule,
+    };
+  }
+  if (
+    "permissionType" in value &&
+    value.permissionType === "Delegated" &&
+    "adminConsentRule" in value &&
+    value.adminConsentRule === "delegated-consent-type" &&
+    "consentType" in value &&
+    (value.consentType === "Admin" || value.consentType === "User") &&
+    value.adminConsentRequired === (value.consentType === "Admin") &&
+    "userConsentTitle" in value &&
+    typeof value.userConsentTitle === "string" &&
+    "userConsentDescription" in value &&
+    typeof value.userConsentDescription === "string"
+  ) {
+    return {
+      ...base,
+      permissionType: value.permissionType,
+      adminConsentRule: value.adminConsentRule,
+      consentType: value.consentType,
+      userConsentTitle: value.userConsentTitle,
+      userConsentDescription: value.userConsentDescription,
+    };
+  }
+  throw new Error("Invalid stored permission definition.");
+}
 
 /** category 聚合的一行。没有命中时返回一行，category 和分类计数均为 null。 */
 interface CategoryCountRow {
@@ -268,7 +339,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
     // rawDefinition 只供源数据追溯，读侧只解析规范化后的 definition。
     return rows.map(({ definition, ...entry }) => ({
       ...entry,
-      definition: JSON.parse(definition),
+      definition: parseStoredDefinition(definition),
     }));
   }
 }

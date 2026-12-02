@@ -5,8 +5,11 @@ import { ExplorerShell } from "@graph/ui";
 import { createApiCatalogClient } from "@graph/api-client";
 
 // API 基址由 Vite 构建变量提供；本地开发默认连接本机 API。
+const configuredApiBaseUrl: unknown = import.meta.env.VITE_API_BASE_URL;
 const client = createApiCatalogClient(
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1",
+  typeof configuredApiBaseUrl === "string" && configuredApiBaseUrl
+    ? configuredApiBaseUrl
+    : "http://localhost:3000/api/v1",
 );
 const root = document.getElementById("root");
 // 页面必须提供 React 挂载容器，否则明确报告启动错误。

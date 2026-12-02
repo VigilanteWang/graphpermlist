@@ -891,3 +891,71 @@ contained 1,917 ordinary definitions and matched the checklist SHA-256.
 After shortening the filenames, `npm test` (102 tests) and
 `npm run check:react` passed again. The root export and verification scripts
 produced and verified the same fixed-time publication digest.
+
+#### Extract validator naming follow-up
+
+`extract-tools.cjs` now calls its private field allowlist assertion
+`allowedFields`. Its Chinese comment explains that callers check
+required fields separately. `node --check` and `git diff --check` passed.
+The input guide in `data/README.md` is now in Simplified Chinese. Its JSON
+example and relative link targets were preserved.
+Temporary manifest checks accepted valid categories and rejected extra fields
+and duplicate families. In `node --test tests/data.test.mjs`, the single-source
+validation test passed and the default-source load failed at SHA-256 validation.
+The loader from `HEAD` reproduced the failure, and the three tracked source
+files returned digests that differed from the manifest. Default import and
+export verification require reconciling the reviewed inputs and their digests.
+
+The source loader now uses `errorLabel` for the indexed permission field in
+validation messages and `expectedHash` for the manifest digest. `node --check`
+and `git diff --check` passed. An isolated single-source manifest verified the
+returned data and metadata, uppercase digest matching, digest rejection, and
+the indexed error message for an invalid `isEnabled` field.
+
+The source and schema 2 snapshot validators now accept `allowedMemberTypes`
+arrays of any length within the existing snapshot file budget. Both still reject
+invalid member types and empty arrays. `npm run build:catalog-core` and
+`node --test tests/json-client.test.mjs` passed (66 tests). An isolated source
+with 33 entries loaded and published successfully, and the schema 2 verifier
+preserved the full list. Both validators rejected empty arrays, non-array
+values, and unknown member types in the same check.
+
+#### Type narrowing at catalog boundaries
+
+The CommonJS source package now participates in `npm run typecheck` with
+`checkJs`. Its JSON reader returns `unknown`, and manifest and permission
+validation expose typed values after checking their contents. The HTTP client
+validates all five response shapes and preserves both supported source timestamp
+forms. The SQLite reader validates normalized definitions after parsing their
+stored JSON. The JSON reader retains its existing checks and now constructs
+typed output from validated resources. The browser loader carries the checked
+body stream into the reader. The shared UI uses typed query values and checks
+DOM and event values at the point of use.
+
+`npm run typecheck`, `npm run check:react`, `npm run build:web`, and
+`npm run build:spfx` passed. The eight HTTP client tests passed. A temporary
+manifest exercised invalid top-level values, invalid resource entries, single
+and multiple inputs, and schema 2 export and verification with 33 member type
+entries. An isolated SQLite database verified both permission types after
+reopening and rejected a stored definition with a missing field. The local
+Chromium catalog, shell and multi-resource cases passed across the initial run
+and targeted reruns with matching one-, three- and four-resource test manifests.
+`npm test` with loopback access passed 99 of 105 checks. Six reported failures
+are attributable to the existing source-digest mismatch, including the parent
+failure of a digest assertion subtest. The committed manifest and source files
+were left as-is. Production package validation was local. SharePoint runtime
+acceptance remains in #15.
+
+The review follow-up removed the `isArray` wrapper and the intermediate
+permission result wrapper. ID checks reuse the string validated in the field
+loop. The manifest and snapshot readers return explicit fields, preserving the
+omission of optional manifest fields. The source package typecheck, JSON format
+build, 74 client tests, and the targeted source loader test passed. A temporary
+manifest also verified ID diagnostics, case-insensitive duplicates, sanitization,
+and the schema 2 snapshot fields.
+
+The source review removed the standalone `validatePermissionsData` export and
+its declaration. The two callers were tests and now exercise the same checks
+through `loadPermissionsSources`, with each temporary source registered using
+its own digest. The source package typecheck, both targeted tests, and
+`git diff --check` passed.

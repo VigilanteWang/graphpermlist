@@ -1,14 +1,17 @@
 /** 把网站和 SPFx 的目录查询转换成 HTTP GET 请求，并把 API 响应交给共享界面。 */
 import type {
-  CatalogApiCategoryListResponse,
   CatalogApiErrorBody,
-  CatalogApiFamilyListResponse,
-  CatalogApiPermissionDetailResponse,
-  CatalogApiPermissionListResponse,
-  CatalogApiResourceListResponse,
   CatalogClient,
   PermissionQueryOptions,
 } from "@graph/contracts";
+
+import {
+  readResources,
+  readCategories,
+  readFamilies,
+  readPermissions,
+  readDetail,
+} from "./response-validation.js";
 
 /** 目录 API 请求失败时抛出的错误，保留 HTTP 状态码和服务端给出的错误正文。 */
 export class CatalogApiError extends Error {
@@ -40,6 +43,7 @@ export function createApiCatalogClient(
   /** 执行一次 GET 查询。保留显式的筛选值，HTTP 失败时保留原状态和消息。 */
   async function get<T>(
     path: string,
+    read: (value: unknown) => T,
     query?: PermissionQueryOptions,
     signal?: AbortSignal,
   ): Promise<T> {
@@ -58,54 +62,61 @@ export function createApiCatalogClient(
       } catch {
         raw = undefined;
       }
-      const candidate =
-        raw && typeof raw === "object"
-          ? (raw as Partial<CatalogApiErrorBody>)
+      const message =
+        raw !== null && typeof raw === "object" && "message" in raw
+          ? raw.message
           : undefined;
-      const message = candidate?.message;
-      const validMessage =
-        (typeof message === "string" && message.length > 0) ||
-        (Array.isArray(message) &&
-          message.length > 0 &&
-          message.every((item) => typeof item === "string"));
+      let errorMessage: string | string[] =
+        response.statusText || "Catalog request failed";
+      if (typeof message === "string" && message.length > 0)
+        errorMessage = message;
+      else if (
+        Array.isArray(message) &&
+        message.length > 0 &&
+        message.every((item: unknown) => typeof item === "string")
+      )
+        errorMessage = message;
       const body: CatalogApiErrorBody = {
         statusCode: response.status,
-        message: validMessage
-          ? (message as string | string[])
-          : response.statusText || "Catalog request failed",
+        message: errorMessage,
       };
-      if (typeof candidate?.error === "string") body.error = candidate.error;
+      if (
+        raw !== null &&
+        typeof raw === "object" &&
+        "error" in raw &&
+        typeof raw.error === "string"
+      )
+        body.error = raw.error;
       throw new CatalogApiError(response.status, body);
     }
-    return response.json() as Promise<T>;
+    let raw: unknown;
+    try {
+      raw = await response.json();
+    } catch (error) {
+      if (
+        signal?.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      )
+        throw error;
+      throw new Error("Invalid catalog API response.");
+    }
+    return read(raw);
   }
   /** resource URL 路径的构造函数，对标识编码以避免特殊字符改变路径结构。 */
   const resourcePath = (id: string): string =>
     `/resources/${encodeURIComponent(id)}`;
   return {
-    resources: (signal) =>
-      get<CatalogApiResourceListResponse>("/resources", undefined, signal),
+    resources: (signal) => get("/resources", readResources, undefined, signal),
     categories: (id, query, signal) =>
-      get<CatalogApiCategoryListResponse>(
-        `${resourcePath(id)}/categories`,
-        query,
-        signal,
-      ),
+      get(`${resourcePath(id)}/categories`, readCategories, query, signal),
     families: (id, category, signal) =>
-      get<CatalogApiFamilyListResponse>(
-        `${resourcePath(id)}/families`,
-        { category },
-        signal,
-      ),
+      get(`${resourcePath(id)}/families`, readFamilies, { category }, signal),
     permissions: (id, query, signal) =>
-      get<CatalogApiPermissionListResponse>(
-        `${resourcePath(id)}/permissions`,
-        query,
-        signal,
-      ),
+      get(`${resourcePath(id)}/permissions`, readPermissions, query, signal),
     detail: (id, value, query, signal) =>
-      get<CatalogApiPermissionDetailResponse>(
+      get(
         `${resourcePath(id)}/permissions/${encodeURIComponent(value)}`,
+        readDetail,
         query,
         signal,
       ),

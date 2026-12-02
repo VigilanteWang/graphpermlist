@@ -1,55 +1,33 @@
-# Commercial-cloud permission inputs
+# 全球商业云 permission 输入数据
 
-The default [resource manifest](catalog-resources.json) pins the exact bytes of
-three sanitized exports. Resource App IDs identify the public APIs. Official
-permission labels and definitions are preserved, including disabled entries.
+默认[资源清单](catalog-resources.json)记录三份脱敏导出文件的 SHA-256，用于锁定文件的原始字节。Resource App ID 用于标识公开 API。源文件保留官方 permission 名称和定义，包括已禁用的条目。
 
-| Resource          | Application | Delegated | Disabled ordinary definitions | RSC excluded from catalog |
-| ----------------- | ----------: | --------: | ----------------------------: | ------------------------: |
-| Microsoft Graph   |         788 |       876 |                             4 |                        60 |
-| Power BI Service  |           2 |       202 |                             0 |                         0 |
-| SharePoint Online |          20 |        29 |                             0 |                         0 |
+| resource          | Application | Delegated | 已禁用的普通定义 | 目录排除的 RSC |
+| ----------------- | ----------: | --------: | ---------------: | -------------: |
+| Microsoft Graph   |         788 |       876 |                4 |             60 |
+| Power BI Service  |           2 |       202 |                0 |              0 |
+| SharePoint Online |          20 |        29 |                0 |              0 |
 
-SharePoint has the public display name `Office 365 SharePoint Online` in the
-source. The manifest sets its catalog label to `SharePoint Online`. The Graph
-file has the same SHA-256 and bytes as the earlier single-resource snapshot.
+SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`。清单将目录显示名称设为 `SharePoint Online`。Graph 文件的 SHA-256 和字节内容与此前的单 resource 快照相同。
 
-## Prepare a reviewed source
+## 准备并审查源文件
 
-Keep the original export in an ignored directory such as `release/raw`.
-In local Node code, call `sanitizePermissionsData(rawExport, resourceAppId)`
-from `@graph/catalog-source` with the parsed export and the expected public
-Resource App ID. The function returns a validated object. Serialize it to a
-new JSON file, review the result, and use that file for import or export.
+把原始导出文件保存在 Git 忽略的目录中，例如 `release/raw`。在本地 Node.js 代码中，从 `@graph/catalog-source` 调用 `sanitizePermissionsData(rawExport, resourceAppId)`，传入解析后的导出对象和预期的公开 Resource App ID。函数返回经过校验的对象。将其写入一份新的 JSON 文件，审查后用这份文件执行导入或导出。
 
-The allowlist includes `appId`, `appDisplayName`, `displayName` and the
-following fields in the three permission collections.
+允许列表包含顶层的 `appId`、`appDisplayName`、`displayName`，以及三个 permission 集合中的以下字段。
 
-- `appRoles` retains `id`, `value`, `isEnabled`, `allowedMemberTypes`, `origin`,
-  `displayName` and `description`.
-- `oauth2PermissionScopes` retains `id`, `value`, `isEnabled`, `type` and the
-  `adminConsent` and `userConsent` display names and descriptions.
-- `resourceSpecificApplicationPermissions` retains `id`, `value`, `isEnabled`,
-  `displayName` and `description`.
+- `appRoles` 保留 `id`、`value`、`isEnabled`、`allowedMemberTypes`、`origin`、`displayName` 和 `description`。
+- `oauth2PermissionScopes` 保留 `id`、`value`、`isEnabled`、`type`，以及 `adminConsent` 和 `userConsent` 各自的显示名称和描述字段。
+- `resourceSpecificApplicationPermissions` 保留 `id`、`value`、`isEnabled`、`displayName` 和 `description`。
 
-Verify provenance before publishing any export. Exclude unrelated Service
-Principal properties such as instance and organization IDs, credential fields,
-and service configuration. Review the allowed fields for tenant-authored
-permission names or text.
+发布导出文件前，确认数据来源。移除无关的 Service Principal 属性，包括实例 ID、组织 ID、凭据字段和服务配置。还应检查保留的字段中是否含有租户自行编写的 permission 名称或文本。
 
-The first Power BI and SharePoint versions tracked in the repository included
-Service Principal wrapper fields. The current sources use the whitelist.
-Earlier Git commits retain their original contents.
+仓库最早纳入版本管理的 Power BI 和 SharePoint 源文件带有 Service Principal 外层字段。当前源文件按允许列表保留字段。较早的 Git 提交仍保留各自的原始内容。
 
-## Register another reviewed resource
+## 登记已审查的新 resource
 
-1. Put the sanitized file next to the manifest. Add its public App ID, JSON
-   basename and SHA-256 to the manifest. Use `shasum -a 256 <file>` to obtain
-   the digest. Its display label defaults to the export's `displayName`, with
-   an optional manifest override.
-2. Omit `classification` to browse directly by the permission value's first
-   segment. For a custom category view, supply a version and exact family map.
-   Unmapped families appear under **Uncategorized**.
+1. 将脱敏文件放在清单所在目录。在清单中登记该 resource 的公开 App ID、JSON 文件名和 SHA-256。使用 `shasum -a 256 <file>` 计算摘要。目录默认使用导出文件的 `displayName`，也可以在清单中指定显示名称。
+2. 省略 `classification` 时，目录按 permission value 的首段直接浏览 family。要自定义 category 视图，请提供规则版本以及 family 到 category 的精确映射。未映射的 family 归入 **Uncategorized**。
 
    ```json
    {
@@ -66,23 +44,8 @@ Earlier Git commits retain their original contents.
    }
    ```
 
-3. Migrate and import to SQLite, or export and verify a JSON release.
-   Both import and export validate the source files. Custom manifests use
-   `PERMISSIONS_CONFIG` with the file path
-   relative to the command's working directory or an absolute path. The manifest
-   resolves its source basenames relative to its own directory.
+3. 对 SQLite 执行迁移和导入，或导出并校验一份 JSON 发布文件。导入和导出都会校验源文件。自定义清单用 `PERMISSIONS_CONFIG` 指定，可以填写相对于命令工作目录的路径，也可以填写绝对路径。清单中登记的源文件名相对于清单自身所在的目录解析。
 
-Provide all three permission arrays. Application and Delegated may each be
-empty as long as at least one ordinary definition is present. RSC may be empty.
-Both commands reject extra fields, malformed records, App ID or digest mismatch,
-and duplicate IDs within a collection. Different GUIDs may share a value and
-are preserved as separate definitions in the same display row. Offline publication
-also applies the serialized size and collection limits used by the browser.
-Run `verify:json` to validate a candidate release against those limits.
-See [publication limits](../docs/catalog-operations.md#offline-json-publication).
+必须提供全部三个 permission 数组。Application 和 Delegated 可以各自为空，但合计至少要有一条普通定义。RSC 数组可以为空。导入和导出都会拒绝额外字段、格式无效的记录、App ID 或摘要不匹配，以及同一集合内重复的 ID。不同 GUID 可以使用同一个 value，目录会把它们保留为独立定义，并在界面上合并到同一行。离线发布还会应用浏览器使用的序列化文件大小和集合条数限制。使用 `verify:json` 检查待发布文件是否符合这些限制。参见[发布限制](../docs/catalog-operations.md#offline-json-publication)。
 
-For Graph-only import or publication, copy the Graph entry
-from [the default manifest](catalog-resources.json) into a one-entry manifest
-beside the source file and set `PERMISSIONS_CONFIG` to that manifest. Update
-the entry's SHA-256 when changing the approved source file. See
-[catalog operations](../docs/catalog-operations.md#offline-json-publication).
+如果只导入或发布 Graph，请从[默认清单](catalog-resources.json)复制 Graph 条目，在源文件旁创建一份单项清单，然后用 `PERMISSIONS_CONFIG` 指向它。更换已审查的源文件时，更新条目中的 SHA-256。参见[目录操作说明](../docs/catalog-operations.md#offline-json-publication)。

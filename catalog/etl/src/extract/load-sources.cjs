@@ -1,19 +1,19 @@
 /** 本地 permission 源模块，提供脱敏函数，并为 SQLite 导入和 JSON 导出读取和校验已脱敏的源。 */
 const { createHash } = require("node:crypto");
 const {
-  GRAPH_APP_ID,
   UUID,
   isLabel,
+  isRecord,
   requireCondition,
   readJsonInput,
   loadResourceConfig,
 } = require("./extract-tools.cjs");
 
-const COLLECTIONS = [
+const COLLECTIONS = /** @type {const} */ ([
   "appRoles",
   "oauth2PermissionScopes",
   "resourceSpecificApplicationPermissions",
-];
+]);
 const ROOT_KEYS = ["appId", "appDisplayName", "displayName", ...COLLECTIONS];
 const FIELDS = {
   appRoles: [
@@ -45,16 +45,13 @@ const FIELDS = {
 };
 
 /**
- * permission 文件的结构校验函数。确认文件与配置中的 Resource App ID 一致，再检查各类 definition 的字段并统计数量。
+ * permission 文件的结构断言。检查三种集合，并要求至少有一条普通 definition。
  * @param {unknown} data 从 JSON 解析得到、尚未校验的数据。
- * @param {string} [appId] 预期的 Resource App ID。
- * @returns {Record<string, unknown>} 各集合总数、禁用数量及 Application permission 数量。
+ * @param {string} appId 预期的 Resource App ID。
+ * @returns {asserts data is import("./load-sources.cjs").PermissionsSource}
  */
-function validatePermissionsData(data, appId = GRAPH_APP_ID) {
-  requireCondition(
-    data !== null && typeof data === "object" && !Array.isArray(data),
-    "Permissions input must be a JSON object.",
-  );
+function assertPermissionsSource(data, appId) {
+  requireCondition(isRecord(data), "Permissions input must be a JSON object.");
   requireCondition(
     typeof appId === "string" &&
       UUID.test(appId) &&
@@ -71,7 +68,7 @@ function validatePermissionsData(data, appId = GRAPH_APP_ID) {
   for (const key of ["appDisplayName", "displayName"]) {
     requireCondition(isLabel(data[key]), `Missing resource field: ${key}.`);
   }
-  const counts = {};
+  let hasOrdinaryDefinition = false;
   for (const collection of COLLECTIONS) {
     // 三个集合都要明确提供。某个类型可以没有 definition，但不能把字段缺失当成空集合。
     const items = data[collection];
@@ -79,98 +76,140 @@ function validatePermissionsData(data, appId = GRAPH_APP_ID) {
       Array.isArray(items),
       `Missing permission collection: ${collection}; refusing a partial import.`,
     );
+    /** @type {Set<string>} */
     const ids = new Set();
-    for (const [index, item] of items.entries()) {
-      const label = `${collection}[${index}]`;
-      requireCondition(
-        item !== null && typeof item === "object" && !Array.isArray(item),
-        `${label} must be an object.`,
-      );
+    if (collection === "oauth2PermissionScopes" && items.length > 0) {
+      hasOrdinaryDefinition = true;
+    }
+    /** @type {readonly unknown[]} */
+    const definitions = items;
+    for (const [index, item] of definitions.entries()) {
+      const errorLabel = `${collection}[${index}]`;
+      requireCondition(isRecord(item), `${errorLabel} must be an object.`);
       requireCondition(
         Object.keys(item).every((key) => FIELDS[collection].includes(key)),
-        `${label} has an unsupported field; review the schema before importing.`,
+        `${errorLabel} has an unsupported field; review the schema before importing.`,
       );
+      let permissionId = "";
       for (const field of FIELDS[collection]) {
+        const value = item[field];
         if (field === "allowedMemberTypes") {
+          // 至少要有一种可分配的成员类型，每一项都必须是已知类型。
           requireCondition(
-            Array.isArray(item[field]) &&
-              item[field].length > 0 &&
-              item[field].length <= 32 &&
-              item[field].every((value) =>
-                ["Application", "User"].includes(value),
+            Array.isArray(value) &&
+              value.length > 0 &&
+              value.every(
+                (/** @type {unknown} */ member) =>
+                  member === "Application" || member === "User",
               ),
-            `${label}.allowedMemberTypes must contain valid member types.`,
+            `${errorLabel}.allowedMemberTypes must contain valid member types.`,
           );
+          hasOrdinaryDefinition ||= value.includes("Application");
         } else if (field === "isEnabled") {
           requireCondition(
-            typeof item[field] === "boolean",
-            `${label}.isEnabled must be a boolean.`,
+            typeof value === "boolean",
+            `${errorLabel}.isEnabled must be a boolean.`,
           );
         } else {
           requireCondition(
-            typeof item[field] === "string" && item[field].length <= 8192,
-            `${label}.${field} must be a bounded string.`,
+            typeof value === "string" && value.length <= 8192,
+            `${errorLabel}.${field} must be a bounded string.`,
           );
+          if (field === "id") permissionId = value;
         }
       }
       // permission ID 必须有效；同一集合内按忽略大小写的方式检查重复。
-      requireCondition(UUID.test(item.id), `${label}.id must be a UUID.`);
       requireCondition(
-        isLabel(item.value) && isLabel(item.value.split(".")[0]),
-        `${label}.value must be a valid permission name.`,
+        UUID.test(permissionId),
+        `${errorLabel}.id must be a UUID.`,
       );
       requireCondition(
-        !ids.has(item.id.toLowerCase()),
+        isLabel(item.value) && isLabel(item.value.split(".")[0]),
+        `${errorLabel}.value must be a valid permission name.`,
+      );
+      const normalizedId = permissionId.toLowerCase();
+      requireCondition(
+        !ids.has(normalizedId),
         `${collection} has a duplicate permission ID.`,
       );
       if (collection === "appRoles")
         requireCondition(
-          ["Application", "ServicePrincipal"].includes(item.origin),
-          `${label}.origin is invalid.`,
+          item.origin === "Application" || item.origin === "ServicePrincipal",
+          `${errorLabel}.origin is invalid.`,
         );
       if (collection === "oauth2PermissionScopes")
         requireCondition(
-          ["Admin", "User"].includes(item.type),
-          `${label}.type is invalid.`,
+          item.type === "Admin" || item.type === "User",
+          `${errorLabel}.type is invalid.`,
         );
-      ids.add(item.id.toLowerCase());
+      ids.add(normalizedId);
     }
-    counts[collection] = {
+  }
+  requireCondition(
+    hasOrdinaryDefinition,
+    "Permissions input must contain at least one ordinary definition; refusing a partial import.",
+  );
+}
+
+/**
+ * 已通过结构校验的源数据统计。这里只计数，脱敏时无需调用。
+ * @param {import("./load-sources.cjs").PermissionsSource} data 已校验的源数据。
+ * @returns {import("./load-sources.cjs").PermissionsSourceCounts} 校验后的集合统计。
+ */
+function countPermissions(data) {
+  /**
+   * 统计一组 definition，包括全部条目和其中禁用的条目。
+   * @param {readonly { isEnabled: boolean }[]} items 已校验的集合。
+   */
+  function count(items) {
+    return {
       total: items.length,
       disabled: items.filter((item) => !item.isEnabled).length,
     };
   }
   // appRoles 可以允许 User、Application 或两者。这里只统计 allowedMemberTypes 包含 Application 的项。
-  counts.applicationPermissions = data.appRoles.filter((item) =>
-    item.allowedMemberTypes.includes("Application"),
-  ).length;
-  requireCondition(
-    counts.applicationPermissions + counts.oauth2PermissionScopes.total > 0,
-    "Permissions input must contain at least one ordinary definition; refusing a partial import.",
-  );
-  return counts;
+  return {
+    appRoles: count(data.appRoles),
+    oauth2PermissionScopes: count(data.oauth2PermissionScopes),
+    resourceSpecificApplicationPermissions: count(
+      data.resourceSpecificApplicationPermissions,
+    ),
+    applicationPermissions: data.appRoles.filter((item) =>
+      item.allowedMemberTypes.includes("Application"),
+    ).length,
+  };
 }
 
-/** 配置所指定的单份脱敏源。先核对原始字节摘要，再解析和校验 App ID 及 permission 字段。 */
-async function loadFile(sourcePath, appId, expected, fileName) {
+/**
+ * 配置所指定的单份脱敏源。先核对原始字节摘要，再解析和校验 App ID 及 permission 字段。
+ * @param {string} sourcePath 本地源文件路径。
+ * @param {string} appId 预期的 Resource App ID。
+ * @param {string} expectedHash 清单登记的 SHA-256。
+ * @param {string} fileName 清单登记的源文件名。
+ */
+async function loadFile(sourcePath, appId, expectedHash, fileName) {
   const { bytes, parse } = await readJsonInput(sourcePath, "permissions input");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   requireCondition(
-    sha256 === expected.toLowerCase(),
+    sha256 === expectedHash.toLowerCase(),
     "Permissions input SHA256 mismatch; check the approved source digest.",
   );
   const data = parse();
-  const counts = validatePermissionsData(data, appId);
+  assertPermissionsSource(data, appId);
   return {
     data: { ...data, appId: data.appId.toLowerCase() },
     sourcePath,
     fileName,
     sha256,
-    counts,
+    counts: countPermissions(data),
   };
 }
 
-/** 目录输入加载函数，返回清单中全部已校验的源。 */
+/**
+ * 目录输入加载函数，返回清单中全部已校验的源。
+ * @param {{ configPath?: string }} [options] 可选的清单路径设置。
+ * @returns {Promise<import("./load-sources.cjs").ConfiguredPermissionsSource[]>} 按清单顺序返回的源。
+ */
 async function loadPermissionsSources({
   configPath = process.env.PERMISSIONS_CONFIG,
 } = {}) {
@@ -194,13 +233,17 @@ async function loadPermissionsSources({
  * permission 源的脱敏函数。将原始导出的 resource 和每条 definition 投影到公开字段白名单，再校验结果。
  * @param {unknown} data 从本地原始导出解析得到的对象。
  * @param {string} appId 预期的公开 Resource App ID。
- * @returns {object} 可保存为源文件的 permission 数据。允许字段中的文本需要人工确认。
+ * @returns {import("./load-sources.cjs").PermissionsSource} 可保存为源文件的 permission 数据。允许字段中的文本需要人工确认。
  */
 function sanitizePermissionsData(data, appId) {
-  /** 对象的字段投影函数，只复制白名单中的自有字段。 */
+  /**
+   * 对象的字段投影函数，只复制白名单中的自有字段。
+   * @param {unknown} value 原始对象。
+   * @param {readonly string[]} fields 允许复制的字段。
+   */
   function pick(value, fields) {
     requireCondition(
-      value && typeof value === "object" && !Array.isArray(value),
+      isRecord(value),
       "Expected an object in the permissions export.",
     );
     return Object.fromEntries(
@@ -211,20 +254,22 @@ function sanitizePermissionsData(data, appId) {
   }
   const output = pick(data, ROOT_KEYS);
   for (const collection of COLLECTIONS) {
+    const items = output[collection];
     requireCondition(
-      Array.isArray(output[collection]),
+      Array.isArray(items),
       "Permissions export must include all three collections.",
     );
-    output[collection] = output[collection].map((entry) =>
+    /** @type {readonly unknown[]} */
+    const definitions = items;
+    output[collection] = definitions.map((entry) =>
       pick(entry, FIELDS[collection]),
     );
   }
-  validatePermissionsData(output, appId);
+  assertPermissionsSource(output, appId);
   return output;
 }
 
 module.exports = {
-  validatePermissionsData,
   loadPermissionsSources,
   sanitizePermissionsData,
 };

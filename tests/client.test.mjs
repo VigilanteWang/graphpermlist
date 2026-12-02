@@ -6,13 +6,70 @@ import {
   CatalogApiError,
 } from "@graph/api-client";
 
+const source = {
+  fileName: "example.json",
+  sha256: "a".repeat(64),
+  classificationVersion: "v1",
+  excludedRscCount: 0,
+  importedAt: "2026-11-30T00:00:00.000Z",
+};
+const definition = {
+  id: "00000000-0000-4000-8000-000000000001",
+  isEnabled: true,
+  permissionType: "Application",
+  title: "Read",
+  description: "Read example",
+  adminConsentRequired: true,
+  adminConsentRule: "application-always-required",
+};
+const row = {
+  resourceId: "example",
+  value: "Example.Read",
+  category: "example",
+  family: "Example",
+  visibleTypes: ["Application"],
+  definitions: [definition],
+};
+const metadata = { dataState: "ready", source };
+const counts = { permissionCount: 1, definitionCount: 1 };
+const responses = [
+  {
+    ...metadata,
+    items: [
+      {
+        ...counts,
+        resourceId: "example",
+        displayName: "Example",
+        browseMode: "family",
+        totalDefinitionCount: 1,
+        source,
+      },
+    ],
+  },
+  {
+    ...metadata,
+    ...counts,
+    items: [
+      {
+        ...counts,
+        category: "example",
+        displayName: "Example",
+        description: "Example",
+      },
+    ],
+  },
+  { ...metadata, ...counts, items: [row] },
+  { ...metadata, item: row, allDefinitions: [definition] },
+  { ...metadata, items: [{ category: "example", family: "Example" }] },
+];
+
 test("client encodes route segments and false filters without sending credentials", async () => {
   const calls = [];
   const client = createApiCatalogClient(
     "https://catalog.example/api/v1/",
     async (url, init) => {
       calls.push({ url, init });
-      return Response.json({ items: [] });
+      return Response.json(responses[calls.length - 1]);
     },
   );
   const abort = new AbortController();
@@ -88,6 +145,20 @@ test("keeps the original HTTP client factory as an alias", () => {
   assert.equal(createCatalogClient, createApiCatalogClient);
 });
 
+test("client preserves generated source metadata without adding an import time", async () => {
+  const { importedAt, ...file } = source;
+  const generatedSource = { ...file, generatedAt: importedAt };
+  const response = {
+    ...responses[0],
+    source: generatedSource,
+    items: [{ ...responses[0].items[0], source: generatedSource }],
+  };
+  const client = createApiCatalogClient("/api/v1", async () =>
+    Response.json(response),
+  );
+  assert.deepEqual(await client.resources(), response);
+});
+
 test("a missing family route reports its error without querying permissions", async () => {
   const calls = [];
   const familyUrl = "/api/v1/resources/test/families";
@@ -101,4 +172,65 @@ test("a missing family route reports its error without querying permissions", as
   });
   await assert.rejects(client.families("test"), { status: 404, message });
   assert.deepEqual(calls, [familyUrl]);
+});
+
+test("client checks success bodies for every query and nested definition", async () => {
+  const calls = [
+    (client) => client.resources(),
+    (client) => client.categories("example"),
+    (client) => client.permissions("example"),
+    (client) => client.detail("example", "Example.Read"),
+    (client) => client.families("example"),
+  ];
+  for (const [index, call] of calls.entries()) {
+    const valid = responses[index];
+    const client = createApiCatalogClient("/api/v1", async () =>
+      Response.json(valid),
+    );
+    assert.deepEqual(await call(client), valid);
+    for (const invalid of [null, [], {}, { ...valid, source: {} }]) {
+      const bad = createApiCatalogClient("/api/v1", async () =>
+        Response.json(invalid),
+      );
+      await assert.rejects(call(bad), /Invalid catalog API response/);
+    }
+  }
+  const invalid = structuredClone(responses[3]);
+  invalid.allDefinitions[0].isEnabled = "true";
+  await assert.rejects(
+    createApiCatalogClient("/api/v1", async () =>
+      Response.json(invalid),
+    ).detail("example", "Example.Read"),
+    /Invalid catalog API response/,
+  );
+  const empty = { dataState: "not-imported", source: null, items: [] };
+  assert.deepEqual(
+    await createApiCatalogClient("/api/v1", async () =>
+      Response.json(empty),
+    ).resources(),
+    empty,
+  );
+});
+
+test("client reports malformed success JSON and preserves cancellation", async () => {
+  const invalid = createApiCatalogClient(
+    "/api/v1",
+    async () => new Response("<html>Login</html>"),
+  );
+  await assert.rejects(invalid.resources(), /Invalid catalog API response/);
+  const abort = new AbortController();
+  const error = new DOMException("Aborted", "AbortError");
+  const client = createApiCatalogClient("/api/v1", async () => {
+    abort.abort();
+    return {
+      ok: true,
+      json: async () => {
+        throw error;
+      },
+    };
+  });
+  await assert.rejects(
+    client.resources(abort.signal),
+    (value) => value === error,
+  );
 });

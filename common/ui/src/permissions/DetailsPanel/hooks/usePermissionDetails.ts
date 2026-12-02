@@ -23,42 +23,35 @@ export function usePermissionDetails(
   // 每次重试都换一个请求键，即使仍然查看同一个 permission。
   const [attempt, setAttempt] = React.useState(0);
   const [state, setState] = React.useState<DetailState>();
+  const {
+    q,
+    category,
+    family,
+    permissionType,
+    adminConsentRequired,
+    showDisabled,
+  } = query;
   // 用筛选字段的值生成查询键。即使父组件重建了 query，只要搜索词等字段没变，详情也不用重新加载。
   const queryKey = JSON.stringify([
-    query.q,
-    query.category,
-    query.family,
-    query.permissionType,
-    query.adminConsentRequired,
-    query.showDisabled,
+    q,
+    category,
+    family,
+    permissionType,
+    adminConsentRequired,
+    showDisabled,
   ]);
   const requestKey = JSON.stringify([resourceId, value, queryKey, attempt]);
   React.useEffect(() => {
     if (value === undefined) return;
     const abort = new AbortController();
-    const [
+    // 直接保留本次渲染的强类型筛选值，false 和未设置的 undefined 都原样交给 client。
+    const snapshot: PermissionQueryOptions = {
       q,
       category,
       family,
       permissionType,
       adminConsentRequired,
       showDisabled,
-    ] = JSON.parse(queryKey) as [
-      PermissionQueryOptions["q"],
-      PermissionQueryOptions["category"],
-      PermissionQueryOptions["family"],
-      PermissionQueryOptions["permissionType"],
-      PermissionQueryOptions["adminConsentRequired"],
-      PermissionQueryOptions["showDisabled"],
-    ];
-    // 筛选未设置时，序列化后的数组会用 null 占位。发请求前恢复为 undefined，布尔值 false 仍然保留。
-    const snapshot: PermissionQueryOptions = {
-      q: q ?? undefined,
-      category: category ?? undefined,
-      family: family ?? undefined,
-      permissionType: permissionType ?? undefined,
-      adminConsentRequired: adminConsentRequired ?? undefined,
-      showDisabled: showDisabled ?? undefined,
     };
     setState({ key: requestKey });
     client
@@ -77,7 +70,18 @@ export function usePermissionDetails(
           });
       });
     return () => abort.abort();
-  }, [client, resourceId, value, queryKey, requestKey]);
+  }, [
+    client,
+    resourceId,
+    value,
+    q,
+    category,
+    family,
+    permissionType,
+    adminConsentRequired,
+    showDisabled,
+    requestKey,
+  ]);
   // 切换 permission 后，新的请求可能还没开始，这时先隐藏旧详情。
   const current = state?.key === requestKey ? state : undefined;
   return { current, retry: () => setAttempt((previous) => previous + 1) };

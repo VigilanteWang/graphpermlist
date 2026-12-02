@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  loadPermissionsSources,
-  validatePermissionsData,
-} from "@graph/catalog-source";
+import { loadPermissionsSources } from "@graph/catalog-source";
 import { writeGraphManifest } from "./fixtures/graph-manifest.mjs";
 
 test("versioned snapshot digest verifies all collections; partial and missing sources fail", async (t) => {
@@ -19,27 +16,24 @@ test("versioned snapshot digest verifies all collections; partial and missing so
     counts.oauth2PermissionScopes.total,
     data.oauth2PermissionScopes.length,
   );
-  assert.doesNotThrow(() =>
-    validatePermissionsData({ ...data, oauth2PermissionScopes: [] }),
+  await writeGraphManifest(
+    dir,
+    JSON.stringify({ ...data, oauth2PermissionScopes: [] }),
   );
-  assert.throws(
-    () =>
-      validatePermissionsData({ ...data, oauth2PermissionScopes: undefined }),
-    /partial import/,
-  );
-  assert.throws(
-    () =>
-      validatePermissionsData({
-        ...data,
-        oauth2PermissionScopes: [],
-        appRoles: [],
-      }),
-    /ordinary definition/,
-  );
-  assert.throws(
-    () => validatePermissionsData({ ...data, passwordCredentials: [] }),
-    /sanitize/,
-  );
+  const [applicationOnly] = await loadPermissionsSources({ configPath });
+  assert.equal(applicationOnly.counts.oauth2PermissionScopes.total, 0);
+  for (const [input, expectedError] of [
+    [{ ...data, oauth2PermissionScopes: undefined }, /partial import/],
+    [
+      { ...data, oauth2PermissionScopes: [], appRoles: [] },
+      /ordinary definition/,
+    ],
+    [{ ...data, passwordCredentials: [] }, /sanitize/],
+  ]) {
+    await writeGraphManifest(dir, JSON.stringify(input));
+    await assert.rejects(loadPermissionsSources({ configPath }), expectedError);
+  }
+  await writeGraphManifest(dir);
   const manifest = JSON.parse(await readFile(configPath));
   const [resource] = manifest.resources;
   resource.sha256 = "0".repeat(64);

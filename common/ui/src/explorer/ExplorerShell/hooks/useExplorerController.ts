@@ -112,8 +112,14 @@ export function useExplorerController(
   }
   /** 打开 permission 详情前，先记住页面上当前聚焦的元素，关闭后可以回到那里。 */
   function openDetail(value: string): void {
-    detailTrigger.current = root.current?.ownerDocument
-      .activeElement as HTMLElement | null;
+    const document = root.current?.ownerDocument;
+    const activeElement = document?.activeElement;
+    const elementType = document?.defaultView?.HTMLElement;
+    // 使用宿主页面自己的 HTMLElement 构造器，SharePoint 位于其他窗口时也能正确识别。
+    detailTrigger.current =
+      elementType && activeElement instanceof elementType
+        ? activeElement
+        : null;
     setDetail(value);
   }
   /** 详情关闭和焦点恢复操作。下一帧如果原来的焦点元素仍在页面上，就把焦点还给它。 */

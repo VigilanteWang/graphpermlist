@@ -11,6 +11,9 @@
       "node": "./load-sources.cjs"
     }
   },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
   "dependencies": {
     "@graph/contracts": "0.1.0"
   }

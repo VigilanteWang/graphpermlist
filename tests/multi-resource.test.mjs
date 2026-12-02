@@ -11,7 +11,6 @@ import { JsonCatalogClient } from "@graph/json-client";
 import {
   loadPermissionsSources,
   sanitizePermissionsData,
-  validatePermissionsData,
 } from "@graph/catalog-source";
 import { writeGraphManifest } from "./fixtures/graph-manifest.mjs";
 import {
@@ -496,8 +495,12 @@ test("fourth resource uses files and config only; failed batches and publication
 
 test("sanitization keeps public fields and validation rejects unapproved or invalid inputs", async (t) => {
   const dir = await directory(t);
-  const { configPath, config } = await addVerificationResource(dir);
-  const { data } = (await loadPermissionsSources({ configPath })).at(-1);
+  const { configPath, config: fixtureConfig } =
+    await addVerificationResource(dir);
+  const resource = fixtureConfig.resources.at(-1);
+  const config = { resources: [resource] };
+  await writeFile(configPath, JSON.stringify(config));
+  const [{ data }] = await loadPermissionsSources({ configPath });
   const appRoles = data.appRoles.map((role) => ({
     ...role,
     extra: "synthetic",
@@ -508,36 +511,30 @@ test("sanitization keeps public fields and validation rejects unapproved or inva
     appRoles,
   };
   assert.deepEqual(sanitizePermissionsData(raw, verificationId), data);
-  assert.throws(
-    () => validatePermissionsData(raw, verificationId),
-    /Unsupported source field/,
-  );
-  assert.throws(
-    () => validatePermissionsData({ ...data, appRoles }, verificationId),
-    /unsupported field/,
-  );
-  assert.throws(
-    () =>
-      validatePermissionsData(
-        { ...data, resourceSpecificApplicationPermissions: undefined },
-        verificationId,
-      ),
-    /Missing permission collection/,
-  );
-  assert.throws(
-    () =>
-      validatePermissionsData(
-        {
-          ...data,
-          appRoles: [
-            data.appRoles[0],
-            { ...data.appRoles[0], id: data.appRoles[0].id.toUpperCase() },
-          ],
-        },
-        verificationId,
-      ),
-    /duplicate permission ID/,
-  );
+  for (const [input, expectedError] of [
+    [raw, /Unsupported source field/],
+    [{ ...data, appRoles }, /unsupported field/],
+    [
+      { ...data, resourceSpecificApplicationPermissions: undefined },
+      /Missing permission collection/,
+    ],
+    [
+      {
+        ...data,
+        appRoles: [
+          data.appRoles[0],
+          { ...data.appRoles[0], id: data.appRoles[0].id.toUpperCase() },
+        ],
+      },
+      /duplicate permission ID/,
+    ],
+  ]) {
+    const bytes = JSON.stringify(input);
+    await writeFile(join(dir, resource.fileName), bytes);
+    resource.sha256 = sourceDigest(bytes);
+    await writeFile(configPath, JSON.stringify(config));
+    await assert.rejects(loadPermissionsSources({ configPath }), expectedError);
+  }
   assert.throws(
     () =>
       sanitizePermissionsData(
@@ -547,7 +544,7 @@ test("sanitization keeps public fields and validation rejects unapproved or inva
     /expected Resource App ID/,
   );
   config.resources.push({
-    ...config.resources.at(-1),
+    ...resource,
     appId: verificationId.toUpperCase(),
     fileName: "another.json",
   });

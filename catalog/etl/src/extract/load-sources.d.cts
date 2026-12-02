@@ -23,23 +23,26 @@ export interface PermissionsSource {
   oauth2PermissionScopes: SourceScopeFields[];
   resourceSpecificApplicationPermissions: RawRscPermission[];
 }
-/**
- * permission 快照的结构校验函数，检查 Graph resource 及 permission 字段并统计数量。
- * @param data - 待校验的数据。
- * @param appId - 预期 Resource App ID，省略时使用 Graph 的 App ID。
- * @returns 集合总数、禁用数量和 Application permission 数量。
- */
-export function validatePermissionsData(
-  data: unknown,
-  appId?: string,
-): Record<string, unknown>;
+/** 单个 permission 集合的总数与禁用条目数。 */
+interface CollectionCounts {
+  total: number;
+  disabled: number;
+}
+
+/** 源文件的三个集合统计及其中可分配给 Application 的 appRole 数量。 */
+export interface PermissionsSourceCounts {
+  appRoles: CollectionCounts;
+  oauth2PermissionScopes: CollectionCounts;
+  resourceSpecificApplicationPermissions: CollectionCounts;
+  applicationPermissions: number;
+}
 /** 一个已校验的输入及其来源。sourcePath 仅供本地调用方使用，公开结果使用 fileName。 */
 export interface LoadedPermissionsSource {
   data: PermissionsSource;
   sourcePath: string;
   fileName: string;
   sha256: string;
-  counts: Record<string, unknown>;
+  counts: PermissionsSourceCounts;
 }
 
 /** resource 清单的路径配置，未指定路径时使用默认清单。 */
@@ -48,7 +51,7 @@ interface SourceOptions {
 }
 
 /** 清单中的单个 resource，提供可选显示名称与分类配置。 */
-interface ConfiguredPermissionsSource extends LoadedPermissionsSource {
+export interface ConfiguredPermissionsSource extends LoadedPermissionsSource {
   displayName?: string;
   classification?: CatalogClassification;
 }

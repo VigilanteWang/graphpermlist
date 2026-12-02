@@ -71,7 +71,10 @@ function checkAborted(signal?: AbortSignal): void {
 }
 
 /** 读取正文前检查 HTTP 状态和响应头。例如 403 表示访问被拒绝，200 也可能返回登录页 HTML。 */
-function checkResponse(response: Response, maxBytes: number): void {
+function checkResponse(
+  response: Response,
+  maxBytes: number,
+): ReadableStream<Uint8Array> {
   if (response.status === 401 || response.status === 403) {
     throw new JsonCatalogError(
       "permission-denied",
@@ -80,7 +83,8 @@ function checkResponse(response: Response, maxBytes: number): void {
   }
   if (response.status === 404)
     throw new JsonCatalogError("file-not-found", "Catalog file was not found.");
-  if (response.status !== 200 || !response.body)
+  const body = response.body;
+  if (response.status !== 200 || !body)
     throw new JsonCatalogError(
       "load-failed",
       "Could not read the complete catalog file.",
@@ -102,6 +106,7 @@ function checkResponse(response: Response, maxBytes: number): void {
       "Catalog file exceeds the byte limit.",
     );
   }
+  return body;
 }
 
 /** 分段读取一个发布文件。每段都检查累计字节数，所以响应没有 Content-Length 时也能限制文件大小。 */
@@ -114,14 +119,15 @@ async function loadBytes(
   try {
     checkAborted(signal);
     const response = await loader(file, signal);
+    let body: ReadableStream<Uint8Array>;
     try {
       checkAborted(signal);
-      checkResponse(response, maxBytes);
+      body = checkResponse(response, maxBytes);
     } catch (error) {
       void response.body?.cancel().catch(() => undefined);
       throw error;
     }
-    const reader = response.body!.getReader();
+    const reader = body.getReader();
     /** 取消当前读取流，覆盖 loader 没有响应 signal 的情况。 */
     const cancelRead = (): void => {
       void reader.cancel().catch(() => undefined);

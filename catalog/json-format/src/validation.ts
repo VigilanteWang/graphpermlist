@@ -94,7 +94,7 @@ function decode(bytes: Uint8Array, maxBytes: number): string {
 function parseDocument(
   text: string,
   fields: readonly string[],
-): Record<string, unknown> {
+): Record<string, unknown> & { schemaVersion: 2 } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -116,7 +116,7 @@ function parseDocument(
   }
   const document = record(value, fields);
   expect(schema === 2, "Invalid catalog schema version.");
-  return document;
+  return { ...document, schemaVersion: schema };
 }
 
 /** JSON 对象的字段校验函数；每一层只允许契约列出的自有字段。 */
@@ -186,12 +186,13 @@ export function readJsonManifest(bytes: Uint8Array): CatalogJsonManifest {
     "artifactSha256",
   ]);
   const version = pattern(manifest.version, VERSION);
+  const snapshot = `catalog-${version}.json`;
   expect(
-    manifest.snapshot === `catalog-${version}.json`,
+    manifest.snapshot === snapshot,
     "Catalog manifest must reference its versioned filename.",
   );
-  pattern(manifest.artifactSha256, SHA256);
-  return manifest as unknown as CatalogJsonManifest;
+  const artifactSha256 = pattern(manifest.artifactSha256, SHA256);
+  return { ...manifest, version, snapshot, artifactSha256 };
 }
 
 /** resource 来源的校验函数，核对原始文件名、摘要、分类版本和排除数量。 */
@@ -313,9 +314,15 @@ function validateDefinition(
       "Original and normalized Delegated fields disagree.",
     );
   } else {
-    const members = array(raw.allowedMemberTypes, 32);
+    // Application definition 必须允许分配给应用，并保留源文件中的成员类型列表。
+    const members: readonly unknown[] | undefined = Array.isArray(
+      raw.allowedMemberTypes,
+    )
+      ? raw.allowedMemberTypes
+      : undefined;
     expect(
-      members.includes("Application") &&
+      members &&
+        members.includes("Application") &&
         members.every(
           (member) => member === "User" || member === "Application",
         ) &&
@@ -329,12 +336,12 @@ function validateDefinition(
   }
 }
 
-/** 单个 resource 的结构校验函数，对定义应用快照剩余的记录预算并返回实际记录数。 */
+/** 单个 resource 的结构断言，对定义应用快照剩余的记录预算。 */
 function validateResource(
   value: unknown,
   resourceIds: Set<string>,
   remainingDefinitions: number,
-): number {
+): asserts value is CatalogJsonSnapshot["resources"][number] {
   const resource = record(value, [
     "resourceId",
     "displayName",
@@ -393,7 +400,6 @@ function validateResource(
   );
   for (const definition of definitions)
     validateDefinition(definition, families, identities, locations);
-  return definitions.length;
 }
 
 /** 读取清单指定的快照。先按文件字节核对 SHA-256，再检查版本、字段和引用，全部通过才返回目录数据。 */
@@ -421,12 +427,13 @@ export async function readJsonSnapshot(
     snapshot.schemaVersion === manifest.schemaVersion,
     "Catalog snapshot schema does not match the manifest.",
   );
+  const { version, generatedAt } = snapshot;
   expect(
-    snapshot.version === manifest.version,
+    version === manifest.version,
     "Catalog snapshot version does not match the manifest.",
   );
   expect(
-    isIsoUtcTimestamp(snapshot.generatedAt),
+    isIsoUtcTimestamp(generatedAt),
     "Catalog generation timestamp must be ISO UTC.",
   );
 
@@ -438,8 +445,16 @@ export async function readJsonSnapshot(
     resources.length > 0,
     "The catalog must contain at least one resource.",
   );
-  for (const resource of resources) {
-    remaining -= validateResource(resource, resourceIds, remaining);
-  }
-  return snapshot as unknown as CatalogJsonSnapshot;
+  // 每个 resource 完整校验后才进入有类型的结果，保留原字段和排列顺序。
+  const validatedResources = resources.map((resource) => {
+    validateResource(resource, resourceIds, remaining);
+    remaining -= resource.definitions.length;
+    return resource;
+  });
+  return {
+    schemaVersion: snapshot.schemaVersion,
+    version,
+    generatedAt,
+    resources: validatedResources,
+  };
 }
