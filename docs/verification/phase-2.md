@@ -15,14 +15,14 @@ Live PR #7 was merged; origin/main was fetched at
 
 Before implementation, the merged main passed:
 
-| Command | Result | Transcript |
-| --- | --- | --- |
-| `npm ci` | Exact lockfile accepted; native better-sqlite3 loads | [install](phase-2/baseline-install.log.txt) |
-| `npm run verify:data` | Expected digest; 788/876/60, disabled 2/2/0 | Repeated via source-loader tests below |
-| `npm run typecheck` | Passed | [types](phase-2/baseline-typecheck.log.txt) |
-| `npm test` | 6/6 passed | [tests](phase-2/baseline-tests.log.txt) |
-| `npm run build` | API/Vite/SPFx build/package passed | [build](phase-2/baseline-build.log.txt) |
-| `npm run test:browser` | 2/2 passed | [browser](phase-2/baseline-browser.log.txt) |
+| Command                | Result                                               | Transcript                                  |
+| ---------------------- | ---------------------------------------------------- | ------------------------------------------- |
+| `npm ci`               | Exact lockfile accepted; native better-sqlite3 loads | [install](phase-2/baseline-install.log.txt) |
+| `npm run verify:data`  | Expected digest; 788/876/60, disabled 2/2/0          | Repeated via source-loader tests below      |
+| `npm run typecheck`    | Passed                                               | [types](phase-2/baseline-typecheck.log.txt) |
+| `npm test`             | 6/6 passed                                           | [tests](phase-2/baseline-tests.log.txt)     |
+| `npm run build`        | API/Vite/SPFx build/package passed                   | [build](phase-2/baseline-build.log.txt)     |
+| `npm run test:browser` | 2/2 passed                                           | [browser](phase-2/baseline-browser.log.txt) |
 
 Chromium initially could not register a macOS Mach port under sandbox restrictions;
 rerunning with permission to launch the local browser passed. This was an execution
@@ -30,15 +30,15 @@ restriction, not a product failure. No dependency/toolchain changes were needed.
 
 After implementation, all required stage checks passed:
 
-| Command | Result | Transcript |
-| --- | --- | --- |
-| `npm run verify:data` | Same source digest and counts; shared prebuild/CLI validation | [data](phase-2/data.log.txt); source-loader/full-field tests |
-| `npm test` | 14 tests, 0 failures | [API/CLI/transaction tests](phase-2/api-tests.log.txt) |
-| `npm run typecheck` | All workspaces and typed fixtures passed | [types](phase-2/typecheck.log.txt) |
-| `npm run build` | Shared/API/Vite/SPFx production build, lint and .sppkg passed | [build](phase-2/build.log.txt) |
-| `npm run check:react` | React 18.3.1 / SPFx external boundaries preserved | [boundaries](phase-2/boundaries.log.txt) |
-| `npm run test:browser` | 2 Chromium tests passed, real Nest/Vite, 360px, error/retry | [browser](phase-2/browser.log.txt) |
-| `git diff --check` | Passed | No whitespace errors |
+| Command                | Result                                                        | Transcript                                                   |
+| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `npm run verify:data`  | Same source digest and counts; shared prebuild/CLI validation | [data](phase-2/data.log.txt); source-loader/full-field tests |
+| `npm test`             | 14 tests, 0 failures                                          | [API/CLI/transaction tests](phase-2/api-tests.log.txt)       |
+| `npm run typecheck`    | All workspaces and typed fixtures passed                      | [types](phase-2/typecheck.log.txt)                           |
+| `npm run build`        | Shared/API/Vite/SPFx production build, lint and .sppkg passed | [build](phase-2/build.log.txt)                               |
+| `npm run check:react`  | React 18.3.1 / SPFx external boundaries preserved             | [boundaries](phase-2/boundaries.log.txt)                     |
+| `npm run test:browser` | 2 Chromium tests passed, real Nest/Vite, 360px, error/retry   | [browser](phase-2/browser.log.txt)                           |
+| `git diff --check`     | Passed                                                        | No whitespace errors                                         |
 
 Manual CLI smoke against an isolated SQLite file executed `npm run db:migrate`,
 then `npm run import:data` twice. It applied `CatalogSchema1794528000000`, imported
@@ -123,16 +123,16 @@ and its existing ES2020/DOM libraries, with Vite's previous browser targets made
 explicit. SPFx's official rig and its additional CommonJS output are unchanged.
 No dependencies, lockfile, application source, API contracts or production data changed.
 
-| Executed check | Result |
-| --- | --- |
-| `npm ci` | Passed; lockfile accepted, 1,424 packages installed |
-| `npm run verify:data` | Passed; source digest and 788/876/60 collection counts preserved |
-| `npm run typecheck` | Passed; all workspaces and typed fixtures |
-| `npm test` | 14 passed, 0 failed; includes Node ESM client loading, HTTP, CLI and transactional tests |
-| `npm run build` | Shared/API/Vite/SPFx production build, lint and solution packaging passed |
-| `npm run check:react` | Passed; shared boundaries and React 18.3.1 externals preserved |
-| `npm run test:browser` | 2 Chromium tests passed against real Nest/Vite; narrow layout and error/retry |
-| `git diff --check` | Passed |
+| Executed check         | Result                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `npm ci`               | Passed; lockfile accepted, 1,424 packages installed                                      |
+| `npm run verify:data`  | Passed; source digest and 788/876/60 collection counts preserved                         |
+| `npm run typecheck`    | Passed; all workspaces and typed fixtures                                                |
+| `npm test`             | 14 passed, 0 failed; includes Node ESM client loading, HTTP, CLI and transactional tests |
+| `npm run build`        | Shared/API/Vite/SPFx production build, lint and solution packaging passed                |
+| `npm run check:react`  | Passed; shared boundaries and React 18.3.1 externals preserved                           |
+| `npm run test:browser` | 2 Chromium tests passed against real Nest/Vite; narrow layout and error/retry            |
+| `git diff --check`     | Passed                                                                                   |
 
 Additional smoke used an automatically removed temporary SQLite file: executed
 `npm run db:migrate`, then `npm run import:data` twice. The first import wrote

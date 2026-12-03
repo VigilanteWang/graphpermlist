@@ -1,7 +1,7 @@
 # Read-only API v1 contract
 
 Implemented in #4. The Nest API and HTTP client share the
-[HTTP response types](../packages/contracts/src/catalog-api.ts).
+[HTTP response types](../common/contracts/src/catalog-http-contract.ts).
 Migrate, import and start using [catalog operations](catalog-operations.md).
 A migrated database without an import exposes **not imported** state. No catalog
 fixtures are served. Classification and active snapshot data are persisted at import.
@@ -12,30 +12,33 @@ Base URL includes `/api/v1`. `resourceId` is the resource **App ID**, not the ex
 service principal Object ID. A malformed UUID returns 400; unknown/unimported resource 404.
 The path permission value is case-sensitive and URL encoded as one path segment.
 
-| GET path | Response type | Behavior |
-| --- | --- | --- |
-| `/resources` | `CatalogApiResourceListResponse` | Imported resource summaries; otherwise items=[], dataState=not-imported, source=null |
-| `/resources/{resourceId}/categories` | `CatalogApiCategoryListResponse` | Filtered category counts; unknown/unimported resource 404 |
-| `/resources/{resourceId}/permissions` | `CatalogApiPermissionListResponse` | Filtered merged rows; unknown/unimported resource 404 |
-| `/resources/{resourceId}/permissions/{permissionValue}` | `CatalogApiPermissionDetailResponse` | Visible item plus all definitions; unknown/hidden value 404 |
+| GET path                                                | Response type                        | Behavior                                                                             |
+| ------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `/resources`                                            | `CatalogApiResourceListResponse`     | Imported resource summaries; otherwise items=[], dataState=not-imported, source=null |
+| `/resources/{resourceId}/categories`                    | `CatalogApiCategoryListResponse`     | Filtered category counts; unknown/unimported resource 404                            |
+| `/resources/{resourceId}/families`                      | `CatalogApiFamilyListResponse`       | Referenced category/family pairs; unknown/unimported resource 404                    |
+| `/resources/{resourceId}/permissions`                   | `CatalogApiPermissionListResponse`   | Filtered merged rows; unknown/unimported resource 404                                |
+| `/resources/{resourceId}/permissions/{permissionValue}` | `CatalogApiPermissionDetailResponse` | Visible item plus all definitions; unknown/hidden value 404                          |
 
-`GET /health` under the same prefix is an additional startup probe, not a fifth catalog API.
+`GET /health` under the same prefix is the startup probe.
 No credential is sent by the shared client; browser CORS origins are explicitly configured.
 
 ## Query parameters
 
 The categories, permission list and detail routes accept the same flat query object.
 Unknown/repeated query parameters and invalid values return 400 (no implicit Boolean conversion).
-The resource list has no query parameters. No pagination in V1.
+The resource list has no query parameters. The families route accepts only
+`category`. Unspecified category returns pairs across the resource. An unknown
+or empty category returns a ready empty list. No pagination in V1.
 
-| Parameter | Values/default | Meaning |
-| --- | --- | --- |
-| `q` | string, max 500, default empty | Trim and search case-insensitively in value, GUID, official titles/admin and user consent text |
-| `category` | stable category slug, max 100 | Exact main category; unknown slug has no matches |
-| `family` | exact family key, max 100 | Full prefix before first dot; OIDC uses `OpenID permissions` |
-| `permissionType` | `Delegated` or `Application` | Exact type, case-sensitive |
-| `adminConsentRequired` | literal `true` or `false`; default unspecified | Type-specific consent rule |
-| `showDisabled` | literal `true` or `false`; default false | Include disabled definitions; not a disabled-only filter |
+| Parameter              | Values/default                                 | Meaning                                                                                        |
+| ---------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `q`                    | string, max 500, default empty                 | Trim and search case-insensitively in value, GUID, official titles/admin and user consent text |
+| `category`             | stable category slug, max 100                  | Exact main category; unknown slug has no matches                                               |
+| `family`               | exact family key, max 256                      | Full prefix before first dot; OIDC uses `OpenID permissions`                                   |
+| `permissionType`       | `Delegated` or `Application`                   | Exact type, case-sensitive                                                                     |
+| `adminConsentRequired` | literal `true` or `false`; default unspecified | Type-specific consent rule                                                                     |
+| `showDisabled`         | literal `true` or `false`; default false       | Include disabled definitions; not a disabled-only filter                                       |
 
 For each row, first select definitions satisfying **all definition-specific filters on
 the same definition** (type, admin consent, enabled state and definition text/ID search).
@@ -60,8 +63,21 @@ RSC is excluded, never mapped into ordinary Application.
 Every successful response carries `dataState` and `source`. The API uses
 `CatalogImportSource` for the source of an active import. `not-imported` means no
 successful import and source=null. `ready` means an active import exists even if filtering
-returns zero rows. `source` contains logical source filename `commercial-graph-permlist.json` (no operator filename/path), SHA256,
+returns zero rows. `source` carries the logical source basename, SHA-256,
 ISO 8601 UTC import time, classification version and excluded RSC count.
+
+Each `/resources` item must include `browseMode` (`category` or `family`),
+`totalDefinitionCount` including disabled ordinary definitions, and its own
+`source`. The top-level `source` remains populated for a single imported
+resource and is null for multiple resources. The other endpoints report the
+specified resource's source. Family-first resources publish the internal
+`all-permissions` category for the existing category query route.
+
+The families response contains `items` of `{ category, family }` without
+counts. A pair must be referenced by at least one ordinary definition.
+Disabled definitions count as references. The same family name may appear
+in multiple categories. Clients can filter, deduplicate and sort the display
+options within the current scope.
 
 `permissionCount` counts merged names; `definitionCount` counts matching definitions.
 Resource counts use default filters. Categories/list aggregate and category item counts
@@ -72,7 +88,7 @@ remain distinct definitions in the merged row; visibleTypes contains no duplicat
 Examples (illustrative, not live catalog responses):
 
 ```json
-{"dataState":"not-imported","source":null,"items":[]}
+{ "dataState": "not-imported", "source": null, "items": [] }
 ```
 
 A ready empty permission search returns 200 with `items:[]`, both counts zero and the
@@ -85,7 +101,11 @@ row and detail shape. Fixture IDs/text are not claimed to be the official snapsh
 Use Nest's default error JSON, not a custom success/error envelope:
 
 ```json
-{"statusCode":400,"message":["showDisabled must be a boolean value"],"error":"Bad Request"}
+{
+  "statusCode": 400,
+  "message": ["showDisabled must be a boolean value"],
+  "error": "Bad Request"
+}
 ```
 
 404 has a string `message` and `error: Not Found`. Unexpected service failures return 500
@@ -93,3 +113,7 @@ with `message: Internal server error`; never send database paths, SQL or stack t
 The shared client preserves HTTP status, normalizes text failures and distinguishes HTTP
 errors from network failures. UI displays loading, not-imported, no-results (#5) and API
 error states separately. API errors are not transformed into an empty imported catalog.
+
+The shared UI reads each resource summary directly from `/resources`. HTTP
+family navigation requires `GET /resources/{resourceId}/families`; its errors
+are surfaced through the usual request error and retry behavior.

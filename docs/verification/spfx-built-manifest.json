@@ -5,9 +5,7 @@
   "version": "0.1.0",
   "manifestVersion": 2,
   "requiresCustomScript": false,
-  "supportedHosts": [
-    "SharePointWebPart"
-  ],
+  "supportedHosts": ["SharePointWebPart"],
   "supportsThemeVariants": true,
   "preconfiguredEntries": [
     {
@@ -28,9 +26,7 @@
     }
   ],
   "loaderConfig": {
-    "internalModuleBaseUrls": [
-      "https://localhost:4321/dist/"
-    ],
+    "internalModuleBaseUrls": ["https://localhost:4321/dist/"],
     "entryModuleId": "permissions-explorer-web-part",
     "scriptResources": {
       "permissions-explorer-web-part": {

@@ -1,99 +1,51 @@
-# Microsoft Graph permission input
+# 全球商业云 permission 输入数据
 
-`commercial-graph-permlist.json` is the complete sanitized permission snapshot
-used by the repository. It is a commercial-cloud Microsoft Graph resource
-service-principal export, not evidence that every permission is available in
-other clouds or that a tenant has granted any of these permissions.
+默认[资源清单](catalog-resources.json)记录三份脱敏导出文件的 SHA-256，用于锁定文件的原始字节。Resource App ID 用于标识公开 API。源文件保留官方 permission 名称和定义，包括已禁用的条目。
 
-## Snapshot integrity and meaning
+| resource          | Application | Delegated | 已禁用的普通定义 | 目录排除的 RSC |
+| ----------------- | ----------: | --------: | ---------------: | -------------: |
+| Microsoft Graph   |         788 |       876 |                4 |             60 |
+| Power BI Service  |           2 |       202 |                0 |              0 |
+| SharePoint Online |          20 |        29 |                0 |              0 |
 
-| Collection | Total | Disabled (`isEnabled: false`) | Meaning |
-| --- | ---: | ---: | --- |
-| `appRoles` | 788 | 2 | Ordinary application permissions; all 788 entries include `Application` in `allowedMemberTypes` |
-| `oauth2PermissionScopes` | 876 | 2 | Delegated permission scopes |
-| `resourceSpecificApplicationPermissions` | 60 | 0 | Resource-specific consent (RSC) application permissions, kept separately from ordinary application permissions |
+SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`。清单将目录显示名称设为 `SharePoint Online`。Graph 文件的 SHA-256 和字节内容与此前的单 resource 快照相同。
 
-All 1,724 records are retained, including the four disabled records. Permission
-IDs, values, descriptions, consent labels, member types, origins, types, and
-enabled states are unchanged. Permission IDs and values are unique **within each
-collection**; ordinary and RSC application permissions remain separate sets.
-Resource App ID `00000003-0000-0000-c000-000000000000` identifies Microsoft Graph.
-It is not a tenant-specific service-principal Object ID.
+## 准备并审查源文件
 
-SHA256 digests of the exact UTF-8 files:
+把原始导出文件保存在 Git 忽略的目录中，例如 `release/raw`。在本地 Node.js 代码中，从 `@graph/catalog-source` 调用 `sanitizePermissionsData(rawExport, resourceAppId)`，传入解析后的导出对象和预期的公开 Resource App ID。函数返回经过校验的对象。将其写入一份新的 JSON 文件，审查后用这份文件执行导入或导出。
 
-- Original root `commercial-graph-permlist.json` (local, untracked, untouched):
-  `1e9fddd84ef533e9cd9e8a97fd9d2cd304620c8686305f2b2418d6dad9e55bf1`
-- Versioned `data/commercial-graph-permlist.json`:
-  `d566bed3c4d7a4cf09ec54d35c25aee7b232df5b46c765af7a377dd9fe0b96a0`
+允许列表包含顶层的 `appId`、`appDisplayName`、`displayName`，以及三个 permission 集合中的以下字段。
 
-The pinned safe digest is also the manifest constant `SNAPSHOT_SHA256` in
-`scripts/verify-data.mjs`. It detects record removal, altered fields, and other
-changes without imposing today's counts on future reviewed snapshots.
+- `appRoles` 保留 `id`、`value`、`isEnabled`、`allowedMemberTypes`、`origin`、`displayName` 和 `description`。
+- `oauth2PermissionScopes` 保留 `id`、`value`、`isEnabled`、`type`，以及 `adminConsent` 和 `userConsent` 各自的显示名称和描述字段。
+- `resourceSpecificApplicationPermissions` 保留 `id`、`value`、`isEnabled`、`displayName` 和 `description`。
 
-## Sanitization and reproducibility
+发布导出文件前，确认数据来源。移除无关的 Service Principal 属性，包括实例 ID、组织 ID、凭据字段和服务配置。还应检查保留的字段中是否含有租户自行编写的 permission 名称或文本。
 
-Use a root-field allowlist: retain only `appId`, `appDisplayName`, `displayName`,
-`appRoles`, `oauth2PermissionScopes`, and
-`resourceSpecificApplicationPermissions`, in that order. Preserve every item,
-all official fields in each of the three collections, and array order. Serialize
-as UTF-8 JSON with two-space indentation, unescaped Unicode, and a final newline.
-The following Python 3 command reproduces this snapshot from the original
-local file when run at the repository root:
+仓库最早纳入版本管理的 Power BI 和 SharePoint 源文件带有 Service Principal 外层字段。当前源文件按允许列表保留字段。较早的 Git 提交仍保留各自的原始内容。
 
-```sh
-python3 - <<'PY'
-import json
-from pathlib import Path
-source = json.loads(Path('commercial-graph-permlist.json').read_text(encoding='utf-8'))
-keys = ['appId', 'appDisplayName', 'displayName', 'appRoles',
-        'oauth2PermissionScopes', 'resourceSpecificApplicationPermissions']
-safe = {key: source[key] for key in keys}
-Path('data/commercial-graph-permlist.json').write_text(
-    json.dumps(safe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-PY
-```
+## 登记已审查的新 resource
 
-Everything else at the root is removed: `@odata.context`, `id`,
-`deletedDateTime`, `accountEnabled`, `alternativeNames`, `appDescription`,
-`applicationTemplateId`, `appOwnerOrganizationId`, `appRoleAssignmentRequired`,
-`createdByAppId`, `createdDateTime`, `description`, `disabledByMicrosoftStatus`,
-`homepage`, `isDisabled`, `loginUrl`, `logoutUrl`, `notes`,
-`notificationEmailAddresses`, `preferredSingleSignOnMode`,
-`preferredTokenSigningKeyThumbprint`, `replyUrls`, `servicePrincipalNames`,
-`servicePrincipalType`, `signInAudience`, `tags`, `tokenEncryptionKeyId`,
-`samlSingleSignOnSettings`, `addIns`, `info`, `keyCredentials`,
-`passwordCredentials`, and `verifiedPublisher`.
+1. 将脱敏文件放在清单所在目录。在清单中登记该 resource 的公开 App ID、JSON 文件名和 SHA-256。使用 `shasum -a 256 <file>` 计算摘要。目录默认使用导出文件的 `displayName`，也可以在清单中指定显示名称。
+2. 省略 `classification` 时，目录按 permission value 的首段直接浏览 family。要自定义 category 视图，请提供规则版本以及 family 到 category 的精确映射。未映射的 family 归入 **Uncategorized**。
 
-This removes the tenant-specific service-principal Object ID, source organization
-and creation metadata, credentials/signing metadata, and unrelated service
-configuration. The original credential arrays were empty. The output has no
-credentials, tenant identity fields, or personal filesystem paths. Only the
-resource App ID and permission definition IDs remain.
+   ```json
+   {
+     "mode": "categories",
+     "version": "v1",
+     "categories": [
+       {
+         "category": "reports",
+         "displayName": "Reports",
+         "description": "Reporting permissions",
+         "families": ["Report"]
+       }
+     ]
+   }
+   ```
 
-## Validation and replacement inputs
+3. 对 SQLite 执行迁移和导入，或导出并校验一份 JSON 发布文件。导入和导出都会校验源文件。自定义清单用 `PERMISSIONS_CONFIG` 指定，可以填写相对于命令工作目录的路径，也可以填写绝对路径。清单中登记的源文件名相对于清单自身所在的目录解析。
 
-Run from the repository root with Node.js:
+必须提供全部三个 permission 数组。Application 和 Delegated 可以各自为空，但合计至少要有一条普通定义。RSC 数组可以为空。导入和导出都会拒绝额外字段、格式无效的记录、App ID 或摘要不匹配，以及同一集合内重复的 ID。不同 GUID 可以使用同一个 value，目录会把它们保留为独立定义，并在界面上合并到同一行。离线发布还会应用浏览器使用的序列化文件大小和集合条数限制。使用 `verify:json` 检查待发布文件是否符合这些限制。参见[发布限制](../docs/catalog-operations.md#offline-json-publication)。
 
-```sh
-node scripts/verify-data.mjs
-PERMISSIONS_SOURCE=data/commercial-graph-permlist.json node scripts/verify-data.mjs
-```
-
-The default resolves relative to the script, independent of the working
-directory. An explicit `PERMISSIONS_SOURCE` resolves relative to the caller's
-working directory (absolute paths also work). Missing files fail explicitly;
-there is no fallback to the original root export, network, or an empty dataset.
-The validator rejects missing/empty collections, malformed records, unsupported
-metadata, and duplicate IDs within a collection. Different GUIDs may share a
-permission value: every definition is preserved and same-name definitions are
-merged only for display. It keeps disabled records and reports their counts.
-
-For a new sanitized input, use `PERMISSIONS_SOURCE` and optionally
-`PERMISSIONS_SHA256` to pin its exact expected bytes. The checked-in default is
-always pinned unless an explicit replacement digest is supplied. A custom file
-without an expected digest receives structural validation only: no validator
-can infer whether a nonempty external export omitted records. Pin a known-good
-digest when external input completeness must be guaranteed. Future reviewed
-snapshots may have different counts; update this document and the manifest when
-intentionally replacing the versioned snapshot.
+如果只导入或发布 Graph，请从[默认清单](catalog-resources.json)复制 Graph 条目，在源文件旁创建一份单项清单，然后用 `PERMISSIONS_CONFIG` 指向它。更换已审查的源文件时，更新条目中的 SHA-256。参见[目录操作说明](../docs/catalog-operations.md#offline-json-publication)。

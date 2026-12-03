@@ -1,7 +1,8 @@
 # Permission classification
 
 Version: `2026-11-13.1`, implemented in
-`packages/catalog-core/src/classification.ts`. This is a versioned, editorial navigation
+`catalog/etl/src/transform/graph-classification.ts`. This is a versioned,
+editorial navigation
 map for the local catalog. Categories are not Microsoft permission boundaries and
 do not prove that an operation, product license or cloud deployment supports a permission.
 The source's official names, identifiers and consent descriptions remain authoritative.
@@ -100,26 +101,26 @@ The map contains 341 explicit family entries, four exact OIDC values and eight e
 category overrides; every entry/override exists in the snapshot and family entries
 have no duplicates.
 
-| Category | Definitions | Distinct values |
-| --- | ---: | ---: |
-| Microsoft Entra ID | 634 | 355 |
-| Exchange | 73 | 54 |
-| SharePoint / OneDrive | 51 | 30 |
-| Microsoft Teams | 246 | 196 |
-| Copilot | 26 | 16 |
-| Security / Compliance | 179 | 100 |
-| Intune / Windows | 57 | 30 |
-| Microsoft Search | 22 | 11 |
-| Microsoft Viva | 31 | 21 |
-| Education | 26 | 26 |
-| Tasks / Work management | 20 | 14 |
-| OneNote | 8 | 6 |
-| Microsoft Bookings | 8 | 4 |
-| Universal Print | 33 | 25 |
-| Microsoft 365 / Platform | 57 | 31 |
-| OpenID permissions | 4 | 4 |
-| Uncategorized | 189 | 113 |
-| **Total** | **1,664** | **1,036** |
+| Category                 | Definitions | Distinct values |
+| ------------------------ | ----------: | --------------: |
+| Microsoft Entra ID       |         634 |             355 |
+| Exchange                 |          73 |              54 |
+| SharePoint / OneDrive    |          51 |              30 |
+| Microsoft Teams          |         246 |             196 |
+| Copilot                  |          26 |              16 |
+| Security / Compliance    |         179 |             100 |
+| Intune / Windows         |          57 |              30 |
+| Microsoft Search         |          22 |              11 |
+| Microsoft Viva           |          31 |              21 |
+| Education                |          26 |              26 |
+| Tasks / Work management  |          20 |              14 |
+| OneNote                  |           8 |               6 |
+| Microsoft Bookings       |           8 |               4 |
+| Universal Print          |          33 |              25 |
+| Microsoft 365 / Platform |          57 |              31 |
+| OpenID permissions       |           4 |               4 |
+| Uncategorized            |         189 |             113 |
+| **Total**                |   **1,664** |       **1,036** |
 
 Thus 1,475 definitions / 923 values receive a product or feature category;
 189 definitions / 113 values are explicitly retained as Uncategorized. Their 59

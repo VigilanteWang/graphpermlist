@@ -26,18 +26,18 @@ The single existing checkout was reused; no user edits or other worktrees were p
 
 Node 22.16.0 / npm 10.9.2, macOS arm64. Logs below redact checkout/cache locations.
 
-| Command | Result/evidence |
-| --- | --- |
-| `npm ci --cache <temporary-npm-cache>` | Pass, 1,424 packages; [install log](phase-3/install.log.txt) |
-| `npm run verify:data` | Pass; 788 Application, 876 Delegated, 60 excluded RSC, four disabled; [log](phase-3/data.log.txt) |
-| `npm run typecheck` | All workspaces and test types pass; [log](phase-3/typecheck.log.txt) |
-| `npm test` | 14 tests pass; existing transactional/import/API/CLI/client semantics retained; [log](phase-3/tests.log.txt) |
-| `npm run build` | Shared/API/Vite plus SPFx production build/lint/package pass; [log](phase-3/build.log.txt) |
-| `npm run check:react` | UI and hosts resolve React 18.3.1, pinned externals and clean shared boundaries; [log](phase-3/boundaries.log.txt) |
-| `npm run test:browser` | 18 real Chromium tests pass; [log](phase-3/browser.log.txt) |
-| `node --check scripts/serve-api-https.mjs` | Pass; [log](phase-3/https-syntax.log.txt) |
-| `npm run db:migrate`, `npm run import:data` twice, `npm run start:api`, `node scripts/serve-api-https.mjs` | Disposable file DB, real snapshot, second import reused; TLS/CORS smoke below; [log](phase-3/https.log.txt) |
-| `git diff --check` | Pass |
+| Command                                                                                                    | Result/evidence                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `npm ci --cache <temporary-npm-cache>`                                                                     | Pass, 1,424 packages; [install log](phase-3/install.log.txt)                                                       |
+| `npm run verify:data`                                                                                      | Pass; 788 Application, 876 Delegated, 60 excluded RSC, four disabled; [log](phase-3/data.log.txt)                  |
+| `npm run typecheck`                                                                                        | All workspaces and test types pass; [log](phase-3/typecheck.log.txt)                                               |
+| `npm test`                                                                                                 | 14 tests pass; existing transactional/import/API/CLI/client semantics retained; [log](phase-3/tests.log.txt)       |
+| `npm run build`                                                                                            | Shared/API/Vite plus SPFx production build/lint/package pass; [log](phase-3/build.log.txt)                         |
+| `npm run check:react`                                                                                      | UI and hosts resolve React 18.3.1, pinned externals and clean shared boundaries; [log](phase-3/boundaries.log.txt) |
+| `npm run test:browser`                                                                                     | 18 real Chromium tests pass; [log](phase-3/browser.log.txt)                                                        |
+| `node --check scripts/serve-api-https.mjs`                                                                 | Pass; [log](phase-3/https-syntax.log.txt)                                                                          |
+| `npm run db:migrate`, `npm run import:data` twice, `npm run start:api`, `node scripts/serve-api-https.mjs` | Disposable file DB, real snapshot, second import reused; TLS/CORS smoke below; [log](phase-3/https.log.txt)        |
+| `git diff --check`                                                                                         | Pass                                                                                                               |
 
 The first default-cache dependency-add attempt was denied cache writes by the sandbox;
 using a disposable writable npm cache succeeded. Final clean install uses that cache.
@@ -113,7 +113,6 @@ Use the [human-review checklist](phase-3-human-review.md), also published in
 and the stage PR for acceptance.
 Review/merge is a separate user decision. Keep #5 and #2 open; do not start #6 until
 this PR merges and the user explicitly starts that stage.
-
 
 ## Review follow-up: synchronized search criteria — 2026-11-17
 
