@@ -13,7 +13,7 @@ npm run start:api
 ```
 
 Keep the API terminal running. In a second terminal run `npm run dev:web`.
-The website uses the HTTP API for the shared catalog browsing UI.
+The default website uses this HTTP API. See [host configuration](catalog-hosts.md) for JSON mode.
 
 The root `.env.example` documents HTTP, SQLite, and catalog input settings.
 The database CLI and HTTP server use the same Nest configuration. JSON export
@@ -141,7 +141,7 @@ The manifest uses a single `catalog-<version>.json` basename. The implementation
 caps the manifest at 4 KiB and snapshot at 16 MiB, with up to 32 resources,
 256 categories and 2,048 families per resource, and 20,000 definitions total.
 Labels and official text are capped at 256 and 8,192 UTF-16 code units, respectively.
-An appRole has at most 32 member entries. Each schema level permits a fixed set of
+Each schema level permits a fixed set of
 fields and value types. These ceilings
 leave room beyond the current catalog and bound allocation and validation work.
 Digest verification checks integrity of the bytes. SharePoint permissions and

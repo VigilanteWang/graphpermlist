@@ -5,7 +5,7 @@
 Microsoft Graph Permissions Explorer 是一个全球云只读权限目录，默认覆盖 Microsoft Graph、Power BI Service 和 SharePoint Online，以仓库中的脱敏权限定义快照作为数据输入，不在线采集租户数据，也不执行权限授予或撤销。
 
 - **独立网站前端**：Vite + React + TypeScript，可在浏览器中独立运行。
-- **SharePoint 前端**：SPFx Web Part，可打包为 SharePoint 解决方案；与独立网站共用界面组件、中立数据类型及前端注入的 HTTP client。
+- **SharePoint 前端**：SPFx Web Part，可打包为 SharePoint 解决方案；与独立网站共用界面组件、中立数据类型及前端按配置注入的 API 或 JSON client。
 - **共享界面**：Fluent UI React v9，React 18.3.1；提供英文 Home、分类卡片、搜索筛选、family DataGrid 和完整详情。
 - **后端**：NestJS，使用默认 Express adapter，通过 HTTP API 为前端提供数据。
 - **数据库**：TypeORM + better-sqlite3，本地运行无需单独安装数据库服务或 Docker。
@@ -117,7 +117,7 @@ npm run dev:web
 npm run build
 ```
 
-独立网站输出到 `apps/web/dist/`，SharePoint 包输出到 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`。构建不会自动部署；在 SharePoint 中运行还需要部署到 App Catalog，并为 Web Part 配置可访问的 HTTPS API 地址和对应 CORS 来源。
+独立网站输出到 `apps/web/dist/`，SharePoint 包输出到 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`。构建不会自动部署；在获授权的 SharePoint 环境中通过 App Catalog 安装或升级。旧实例沿用 API 地址，新实例可通过配置文件选择 API 或 JSON。参见[宿主配置和回退](docs/catalog-hosts.md)。
 
 ## 离线生成 JSON 目录
 
@@ -126,7 +126,7 @@ npm run export:json -- --output ./release/catalog
 npm run verify:json -- --output ./release/catalog
 ```
 
-默认从三份脱敏源生成 schema 2 快照 `catalog-<version>.json` 和版本指针 `current.json`，无需启动 API 或打开 SQLite。源数据校验、SQLite 导入和 JSON 发布都使用资源清单。只处理 Graph 时，用 `PERMISSIONS_CONFIG` 指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。网站和 SPFx 的配置选源见 [#14](https://github.com/VigilanteWang/graphpermlist/issues/14)。生成、校验、人工发布与回退步骤见 [目录操作](docs/catalog-operations.md#offline-json-publication)。
+默认从三份脱敏源生成 schema 2 快照 `catalog-<version>.json` 和版本指针 `current.json`，无需启动 API 或打开 SQLite。源数据校验、SQLite 导入和 JSON 发布都使用资源清单。只处理 Graph 时，用 `PERMISSIONS_CONFIG` 指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。网站与 SPFx 的配置示例见[两宿主配置](docs/catalog-hosts.md)。生成、校验、人工发布与回退步骤见 [目录操作](docs/catalog-operations.md#offline-json-publication)。
 
 ## 本地验证与交付状态
 
@@ -168,6 +168,6 @@ Web 在 `vite.config.ts` 显式保留 Chrome 107、Edge 107、Firefox 104、Safa
 
 ## SharePoint JSON 增量
 
-父需求 [#11](https://github.com/VigilanteWang/graphpermlist/issues/11) 交付独立网站与一套 SPFx solution、Web Part 和 `.sppkg`。两个宿主通过中立 `CatalogClient` 使用同一份 UI。[#18](https://github.com/VigilanteWang/graphpermlist/issues/18) 已接通三个真实目录及两种 JSON 格式，现有两个宿主继续使用 HTTP。
+父需求 [#11](https://github.com/VigilanteWang/graphpermlist/issues/11) 交付独立网站与一套 SPFx solution、Web Part 和 `.sppkg`。两个宿主通过中立 `CatalogClient` 使用同一份 UI。[#18](https://github.com/VigilanteWang/graphpermlist/issues/18) 已接通三个真实目录与 schema 2。两个宿主均可选择 API 或 JSON，[阶段 4 清单](docs/verification/spfx-json-4-human-review.md)覆盖生产网站和单包本地验收。
 
 HTTP 用 `createApiCatalogClient()`，原工厂名保留为别名。离线发布和 `JsonCatalogClient` 共用校验，SQLite 和 JSON 共用纯查询。新增同格式资源可按[数据说明](data/README.md)登记文件和摘要。计划与验证见 [SharePoint JSON 增量](docs/sharepoint-json-plan.md)，实际 SharePoint 运行验收在 #15。

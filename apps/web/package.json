@@ -9,8 +9,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@graph/ui": "0.1.0",
     "@graph/api-client": "0.1.0",
+    "@graph/contracts": "0.1.0",
+    "@graph/json-client": "0.1.0",
+    "@graph/ui": "0.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

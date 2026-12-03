@@ -10,6 +10,8 @@ import type {
 
 /** 只读目录客户端的接口，约定各数据源共用的查询方法；signal 可用于取消请求。 */
 export interface CatalogClient {
+  /** 可选的快照刷新操作。成功后查询使用新版本，失败时仍可查询上一次验证通过的版本。 */
+  refresh?(signal?: AbortSignal): Promise<void>;
   /** resource 列表查询方法，返回列表与目录状态。 */
   resources(signal?: AbortSignal): Promise<ResourceListResult>;
   /** category 查询方法，返回指定 resource 在筛选条件下的分类列表和数量。 */

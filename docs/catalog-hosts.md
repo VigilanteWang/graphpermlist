@@ -1,0 +1,61 @@
+# 网站与 SharePoint 的目录配置
+
+两个宿主使用同一个 ExplorerShell。发布网站时通过 Vite 变量选源，SharePoint 页面编辑者通过每个 Web Part 的属性选择配置文件。浏览者使用同一套 Home、resource、family、筛选和详情界面。
+
+## 独立网站
+
+从仓库根目录执行 `npm ci` 和 `npm run build:shared`。默认 API 模式沿用 `VITE_API_BASE_URL`，缺省连接 `http://localhost:3000/api/v1`。生产 API 使用浏览器信任的 HTTPS 地址，API 的 `CORS_ORIGINS` 允许网站的准确 origin。
+
+```sh
+VITE_CATALOG_SOURCE=api VITE_API_BASE_URL=https://api.example.com/api/v1 npm run build:web
+```
+
+JSON 网站由静态服务器直接提供 HTML、JS 与发布文件。清除环境和 `apps/web/.env.local` 中的 `VITE_API_BASE_URL`，然后执行以下命令。发布文件应在网站构建结束后复制到输出目录，或由静态服务器单独挂载。
+
+```sh
+npm run export:json -- --output ./release/catalog
+npm run verify:json -- --output ./release/catalog
+VITE_CATALOG_SOURCE=json VITE_CATALOG_MANIFEST_PATH=/catalog/current.json npm run build:web
+mkdir -p apps/web/dist/catalog
+cp ./release/catalog/current.json ./release/catalog/catalog-*.json apps/web/dist/catalog/
+```
+
+从同一 HTTPS origin 提供 `apps/web/dist/`；本机验收也可使用 HTTP loopback。以实际页面 URL 所在目录解析相对 manifest 路径，以网站根目录解析以单个 `/` 开头的路径。支持普通空格和 Unicode，直接填写文件名。未知模式、混用地址、JSON 模式缺少 manifest 等错误会显示在页面。变量随构建写入 JS；变更后重新构建并发布网站。仅更新同一路径的 JSON 发布物时可直接刷新快照。
+
+## SharePoint 的安装与升级
+
+`npm run build` 生成一份 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`。solution 版本为 `1.1.0.0`，Web Part 组件版本为 `0.2.0`。在获授权的环境中，管理员在已有 App Catalog 用该包更新同名 solution，按站点安装方式完成应用更新。现有页面保留原 Web Part 和已保存的 `apiBaseUrl`。新建或编辑页面时，添加同一个 **Graph Permissions Explorer**，可以按实例填写不同属性。
+
+| 属性 | 用法 |
+| --- | --- |
+| `catalogConfigPath` | 留空时直接使用已有的 `apiBaseUrl`。填写时由外置 JSON 文件决定来源。 |
+| `apiBaseUrl` | 旧实例保存的完整 API 基址，含 `/api/v1`。部署使用 HTTPS。旧的本机开发配置支持 HTTP loopback。 |
+
+例如在当前 web 的文档库保存 `Shared Documents/permissions/source.json`，将该路径填入 **Catalog configuration path**。解析起点是当前 web 的 `pageContext.web.absoluteUrl`，页面位于 SitePages 或子文件夹均可。也可显式填写同源 server-relative 路径，如 `/sites/reference/Shared Documents/permissions/source.json`，读者需要目标库的读取权限。请使用文件路径和原始空格。分享链接、绝对 URL、双斜线、反斜线、预编码字符、查询、fragment 和 dot segment 会被拒绝。
+
+配置文件为 UTF-8 JSON 对象，最多 64 KiB。每个模式只接受示例中的两个字段。API 配置示例：
+
+```json
+{ "source": "api", "apiBaseUrl": "https://api.example.com/api/v1" }
+```
+
+API 分支使用现有 HTTP client，省略凭据。API 须可从读者浏览器访问，TLS 证书受信任，并允许 SharePoint 页面准确的 origin。详见[本地 HTTPS API 操作](ui-development.md#spfx-configuration-and-local-https-api)。
+
+JSON 配置示例：
+
+```json
+{ "source": "json", "manifestPath": "catalog/current.json" }
+```
+
+此例先在配置所在目录下读取 `catalog/current.json`，再在同一 `catalog/` 目录读取 manifest 指定的版本化快照。两个文件须满足 [schema 2 发布契约](catalog-operations.md#offline-json-publication)。JSON 分支只访问 SharePoint 文件，NestJS 和 SQLite 可以停止。文件读取使用 SPHttpClient 和当前用户的 SharePoint 会话，拒绝重定向。配置文件的读取者还需能读取相应的 manifest 和快照。限制配置文件写入权限，配置的发布者可以改变所有引用该文件的实例。
+
+## 更新与回退
+
+| 操作 | 生效时机与验证 |
+| --- | --- |
+| 更换来源或 API 地址 | 保存并保留原配置文件副本，写入已校验的新配置，再重载页面。配置重试按钮 **Retry configuration** 会重读配置。配置错误、权限拒绝、文件缺失或登录页会显示错误。 |
+| 回退配置 | 将原配置内容恢复到同一路径，或把单个实例的属性改回原配置路径，然后重载。要恢复旧实例的 API 设置，清空该实例的 `catalogConfigPath`。 |
+| 发布新快照 | 本地校验后先上传版本化快照，从目标位置读回校验其字节，最后切换 `current.json`。已打开的页面固定使用本次会话验证过的版本。 |
+| 刷新或回退快照 | JSON 首页的 **Refresh snapshot** 只重读 manifest 和快照；失败显示错误并保留旧目录。要回退，将指针恢复为此前已保存、与仍然可读的 schema 2 快照匹配的 manifest，再刷新。来源详情中的生成时间和文件摘要可与发布记录对照。首次加载快照失败时用 **Retry**。 |
+
+配置、manifest 和快照都使用 `no-store` 读取。普通查询和 family 浏览复用当前快照。不同实例各自持有 client、React root 和请求状态。更新 solution 会影响使用这份包的实例；更新配置只影响引用该配置的实例，更新版本指针只影响使用该发布目录的会话。各操作的执行顺序和授权范围应分别记录。参见[阶段验收清单](verification/spfx-json-4-human-review.md)。

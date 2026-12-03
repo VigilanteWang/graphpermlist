@@ -866,3 +866,12 @@ both one-entry and default manifests.
 The [source command cleanup](sharepoint-json-plan.md#standalone-source-commands-removed)
 records the source module's sanitizer, the ETL file names, and the updated
 manual review checklist for SQLite import and JSON export.
+
+## SharePoint JSON stage 4 — #14
+
+[Host configuration and verification](sharepoint-json-plan.md#stage-4-host-configuration--14)
+records the #19 merge, default-input repair, isolated import/publication, one
+upgradeable package, production websites, Chromium request boundaries and
+schema 2 rollback. [Host operations](catalog-hosts.md) and the
+[human review checklist](verification/spfx-json-4-human-review.md) cover
+configuration and upgrade recovery. Actual SharePoint runtime remains with #15.

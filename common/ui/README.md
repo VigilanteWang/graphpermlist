@@ -4,11 +4,12 @@
 
 ## 前端入口
 
-| 入口                                                                                            | 数据来源                                               | 接入状态                                                                                                    |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [独立 Web](../../apps/web/src/main.tsx)                                                         | NestJS HTTP API                                        | 已接入                                                                                                      |
-| [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | NestJS HTTP API                                        | 已接入                                                                                                      |
-| SPFx Web Part 的 SharePoint JSON 模式                                                           | SharePoint 文档库中的版本化 JSON，下载后在浏览器中查询 | JSON client 已有，宿主配置和文件访问由 [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) 接入 |
+| 宿主 | 选源方式 |
+| --- | --- |
+| [独立网站](../../apps/web/src/main.tsx) | 构建时选择 HTTP API 或同源静态 JSON。 |
+| [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | 通过实例属性指定 SharePoint 选源文件，或沿用已有 API 地址。 |
+
+[配置、快照刷新和回退](../../docs/catalog-hosts.md)由宿主与 client 处理。共享首页在 client 提供刷新能力时显示 **Refresh snapshot**。
 
 ## 界面功能
 
