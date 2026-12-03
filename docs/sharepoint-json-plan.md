@@ -959,3 +959,8 @@ its declaration. The two callers were tests and now exercise the same checks
 through `loadPermissionsSources`, with each temporary source registered using
 its own digest. The source package typecheck, both targeted tests, and
 `git diff --check` passed.
+
+The [extract module README](../catalog/etl/src/extract/README.md) traces one
+Microsoft Graph resource through the loader, with file labels on each example.
+A temporary manifest with the complete digest and IDs verified the illustrated
+counts for one Application and one Delegated definition.

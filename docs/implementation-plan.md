@@ -36,6 +36,30 @@ PR #19 also delivers [on-demand catalog reads and family metadata](sharepoint-js
 See the [manual checks](verification/spfx-json-3-human-review.md#on-demand-reads)
 for query shape and shared UI review with single-entry and multi-entry manifests.
 
+### PR #19 review handoff — 2026-12-03
+
+[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) is open at
+`8764f45`. The recent commits remove the standalone source commands, exercise
+the JSON client through a local Chromium test host, and validate all five HTTP
+success response shapes. The production website and SPFx entry points still use
+HTTP. #14 owns production host selection and SharePoint file transport. #15
+owns actual SharePoint permissions, runtime, rollback and performance acceptance.
+
+The three input files were reformatted in `cc138c6`. Their parsed JSON still
+matches the previous commit, while their raw SHA-256 values differ from the
+default manifest. With Node 22.16.0 and npm 10.9.2, scratch SQLite migration
+passed. Default `import:data` and `export:json` failed. `npm test` reported
+100 passed and five digest-related failures, including the parent of a failed
+subtest. All eight HTTP client tests passed.
+
+Resolve the default input digests in #18 before merging PR #19. Repeat the
+default scratch import twice, fixed-time export, `verify:json`, Node tests and
+Chromium. Record a new artifact digest if the source bytes change. The
+[updated #18 checklist](https://github.com/VigilanteWang/graphpermlist/issues/18#issuecomment-7210533618)
+tracks those checks. #14 starts from the verified merge, and
+[#20](https://github.com/VigilanteWang/graphpermlist/issues/20) remains a
+separately authorized browser-memory cache change.
+
 ## Human review at every stage completion
 
 At the end of each stage, publish an actionable human-review checklist as a comment
