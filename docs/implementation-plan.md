@@ -875,3 +875,8 @@ upgradeable package, production websites, Chromium request boundaries and
 schema 2 rollback. [Host operations](catalog-hosts.md) and the
 [human review checklist](verification/spfx-json-4-human-review.md) cover
 configuration and upgrade recovery. Actual SharePoint runtime remains with #15.
+
+[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) contains the
+default-input repair and host implementation in `25a6385` and `9e831c0`.
+The [#14 issue checklist](https://github.com/VigilanteWang/graphpermlist/issues/14#issuecomment-7384757877)
+records manual steps and expected results. The stage stops at review.

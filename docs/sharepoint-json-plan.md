@@ -1043,3 +1043,8 @@ The release uses no protected SDK fields. The SDK may refresh a session before
 returning a 401. Tenant runtime must verify both behaviors, file access and
 redirection, cache behavior, actual package upgrade, TLS/CORS, layout, keyboard
 interaction and performance. See the [SDK response reference](https://learn.microsoft.com/en-us/javascript/api/sp-http-base/httpclientresponse?view=sp-typescript-latest).
+
+[Implementation commit 9e831c0](https://github.com/VigilanteWang/graphpermlist/commit/9e831c06756c176de1e020ef7a81fa32b2742148)
+is submitted in [PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21),
+targeting main. The [#14 human-review checklist](https://github.com/VigilanteWang/graphpermlist/issues/14#issuecomment-7384757877)
+was posted and read back on the stage issue. The user's next decision is review and merge.
