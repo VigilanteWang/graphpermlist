@@ -38,7 +38,7 @@ compatibility. #15 owns actual SharePoint runtime acceptance.
   `@graph/catalog-core`. The Node API and JSON client share this package.
 - `catalog/api-client` provides `createApiCatalogClient()` and its compatible
   `createCatalogClient()` alias. `catalog/json-client` provides `JsonCatalogClient`.
-- `catalog/json-format` validates schema 2 manifests and snapshots via
+- `catalog/json-format` validates schema 3 manifests and snapshots via
   `@graph/catalog-json/validation`. The offline CLI manages file I/O under
   `catalog/etl/src/export`, using the same validation as the browser.
 - `catalog/etl/src/extract` retains the Node-only `@graph/catalog-source` entry for
@@ -57,15 +57,17 @@ lexical ordering; definitions sort by type, with stable input order within a typ
 
 ## JSON publication contract
 
-The [JSON contract](../common/contracts/src/catalog-json-format.ts) describes the static
-schema. #18 retires the schema 1 format introduced by #13.
+The [JSON contract](../common/contracts/src/catalog-json-model.ts) describes the static
+schema. The current definition records the admin consent result and omits the
+derived rule label. Schema 1 and schema 2 publications require regeneration
+for the current reader.
 
-- CatalogJsonManifest: schemaVersion: 2, version, snapshot, artifactSha256.
+- CatalogJsonManifest: schemaVersion: 3, version, snapshot, artifactSha256.
   snapshot is a filename relative to the configured manifest directory, such as
   catalog-<version>.json. Version/path validation must reject absolute URLs,
   schemes, encoded separators, dot segments and directory escape. The host can
   configure a different site path on its own origin with real file access.
-- CatalogJsonSnapshot: schemaVersion: 2, version, generatedAt, resources.
+- CatalogJsonSnapshot: schemaVersion: 3, version, generatedAt, resources.
   Each resource includes its own source, classificationHash, browseMode,
   resourceId (Resource App ID), displayName, categories, category/family pairs
   and definitions. Each definition has value/category/family,
@@ -112,7 +114,7 @@ snapshot with an observable error. Concurrent loads, cancel/retry and stale resu
 must not mix versions. Initially no persistent/offline cache is required.
 
 Offline publication order: validate -> upload immutable snapshot -> confirm readable
--> switch current.json last. Rollback switches to a previously verified schema 2 version. No
+-> switch current.json last. Rollback switches to a previously verified schema 3 version. No
 SharePoint multi-file transaction is assumed. Digest checks integrity, not publisher
 trust or authorization. Upload/permission/runtime testing still needs separate user
 authorization and an actual designated test environment.

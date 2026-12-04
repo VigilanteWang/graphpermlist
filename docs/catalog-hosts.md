@@ -47,7 +47,7 @@ JSON 配置示例：
 { "source": "json", "manifestPath": "catalog/current.json" }
 ```
 
-此例先在配置所在目录下读取 `catalog/current.json`，再在同一 `catalog/` 目录读取 manifest 指定的版本化快照。两个文件须满足 [schema 2 发布契约](catalog-operations.md#offline-json-publication)。JSON 分支只访问 SharePoint 文件，NestJS 和 SQLite 可以停止。文件读取使用 SPHttpClient 和当前用户的 SharePoint 会话，拒绝重定向。配置文件的读取者还需能读取相应的 manifest 和快照。限制配置文件写入权限，配置的发布者可以改变所有引用该文件的实例。
+此例先在配置所在目录下读取 `catalog/current.json`，再在同一 `catalog/` 目录读取 manifest 指定的版本化快照。两个文件须满足 [schema 3 发布契约](catalog-operations.md#offline-json-publication)。JSON 分支只访问 SharePoint 文件，NestJS 和 SQLite 可以停止。文件读取使用 SPHttpClient 和当前用户的 SharePoint 会话，拒绝重定向。配置文件的读取者还需能读取相应的 manifest 和快照。限制配置文件写入权限，配置的发布者可以改变所有引用该文件的实例。
 
 ## 更新与回退
 
@@ -56,6 +56,6 @@ JSON 配置示例：
 | 更换来源或 API 地址 | 保存并保留原配置文件副本，写入已校验的新配置，再重载页面。配置重试按钮 **Retry configuration** 会重读配置。配置错误、权限拒绝、文件缺失或登录页会显示错误。 |
 | 回退配置 | 将原配置内容恢复到同一路径，或把单个实例的属性改回原配置路径，然后重载。要恢复旧实例的 API 设置，清空该实例的 `catalogConfigPath`。 |
 | 发布新快照 | 本地校验后先上传版本化快照，从目标位置读回校验其字节，最后切换 `current.json`。已打开的页面固定使用本次会话验证过的版本。 |
-| 刷新或回退快照 | JSON 首页的 **Refresh snapshot** 只重读 manifest 和快照；失败显示错误并保留旧目录。要回退，将指针恢复为此前已保存、与仍然可读的 schema 2 快照匹配的 manifest，再刷新。来源详情中的生成时间和文件摘要可与发布记录对照。首次加载快照失败时用 **Retry**。 |
+| 刷新或回退快照 | JSON 首页的 **Refresh snapshot** 只重读 manifest 和快照；失败显示错误并保留旧目录。要回退，将指针恢复为此前已保存、与仍然可读的 schema 3 快照匹配的 manifest，再刷新。来源详情中的生成时间和文件摘要可与发布记录对照。首次加载快照失败时用 **Retry**。 |
 
 配置、manifest 和快照都使用 `no-store` 读取。普通查询和 family 浏览复用当前快照。不同实例各自持有 client、React root 和请求状态。更新 solution 会影响使用这份包的实例；更新配置只影响引用该配置的实例，更新版本指针只影响使用该发布目录的会话。各操作的执行顺序和授权范围应分别记录。参见[阶段验收清单](verification/spfx-json-4-human-review.md)。

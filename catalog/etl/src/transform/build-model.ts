@@ -2,10 +2,11 @@
 import type {
   CatalogBrowseMode,
   CatalogClassification,
-  CatalogDefinitionWithRawFields,
+  CatalogEntryWithRawFields,
   CatalogResourceModel,
-  SourceAppRoleFields,
-  SourceScopeFields,
+  PermissionsSource,
+  RawAppRoleFields,
+  RawScopeFields,
 } from "@graph/contracts";
 import {
   CATEGORIES,
@@ -14,15 +15,6 @@ import {
 } from "./graph-classification.js";
 import { configuredNavigation } from "./resource-classification.js";
 export { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission };
-
-/** 调用方已校验的一个 resource。RSC 数组只用于记录排除数量。 */
-interface CatalogModelInput {
-  appId: string;
-  displayName: string;
-  appRoles: readonly SourceAppRoleFields[];
-  oauth2PermissionScopes: readonly SourceScopeFields[];
-  resourceSpecificApplicationPermissions: readonly unknown[];
-}
 
 /** 一个 resource 的目录数据及来源信息。导入和发布流程对 classificationInput 计算分类摘要。 */
 interface CatalogModel {
@@ -38,9 +30,9 @@ type Classify = (value: string) => { category: string; family: string };
 
 /** 把 appRole 转成 Application definition，保留原始字段并将 admin consent 标为必需。 */
 function applicationEntry(
-  raw: SourceAppRoleFields,
+  raw: RawAppRoleFields,
   classify: Classify,
-): CatalogDefinitionWithRawFields {
+): CatalogEntryWithRawFields {
   return {
     value: raw.value,
     ...classify(raw.value),
@@ -51,7 +43,6 @@ function applicationEntry(
       description: raw.description,
       permissionType: "Application",
       adminConsentRequired: true,
-      adminConsentRule: "application-always-required",
     },
     rawDefinition: { ...raw, allowedMemberTypes: [...raw.allowedMemberTypes] },
   };
@@ -59,9 +50,9 @@ function applicationEntry(
 
 /** 把 scope 转成 Delegated definition，按 Admin 或 User 设置 admin consent，并保留两套 consent 文案。 */
 function delegatedEntry(
-  raw: SourceScopeFields,
+  raw: RawScopeFields,
   classify: Classify,
-): CatalogDefinitionWithRawFields {
+): CatalogEntryWithRawFields {
   return {
     value: raw.value,
     ...classify(raw.value),
@@ -75,7 +66,6 @@ function delegatedEntry(
       consentType: raw.type,
       userConsentTitle: raw.userConsentDisplayName,
       userConsentDescription: raw.userConsentDescription,
-      adminConsentRule: "delegated-consent-type",
     },
     rawDefinition: { ...raw },
   };
@@ -89,7 +79,7 @@ interface CatalogModelOptions {
 
 /** 整理一个 resource 的定义及其导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */
 export function buildCatalogModel(
-  data: CatalogModelInput,
+  data: PermissionsSource,
   { classification, displayName = data.displayName }: CatalogModelOptions = {},
 ): CatalogModel {
   const { browseMode, categories, version, classify } =

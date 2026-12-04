@@ -6,7 +6,7 @@ import type {
   PermissionListResult,
   PermissionQueryOptions,
   ResourceListResult,
-} from "./catalog-query.js";
+} from "./catalog-query-model.js";
 
 /** 只读目录客户端的接口，约定各数据源共用的查询方法；signal 可用于取消请求。 */
 export interface CatalogClient {

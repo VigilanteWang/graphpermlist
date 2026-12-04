@@ -3,7 +3,7 @@ import { Column, Entity, PrimaryColumn } from "typeorm";
 import type {
   CatalogBrowseMode,
   CatalogImportSource,
-  CatalogDefinitionWithRawFields,
+  CatalogEntryWithRawFields,
   PermissionDefinition,
   PermissionType,
 } from "@graph/contracts";
@@ -53,7 +53,7 @@ export class CatalogDefinition {
   @Column("simple-json") definition!: PermissionDefinition;
   // 保存源定义中允许保留的字段，例如 appRole 的 origin 和 allowedMemberTypes。
   @Column("simple-json")
-  rawDefinition!: CatalogDefinitionWithRawFields["rawDefinition"];
+  rawDefinition!: CatalogEntryWithRawFields["rawDefinition"];
 }
 // 集中导出实体列表，供数据库连接和功能模块注册使用。
 export const CATALOG_ENTITIES = [

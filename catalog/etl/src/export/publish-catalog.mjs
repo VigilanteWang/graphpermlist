@@ -171,7 +171,7 @@ export async function generate(directory, generatedAt) {
     },
   );
 
-  const schemaVersion = 2;
+  const schemaVersion = 3;
   const content = { schemaVersion, generatedAt, resources };
   // version 用来命名快照，取自加入 version 字段前的 JSON。
   // artifactSha256 按最终文件字节计算，供读取方检查文件是否完整。

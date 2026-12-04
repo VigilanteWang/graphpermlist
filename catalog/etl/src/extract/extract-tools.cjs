@@ -80,7 +80,7 @@ function validateClassification(classification, appId) {
     return;
   }
   requireCondition(
-    mode === "categories" &&
+    mode === "custom-categories" &&
       typeof version === "string" &&
       /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(version) &&
       Array.isArray(categories) &&

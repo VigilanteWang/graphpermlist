@@ -54,7 +54,6 @@ function wire(raw, permissionType) {
         ...base,
         permissionType,
         adminConsentRequired: true,
-        adminConsentRule: "application-always-required",
       }
     : {
         ...base,
@@ -63,7 +62,6 @@ function wire(raw, permissionType) {
         consentType: raw.type,
         userConsentTitle: raw.userConsentDisplayName,
         userConsentDescription: raw.userConsentDescription,
-        adminConsentRule: "delegated-consent-type",
       };
 }
 const expected = [

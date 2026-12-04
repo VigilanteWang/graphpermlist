@@ -31,7 +31,7 @@ SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`�
 
    ```json
    {
-     "mode": "categories",
+     "mode": "custom-categories",
      "version": "v1",
      "categories": [
        {

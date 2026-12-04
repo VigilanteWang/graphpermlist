@@ -858,7 +858,7 @@ was published and verified on the issue.
 The [#18 review follow-up](sharepoint-json-plan.md#stage-3-review-follow-up--18)
 records the ETL and JSON format layout changes, commands, schema 2 rollback
 verification and the [schema 1 retirement](sharepoint-json-plan.md#schema-1-retirement--18).
-#14 and #15 use the schema 2-only contract for host integration and acceptance.
+#14 originally integrated schema 2. The current acceptance format is schema 3.
 The [manifest-only input follow-up](sharepoint-json-plan.md#manifest-only-catalog-input--18)
 unifies source verification, SQLite import and JSON export, with evidence for
 both one-entry and default manifests.
@@ -880,3 +880,44 @@ configuration and upgrade recovery. Actual SharePoint runtime remains with #15.
 default-input repair and host implementation in `25a6385` and `9e831c0`.
 The [#14 issue checklist](https://github.com/VigilanteWang/graphpermlist/issues/14#issuecomment-7384757877)
 records manual steps and expected results. The stage stops at review.
+
+### Catalog type names
+
+The shared contracts, ETL, query core and API readers use `RawScopeFields`,
+`RawAppRoleFields`, `CatalogEntry` and `CatalogEntryWithRawFields`. Each entry
+contains one permission definition and its navigation fields. Review confirmed
+that source changes were limited to type names and Chinese comments.
+
+`npm run typecheck` passed. The test suite passed with
+`node --test --test-reporter=dot tests/*.test.mjs` after the `npm test` build.
+The rerun allowed loopback listening for HTTP integration tests.
+
+### Shared permissions source contract
+
+`@graph/contracts` defines `PermissionsSource` for the validated resource data
+passed from Extract to Transform. Extract keeps the file metadata and counts
+in its own return types. `npm run typecheck`, `npm run build:api` and
+`node --test --test-reporter=dot tests/*.test.mjs` passed.
+
+The contract files use the names `catalog-api-model.ts`, `catalog-json-model.ts`
+and `catalog-query-model.ts`. The typecheck, API build and test suite also
+passed with the renamed files and updated imports.
+
+### Permission definition contract
+
+Permission definitions carry the admin consent result. Application requires
+admin consent, and Delegated derives the result from its consent type. The
+SQLite reader projects existing records onto the current shape, so older
+imports remain readable. Schema 3 is the current JSON publication format.
+Regenerate schema 2 publications and switch the reader and manifest together.
+
+`npm run typecheck`, `npm run build` and
+`node --test --test-reporter=dot tests/*.test.mjs` passed. A scratch SQLite
+database imported with the previous build remained readable after rebuilding
+the API. The offline export and verifier reported 1,917 definitions for the
+fixed generation time `2026-11-20T00:00:00.000Z`. The snapshot was 2,003,358 bytes
+with SHA-256 `1e8e00c6b0ba7c741a00745b7e72803bdf92c232b6ce9090b82a9bebf11d9ae4`.
+`npm run check:react` passed. Chromium reported 43 passed and two fixture-dependent
+skips using the default manifest. It verified API/JSON detail parity, schema 2
+rejection and rollback between schema 3 snapshots with simulated SPFx. Actual
+SharePoint runtime remains pending.

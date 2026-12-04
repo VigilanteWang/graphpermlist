@@ -30,7 +30,7 @@ export type CatalogSourceMetadata =
 
 /** JSON client 加载的快照产物标识，sha256 对应完整快照文件字节。 */
 export interface CatalogJsonArtifactMetadata {
-  schemaVersion: 2;
+  schemaVersion: 3;
   version: string;
   sha256: string;
 }

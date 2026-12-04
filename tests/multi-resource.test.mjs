@@ -116,14 +116,14 @@ function neutralSource(source) {
 
 function assertParity(http, json) {
   const { artifact, ...result } = json;
-  assert.equal(artifact.schemaVersion, 2);
+  assert.equal(artifact.schemaVersion, 3);
   assert.deepEqual(
     { ...result, source: neutralSource(result.source) },
     { ...http, source: neutralSource(http.source) },
   );
 }
 
-test("default SQLite and schema 2 preserve all three sources, identity, metadata and official fields", async (t) => {
+test("default SQLite and schema 3 preserve all three sources, identity, metadata and official fields", async (t) => {
   const dir = await directory(t);
   const release = join(dir, "release");
   await cli("export", release);
@@ -179,7 +179,7 @@ test("default SQLite and schema 2 preserve all three sources, identity, metadata
   ]);
   assert.equal(fromHttp.source, null);
   assert.equal(fromJson.source, null);
-  assert.equal(fromJson.artifact.schemaVersion, 2);
+  assert.equal(fromJson.artifact.schemaVersion, 3);
   assert.equal(fromHttp.items.length, 3);
   assert.deepEqual(
     fromHttp.items.map((item) => ({
@@ -393,7 +393,7 @@ test("fourth resource uses files and config only; failed batches and publication
   catalog.resources[3] = {
     ...fourth,
     classification: {
-      mode: "categories",
+      mode: "custom-categories",
       version: "verification-v1",
       categories: [
         {
@@ -440,8 +440,8 @@ test("fourth resource uses files and config only; failed batches and publication
     await http.detail(verificationId, "Tenant.Read.All"),
     await json.detail(verificationId, "Tenant.Read.All"),
   );
-  const schema2 = await published(release);
-  assert.equal(schema2.manifest.schemaVersion, 2);
+  const schema3 = await published(release);
+  assert.equal(schema3.manifest.schemaVersion, 3);
   for (const alter of [
     (candidate) => {
       candidate.resources[1].source.unexpected = "synthetic";
@@ -453,11 +453,11 @@ test("fourth resource uses files and config only; failed batches and publication
       candidate.resources[1].resourceId = candidate.resources[0].resourceId;
     },
   ]) {
-    const candidate = structuredClone(schema2.snapshot);
+    const candidate = structuredClone(schema3.snapshot);
     alter(candidate);
     const bytes = Buffer.from(JSON.stringify(candidate));
     const manifest = {
-      ...schema2.manifest,
+      ...schema3.manifest,
       artifactSha256: sourceDigest(bytes),
     };
     const malformed = new JsonCatalogClient(
@@ -472,16 +472,16 @@ test("fourth resource uses files and config only; failed batches and publication
   await cli("verify", release);
   await json.refresh();
   const rolledBack = await json.detail(verificationId, "Tenant.Read.All");
-  assert.equal(rolledBack.artifact.schemaVersion, 2);
+  assert.equal(rolledBack.artifact.schemaVersion, 3);
   assert.equal(rolledBack.artifact.version, publishedFour.manifest.version);
   assert.equal(rolledBack.item.category, "all-permissions");
 
   // A failed refresh keeps the preceding, verified publication pinned.
   await writeFile(
-    join(release, schema2.manifest.snapshot),
-    Buffer.concat([schema2.bytes, Buffer.from(" ")]),
+    join(release, schema3.manifest.snapshot),
+    Buffer.concat([schema3.bytes, Buffer.from(" ")]),
   );
-  await writeFile(join(release, "current.json"), schema2.manifestBytes);
+  await writeFile(join(release, "current.json"), schema3.manifestBytes);
   await assert.rejects(json.refresh(), { code: "invalid-snapshot" });
   assert.equal(
     (await json.resources()).artifact.version,

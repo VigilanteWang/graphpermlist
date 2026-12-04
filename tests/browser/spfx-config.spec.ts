@@ -195,7 +195,7 @@ test("packaged Web Part isolates legacy and configured clients, rereads config o
   expect(apiCalls).toHaveLength(count);
 });
 
-test("SharePoint snapshot refresh retains valid data on failure and rolls back to verified schema 2", async ({
+test("SharePoint snapshot refresh retains valid data on failure and rolls back to verified schema 3", async ({
   page,
 }) => {
   let active = 1;
@@ -207,7 +207,7 @@ test("SharePoint snapshot refresh retains valid data on failure and rolls back t
     const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
     if (file === "current.json")
       return route.fulfill({
-        json: oldSchema ? { schemaVersion: 1 } : releases[active],
+        json: oldSchema ? { schemaVersion: 2 } : releases[active],
       });
     const release = releases.findIndex((r) => r.snapshot === file);
     return route.fulfill({

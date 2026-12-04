@@ -78,7 +78,7 @@ async function publish(output, configPath) {
   );
   const manifestBytes = await readFile(join(output, "current.json"));
   const manifest = JSON.parse(manifestBytes);
-  assert.equal(manifest.schemaVersion, 2);
+  assert.equal(manifest.schemaVersion, 3);
   assert.match(manifest.snapshot, /^catalog-[a-zA-Z0-9_-]+\.json$/);
   assert.equal(manifest.snapshot, `catalog-${manifest.version}.json`);
   const snapshotBytes = await readFile(join(output, manifest.snapshot));

@@ -2,7 +2,7 @@
 import type {
   CatalogCategoryMetadata,
   CatalogCategorySummary,
-  CatalogDefinitionEntry,
+  CatalogEntry,
   MergedPermissionRow,
   PermissionCounts,
   PermissionDetail,
@@ -23,7 +23,7 @@ export const countPermissions = (
 
 /** 一条 definition 的匹配规则。搜索词在开始一次查询时统一去空格并转成小写。 */
 function matchesDefinition(
-  entry: CatalogDefinitionEntry,
+  entry: CatalogEntry,
   query: PermissionQueryOptions,
   q: string,
 ): boolean {
@@ -53,7 +53,7 @@ function matchesDefinition(
 
 /** resource 概览的计数，免去为整版 definitions 构造并排序列表。 */
 export function countEnabledDefinitions(
-  entries: readonly CatalogDefinitionEntry[],
+  entries: readonly CatalogEntry[],
 ): PermissionCounts {
   const values = new Set<string>();
   let definitionCount = 0;
@@ -72,7 +72,7 @@ export interface CategoryCounts extends PermissionCounts {
 
 /** 直接统计命中 definitions。整体及各 category 分别按精确 value 去重，保持两种计数口径。 */
 export function countCategoryDefinitions(
-  entries: readonly CatalogDefinitionEntry[],
+  entries: readonly CatalogEntry[],
   query: PermissionQueryOptions = {},
 ): CategoryCounts {
   const q = query.q?.trim().toLowerCase() ?? "";
@@ -109,13 +109,13 @@ export function countCategoryDefinitions(
 /**
  * 先筛选一个 resource 里的 definitions，再把同名 permission 放到同一行。
  * @param resourceId - 当前 resource 的 App ID。
- * @param entries - 已校验的普通 definitions。同 value 共用 category 和 family，同类型的不同 GUID 各自保留。
+ * @param entries - 已校验的目录条目，每条包含一条普通 definition。同 value 共用 category 和 family，同类型的不同 GUID 各自保留。
  * @param query - 搜索和筛选条件。默认隐藏 disabled definitions，搜索词去除首尾空格并忽略大小写。
  * @returns 按 value 排序的合并行，行内标签由当前可见的 definitions 计算。
  */
 export function queryPermissions(
   resourceId: string,
-  entries: readonly CatalogDefinitionEntry[],
+  entries: readonly CatalogEntry[],
   query: PermissionQueryOptions = {},
 ): MergedPermissionRow[] {
   const q = query.q?.trim().toLowerCase() ?? "";
@@ -186,7 +186,7 @@ export function categorySummaries(
  */
 export function queryDetail(
   resourceId: string,
-  entries: readonly CatalogDefinitionEntry[],
+  entries: readonly CatalogEntry[],
   value: string,
   query: PermissionQueryOptions = {},
 ): PermissionDetail | undefined {
