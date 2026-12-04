@@ -1,5 +1,10 @@
 import { defineConfig } from "vite";
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  // VS Code 的 JSON 调试使用本地发布目录，常规构建仍使用默认 public 设置。
+  publicDir:
+    command === "serve" && mode === "vscode-json"
+      ? "../../release/vscode-web"
+      : undefined,
   resolve: { dedupe: ["react", "react-dom"] },
   build: {
     target: ["chrome107", "edge107", "firefox104", "safari16"],
@@ -15,4 +20,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

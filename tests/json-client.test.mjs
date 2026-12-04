@@ -38,7 +38,6 @@ function application(id, enabled = true) {
       title: rawDefinition.displayName,
       description: rawDefinition.description,
       adminConsentRequired: true,
-      adminConsentRule: "application-always-required",
     },
   };
 }
@@ -67,14 +66,13 @@ function delegated() {
       userConsentTitle: rawDefinition.userConsentDisplayName,
       userConsentDescription: rawDefinition.userConsentDescription,
       adminConsentRequired: false,
-      adminConsentRule: "delegated-consent-type",
     },
   };
 }
 
 function snapshot(version = "test-v1") {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     version,
     generatedAt: "2026-11-17T00:00:00.000Z",
     resources: [
@@ -105,7 +103,7 @@ function snapshot(version = "test-v1") {
 function publication(data = snapshot()) {
   const bytes = JSON.stringify(data, null, 2) + "\n";
   const manifest = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     version: data.version,
     snapshot: `catalog-${data.version}.json`,
     artifactSha256: createHash("sha256").update(bytes).digest("hex"),
@@ -142,7 +140,7 @@ test("JSON client pins a verified publication and serves directory queries from 
     dataState: "ready",
     source,
     artifact: {
-      schemaVersion: 2,
+      schemaVersion: 3,
       version: data.version,
       sha256: files.manifest.artifactSha256,
     },
@@ -364,12 +362,12 @@ test("JSON client rejects invalid and out-of-directory manifest references befor
     ],
     [
       "unsupported schema",
-      (manifest) => ({ ...manifest, schemaVersion: 3 }),
+      (manifest) => ({ ...manifest, schemaVersion: 2 }),
       "unsupported-schema",
     ],
     [
       "invalid schema type",
-      (manifest) => ({ ...manifest, schemaVersion: "2" }),
+      (manifest) => ({ ...manifest, schemaVersion: "3" }),
     ],
     [
       "oversize version",
@@ -467,7 +465,7 @@ test("JSON client rejects invalid snapshot structures even when their digest mat
     [
       "unsupported schema",
       (data) => {
-        data.schemaVersion = 3;
+        data.schemaVersion = 2;
       },
       "unsupported-schema",
     ],

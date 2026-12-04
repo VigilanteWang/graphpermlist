@@ -1,4 +1,4 @@
-/** 在 SharePoint 页面上启动 API 版目录 Web Part，把站点主题和目录 client 交给共享 React 界面。 */
+/** 在 SharePoint 页面启动目录 Web Part，按外置配置选择 client 并管理当前实例的 React root。 */
 import * as React from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BaseClientSideWebPart } from "@microsoft/sp-webpart-base";
@@ -6,63 +6,79 @@ import {
   PropertyPaneTextField,
   type IPropertyPaneConfiguration,
 } from "@microsoft/sp-property-pane";
-import { ExplorerShell } from "@graph/ui";
-import { createApiCatalogClient, type CatalogClient } from "@graph/api-client";
 import type { IReadonlyTheme } from "@microsoft/sp-component-base";
+import {
+  SharePointCatalogHost,
+  type SharePointFileReader,
+} from "../../catalog/SharePointCatalogHost";
+import { createSharePointFileReader } from "../../catalog/sharePointFileReader";
 
-/** Web Part 的可配置属性结构，包含带 /api/v1 的 API 基址。 */
+/** Web Part 的可配置属性；未设置选源文件的旧实例继续读取 apiBaseUrl。 */
 export interface IPermissionsExplorerWebPartProps {
   apiBaseUrl: string;
+  catalogConfigPath?: string;
 }
 
-/** SharePoint 页面上的一个目录 Web Part，维护自己的 React root、API 基址和主题。 */
+/** 页面上的单个目录实例，独立维护 React root、读取入口和主题。 */
 export default class PermissionsExplorerWebPart extends BaseClientSideWebPart<IPermissionsExplorerWebPartProps> {
   private _root: Root | undefined;
-  private _client: CatalogClient | undefined;
-  private _apiBaseUrl: string | undefined;
+  private _readFile: SharePointFileReader | undefined;
   private _themeMode: "light" | "dark" = "light";
 
-  /** 把目录界面画在当前 Web Part 容器中，传入客户端和当前明暗主题。 */
+  /** 渲染当前配置，配置变更时重新挂载宿主以取消旧请求并隔离 client。 */
   public render(): void {
-    // 属性修改会再次触发 render；复用同一个 React root。
     if (!this._root) this._root = createRoot(this.domElement);
-    // 第一次渲染或 API 基址改动时创建 client。仅主题变化时复用 client，查询可以继续。
-    if (!this._client || this._apiBaseUrl !== this.properties.apiBaseUrl) {
-      this._apiBaseUrl = this.properties.apiBaseUrl;
-      this._client = createApiCatalogClient(this.properties.apiBaseUrl);
-    }
+    if (!this._readFile)
+      this._readFile = createSharePointFileReader(
+        this.context.spHttpClient,
+        this.context.pageContext.web.absoluteUrl,
+      );
     this._root.render(
-      React.createElement(ExplorerShell, {
-        client: this._client,
+      React.createElement(SharePointCatalogHost, {
+        key: JSON.stringify([
+          this.properties.catalogConfigPath?.trim()
+            ? ""
+            : this.properties.apiBaseUrl,
+          this.properties.catalogConfigPath,
+        ]),
+        webUrl: this.context.pageContext.web.absoluteUrl,
+        apiBaseUrl: this.properties.apiBaseUrl,
+        catalogConfigPath: this.properties.catalogConfigPath,
+        readFile: this._readFile,
         themeMode: this._themeMode,
-        hostLabel: "SharePoint Web Part",
       }),
     );
   }
 
-  /** SharePoint 销毁 Web Part 时卸载 React，让组件清理正在进行的请求。 */
+  /** 实例销毁时卸载组件，由 React effect 和共享查询 Hook 取消所有等待。 */
   protected onDispose(): void {
     this._root?.unmount();
     this._root = undefined;
-    this._client = undefined;
+    this._readFile = undefined;
   }
 
-  /** 把 SharePoint 的反色标记转换为 Fluent 的明暗主题，供随后渲染使用。 */
+  /** 主题变更时保留 client 和目录状态，并即时更新当前界面。 */
   protected onThemeChanged(theme: IReadonlyTheme | undefined): void {
     this._themeMode = theme?.isInverted ? "dark" : "light";
+    if (this._root) this.render();
   }
 
-  /** 定义页面编辑者用来设置 API 基址的属性面板输入框。 */
+  /** 页面编辑者的属性面板。数据源由文件指定，浏览目录时不提供选源开关。 */
   protected getPropertyPaneConfiguration(): IPropertyPaneConfiguration {
     return {
       pages: [
         {
           groups: [
             {
-              groupName: "Catalog API",
+              groupName: "Catalog configuration",
               groupFields: [
+                PropertyPaneTextField("catalogConfigPath", {
+                  label:
+                    "Catalog configuration path (optional, relative to this web or server-relative)",
+                }),
                 PropertyPaneTextField("apiBaseUrl", {
-                  label: "API base URL (including /api/v1)",
+                  label:
+                    "Legacy API base URL (including /api/v1; used when configuration path is empty)",
                 }),
               ],
             },

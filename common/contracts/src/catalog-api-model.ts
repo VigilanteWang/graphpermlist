@@ -8,7 +8,7 @@ import type {
   PermissionDetailResult,
   PermissionListResult,
   ResourceListResult,
-} from "./catalog-query.js";
+} from "./catalog-query-model.js";
 
 /** HTTP 成功响应沿用查询结果的列表、计数或详情字段，source 记录数据库导入来源。 */
 type CatalogApiResponse<TResult extends CatalogQueryMetadata> = Omit<

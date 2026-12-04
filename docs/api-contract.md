@@ -1,7 +1,7 @@
 # Read-only API v1 contract
 
 Implemented in #4. The Nest API and HTTP client share the
-[HTTP response types](../common/contracts/src/catalog-http-contract.ts).
+[HTTP response types](../common/contracts/src/catalog-api-model.ts).
 Migrate, import and start using [catalog operations](catalog-operations.md).
 A migrated database without an import exposes **not imported** state. No catalog
 fixtures are served. Classification and active snapshot data are persisted at import.
@@ -54,10 +54,10 @@ for complete GUIDs, official text and status, without adding hidden labels to th
 
 ## Fields and counts
 
-Application title/description use displayName/description, adminConsentRequired=true
-is explicitly tagged `application-always-required`. Delegated uses adminConsentDisplayName/
-adminConsentDescription and type Admin/User => true/false, tagged `delegated-consent-type`;
-user consent labels are separately retained. Tenant policy may further restrict user consent.
+Application title/description use displayName/description, with adminConsentRequired=true.
+Delegated uses adminConsentDisplayName/adminConsentDescription. Its consent type
+Admin or User sets adminConsentRequired to true or false, respectively. User consent
+labels are separately retained. Tenant policy may further restrict user consent.
 RSC is excluded, never mapped into ordinary Application.
 
 Every successful response carries `dataState` and `source`. The API uses

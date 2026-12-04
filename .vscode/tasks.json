@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}"
+  },
+  "tasks": [
+    {
+      "label": "Rebuild Catalog",
+      "type": "shell",
+      "dependsOn": ["Catalog - Build Models and API"],
+      "command": "npm run db:migrate && npm run import:data && npm --ignore-scripts run export:json -- --output release/vscode-web/catalog && npm --ignore-scripts run verify:json -- --output release/vscode-web/catalog",
+      "options": {
+        "env": {
+          "SQLITE_PATH": "./var/vscode-catalog.sqlite",
+          "PERMISSIONS_CONFIG": "${env:PERMISSIONS_CONFIG}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Catalog - Build Shared Packages",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build:shared"],
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Catalog - Build Models and API",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build:api"],
+      "dependsOn": ["Catalog - Build Shared Packages"],
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Web - Build API Mode",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build:web"],
+      "dependsOn": ["Catalog - Build Models and API"],
+      "options": {
+        "env": {
+          "VITE_CATALOG_SOURCE": "api",
+          "VITE_API_BASE_URL": "http://127.0.0.1:3000/api/v1",
+          "VITE_CATALOG_MANIFEST_PATH": ""
+        }
+      },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Web - Build JSON Mode",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build:web"],
+      "dependsOn": ["Catalog - Build Shared Packages"],
+      "options": {
+        "env": {
+          "VITE_CATALOG_SOURCE": "json",
+          "VITE_API_BASE_URL": "",
+          "VITE_CATALOG_MANIFEST_PATH": "/catalog/current.json"
+        }
+      },
+      "problemMatcher": ["$tsc"]
+    }
+  ]
+}

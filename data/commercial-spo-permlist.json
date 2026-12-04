@@ -4,7 +4,9 @@
   "displayName": "Office 365 SharePoint Online",
   "appRoles": [
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allow the application to access a subset of site collections without a signed in user. The specific site collections and the permissions granted will be configured in SharePoint Online.",
       "displayName": "Access selected site collections",
       "id": "20d37865-089c-4dee-8c41-6967602d4ac8",
@@ -13,7 +15,9 @@
       "value": "Sites.Selected"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read user profiles without a signed in user.",
       "displayName": "Read user profiles",
       "id": "df021288-bdef-4463-88db-98f22de89214",
@@ -22,7 +26,9 @@
       "value": "User.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read and update user profiles and to read basic site info without a signed in user.",
       "displayName": "Read and write user profiles",
       "id": "741f803b-c850-494e-b5df-cde7c675a1ca",
@@ -31,7 +37,9 @@
       "value": "User.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to write enterprise managed metadata and to read basic site info without a signed in user.",
       "displayName": "Read and write managed metadata",
       "id": "c8e3537c-ec53-43b9-bed3-b2bd3617ae97",
@@ -40,7 +48,9 @@
       "value": "TermStore.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read enterprise managed metadata and to read basic site info without a signed in user.",
       "displayName": "Read managed metadata",
       "id": "2a8d57a5-4090-4a41-bf1c-3c621d2ccad3",
@@ -49,7 +59,9 @@
       "value": "TermStore.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read, create, update, and delete document libraries and lists in all site collections without a signed in user.",
       "displayName": "Read and write items and lists in all site collections",
       "id": "9bff6588-13f2-4c48-bbf2-ddab62256b36",
@@ -58,7 +70,9 @@
       "value": "Sites.Manage.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to have full control of all site collections without a signed in user.",
       "displayName": "Have full control of all site collections",
       "id": "678536fe-1083-478a-9c59-b99265e6b0d3",
@@ -67,7 +81,9 @@
       "value": "Sites.FullControl.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read documents and list items in all site collections without a signed in user.",
       "displayName": "Read items in all site collections",
       "id": "d13f72ca-a275-4b96-b789-48ebcc4da984",
@@ -76,7 +92,9 @@
       "value": "Sites.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to create, read, update, and delete documents and list items in all site collections without a signed in user.",
       "displayName": "Read and write items in all site collections",
       "id": "fbcd29d2-fcca-4405-aded-518d457caae4",
@@ -85,7 +103,9 @@
       "value": "Sites.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read site collection metadata without a signed-in user.",
       "displayName": "Read access to site collection metadata on the SharePoint admin site",
       "id": "1ee80186-f376-4677-b0be-fbad73a4a9ea",
@@ -94,7 +114,9 @@
       "value": "SitesMetadataAdmin.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read and write site collection metadata without a signed-in user.",
       "displayName": "Read and write access to site collection metadata on the SharePoint admin site",
       "id": "6d004c19-cc42-41ea-8888-cce2fc5bd2c5",
@@ -103,7 +125,9 @@
       "value": "SitesMetadataAdmin.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read tenant reports via the SharePoint admin site without a signed-in user.",
       "displayName": "Read access to tenant report data on the SharePoint admin site",
       "id": "3cc23ca2-bb9d-42cd-9802-f792b98bac3b",
@@ -112,7 +136,9 @@
       "value": "TenantReports.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read and write tenant reports via the SharePoint admin site without a signed-in user.",
       "displayName": "Read and write access to tenant report data on the SharePoint admin site",
       "id": "e512dd2e-d13a-4816-9202-d3ef0357c7b1",
@@ -121,7 +147,9 @@
       "value": "TenantReports.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read migration data via the SharePoint admin site without a signed-in user.",
       "displayName": "Read access to migration data on the SharePoint admin site",
       "id": "b7155856-e8b7-4ba1-bf43-8c9912353676",
@@ -130,7 +158,9 @@
       "value": "Migration.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the app to read and write migration data via the SharePoint admin site without a signed-in user.",
       "displayName": "Read and write access to migration data on the SharePoint admin site",
       "id": "dfe5a59c-77fe-436b-9a47-375a284cf302",
@@ -139,7 +169,9 @@
       "value": "Migration.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Read Cross-Tenant migration settings and tasks, without a signed-in user",
       "displayName": "Read Cross-Tenant migration settings and tasks",
       "id": "8cfb5122-1118-41e2-b9f2-8ab21a06c030",
@@ -148,7 +180,9 @@
       "value": "SharePointCrossTenantMigration.Read.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Read, write and manage Cross-Tenant migration settings and tasks, without a signed-in user",
       "displayName": "Read, write and manage Cross-Tenant migration settings and tasks",
       "id": "806d1b36-e37b-4f02-9c9e-a1269982b2aa",
@@ -157,7 +191,9 @@
       "value": "SharePointCrossTenantMigration.Manage.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allow the application to provision OneDrive for Business drives for users in the tenant, without a signed-in user.",
       "displayName": "Provision OneDrive for Business drives without a signed-in user.",
       "id": "7689db6e-2939-41b4-98b7-13c05a52bcd6",
@@ -166,7 +202,9 @@
       "value": "OneDrive.Provision.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the application to read and change the tenant-level settings of SharePoint and OneDrive, without a signed-in user.",
       "displayName": "Read and change SharePoint and OneDrive tenant settings",
       "id": "85bd96b3-dd7e-44d4-94f4-47fbb58e5718",
@@ -175,7 +213,9 @@
       "value": "SharePointTenantSettings.ReadWrite.All"
     },
     {
-      "allowedMemberTypes": ["Application"],
+      "allowedMemberTypes": [
+        "Application"
+      ],
       "description": "Allows the application to read the tenant-level settings of SharePoint and OneDrive, without a signed-in user.",
       "displayName": "Read SharePoint and OneDrive tenant settings",
       "id": "e370eb8e-f9cc-499d-90cc-7da62103e4f3",

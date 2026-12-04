@@ -32,7 +32,6 @@ export function DefinitionDetails({
         ? "Yes (Required)"
         : "No (Not required)",
     },
-    { label: "Admin consent rule", value: definition.adminConsentRule },
     { label: "Enabled", value: definition.isEnabled ? "Yes" : "No (disabled)" },
     // Delegated 专有字段保持原始定义的取值，不通过 UI 推算 consent 规则。
     ...(definition.permissionType === "Delegated"

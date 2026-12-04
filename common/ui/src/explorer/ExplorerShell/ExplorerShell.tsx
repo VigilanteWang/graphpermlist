@@ -16,6 +16,7 @@ import { RequestError } from "../../components/RequestError.js";
 import { DetailsPanel } from "../../permissions/DetailsPanel/DetailsPanel.js";
 import { HomePage } from "../HomePage/HomePage.js";
 import { CatalogToolbar } from "../components/CatalogToolbar.js";
+import { SnapshotRefresh } from "./components/SnapshotRefresh.js";
 import { ResourceNavigation } from "./components/ResourceNavigation.js";
 import { CatalogContent } from "./components/CatalogContent.js";
 import { useExplorerController } from "./hooks/useExplorerController.js";
@@ -76,6 +77,11 @@ export function ExplorerShell({
             model.narrow && styles.narrowMain,
           )}
         >
+          {resources.data?.dataState === "ready" &&
+            model.resourceId === undefined &&
+            client.refresh && (
+              <SnapshotRefresh client={client} onRefreshed={resources.retry} />
+            )}
           {resources.loading && <Spinner label="Loading catalog" />}
           {resources.error && (
             <RequestError error={resources.error} retry={resources.retry} />

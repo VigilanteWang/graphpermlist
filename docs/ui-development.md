@@ -113,9 +113,9 @@ category-body transition. No global element style rules are introduced.
 
 `npm run build` produces the Vite bundle and
 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`. It does not deploy.
-The Web Part property **API base URL (including /api/v1)** selects the same API used
-by Vite. It caches the client until this property changes, reuses one React root,
-unmounts on disposal, and maps SharePoint inverted themes to Fluent dark mode.
+Each instance reads its own optional source configuration, reuses its React root,
+cancels work on disposal and maps inverted themes to Fluent dark mode.
+Existing API properties remain supported. See [host configuration and upgrades](catalog-hosts.md).
 It does not reproduce the entire SharePoint palette; custom brand/palette contrast
 and SharePoint theme variants remain part of the actual tenant review.
 
@@ -173,14 +173,13 @@ CATALOG_TEST_API_PORT=3100 CATALOG_TEST_WEB_PORT=5273 npm run test:browser
 Both the browser client and API checks use these ports; existing development services
 are not reused or stopped. Browser tests launch real Nest with an isolated, migrated
 in-memory SQLite database and import the real versioned snapshot. They do not touch the reviewer's local database.
-Only loading/failure/not-imported tests intercept responses; successful catalog, count,
-filter, detail and layout acceptance use real HTTP responses. Browser results are
+Website tests include real HTTP queries and generated static releases. The SPFx browser harness loads the production AMD bundle with a simulated page context and file transport. Browser results are
 Chromium evidence, not proof of every configured target browser/version.
 
 Actual SharePoint deployment/runtime needs an accessible test tenant and explicit
 permission to upload/install the package or attach development bundles. Neither was
 available for this stage. After authorization, follow the
-[human-review checklist](verification/phase-3-human-review.md) and record package
+[current host review checklist](verification/spfx-json-4-human-review.md) and record package
 load, same-data comparisons, lifecycle, theme/style isolation, keyboard and narrow
 Web Part results separately. Do not promote build/packaging evidence to tenant runtime
 acceptance. No Azure or production deployment is part of this workflow.

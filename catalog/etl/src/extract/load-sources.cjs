@@ -48,7 +48,7 @@ const FIELDS = {
  * permission 文件的结构断言。检查三种集合，并要求至少有一条普通 definition。
  * @param {unknown} data 从 JSON 解析得到、尚未校验的数据。
  * @param {string} appId 预期的 Resource App ID。
- * @returns {asserts data is import("./load-sources.cjs").PermissionsSource}
+ * @returns {asserts data is import("@graph/contracts").PermissionsSource}
  */
 function assertPermissionsSource(data, appId) {
   requireCondition(isRecord(data), "Permissions input must be a JSON object.");
@@ -153,7 +153,7 @@ function assertPermissionsSource(data, appId) {
 
 /**
  * 已通过结构校验的源数据统计。这里只计数，脱敏时无需调用。
- * @param {import("./load-sources.cjs").PermissionsSource} data 已校验的源数据。
+ * @param {import("@graph/contracts").PermissionsSource} data 已校验的源数据。
  * @returns {import("./load-sources.cjs").PermissionsSourceCounts} 校验后的集合统计。
  */
 function countPermissions(data) {
@@ -233,7 +233,7 @@ async function loadPermissionsSources({
  * permission 源的脱敏函数。将原始导出的 resource 和每条 definition 投影到公开字段白名单，再校验结果。
  * @param {unknown} data 从本地原始导出解析得到的对象。
  * @param {string} appId 预期的公开 Resource App ID。
- * @returns {import("./load-sources.cjs").PermissionsSource} 可保存为源文件的 permission 数据。允许字段中的文本需要人工确认。
+ * @returns {import("@graph/contracts").PermissionsSource} 可保存为源文件的 permission 数据。允许字段中的文本需要人工确认。
  */
 function sanitizePermissionsData(data, appId) {
   /**

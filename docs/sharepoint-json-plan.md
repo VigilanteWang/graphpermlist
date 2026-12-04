@@ -38,7 +38,7 @@ compatibility. #15 owns actual SharePoint runtime acceptance.
   `@graph/catalog-core`. The Node API and JSON client share this package.
 - `catalog/api-client` provides `createApiCatalogClient()` and its compatible
   `createCatalogClient()` alias. `catalog/json-client` provides `JsonCatalogClient`.
-- `catalog/json-format` validates schema 2 manifests and snapshots via
+- `catalog/json-format` validates schema 3 manifests and snapshots via
   `@graph/catalog-json/validation`. The offline CLI manages file I/O under
   `catalog/etl/src/export`, using the same validation as the browser.
 - `catalog/etl/src/extract` retains the Node-only `@graph/catalog-source` entry for
@@ -57,15 +57,17 @@ lexical ordering; definitions sort by type, with stable input order within a typ
 
 ## JSON publication contract
 
-The [JSON contract](../common/contracts/src/catalog-json-format.ts) describes the static
-schema. #18 retires the schema 1 format introduced by #13.
+The [JSON contract](../common/contracts/src/catalog-json-model.ts) describes the static
+schema. The current definition records the admin consent result and omits the
+derived rule label. Schema 1 and schema 2 publications require regeneration
+for the current reader.
 
-- CatalogJsonManifest: schemaVersion: 2, version, snapshot, artifactSha256.
+- CatalogJsonManifest: schemaVersion: 3, version, snapshot, artifactSha256.
   snapshot is a filename relative to the configured manifest directory, such as
   catalog-<version>.json. Version/path validation must reject absolute URLs,
   schemes, encoded separators, dot segments and directory escape. The host can
   configure a different site path on its own origin with real file access.
-- CatalogJsonSnapshot: schemaVersion: 2, version, generatedAt, resources.
+- CatalogJsonSnapshot: schemaVersion: 3, version, generatedAt, resources.
   Each resource includes its own source, classificationHash, browseMode,
   resourceId (Resource App ID), displayName, categories, category/family pairs
   and definitions. Each definition has value/category/family,
@@ -112,7 +114,7 @@ snapshot with an observable error. Concurrent loads, cancel/retry and stale resu
 must not mix versions. Initially no persistent/offline cache is required.
 
 Offline publication order: validate -> upload immutable snapshot -> confirm readable
--> switch current.json last. Rollback switches to a previously verified schema 2 version. No
+-> switch current.json last. Rollback switches to a previously verified schema 3 version. No
 SharePoint multi-file transaction is assumed. Digest checks integrity, not publisher
 trust or authorization. Upload/permission/runtime testing still needs separate user
 authorization and an actual designated test environment.
@@ -964,3 +966,87 @@ The [extract module README](../catalog/etl/src/extract/README.md) traces one
 Microsoft Graph resource through the loader, with file labels on each example.
 A temporary manifest with the complete digest and IDs verified the illustrated
 counts for one Application and one Delegated definition.
+
+## Stage 4 host configuration — #14
+
+PR #19 merged into main at `b03993c`. The merged tree still failed the default
+SQLite import and JSON export. All three file digests differed from the manifest.
+The user authorized the prerequisite repair in the first commit on
+`codex/spfx-json-4-host-config`. Commit `25a6385` restored the reviewed bytes
+from before `cc138c6` after comparing parsed data and verifying all three
+original digests. Prettier now skips those byte-pinned inputs.
+
+### Host implementation
+
+- The [website](../apps/web/src/catalog-client.ts) selects the public API factory
+  or JSON client from Vite build variables. The [Web Part](../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts)
+  gives each instance its own root and reads the optional source configuration in
+  [SharePointCatalogHost](../apps/spfx/src/catalog/SharePointCatalogHost.tsx).
+  An empty path preserves the existing API property. Both hosts inject the
+  neutral CatalogClient into ExplorerShell. Its five query methods are unchanged.
+  Its optional refresh method enables the JSON Home action.
+- [SharePoint file transport](../apps/spfx/src/catalog/sharePointFileReader.ts)
+  uses SPHttpClient 1.24.1 with the current session, AbortSignal, same-origin
+  credentials, redirect rejection and no-store. A source configuration can be
+  web-relative or explicitly server-relative on the same origin. Manifest and
+  snapshot requests are confined to the selected configuration and manifest
+  directories, respectively. API requests omit credentials.
+- [Host operations](catalog-hosts.md) covers install/upgrade, both configurations,
+  scope of changes, error recovery, configuration rollback and publication rollback.
+  [Manual acceptance](verification/spfx-json-4-human-review.md) includes commands,
+  network expectations and the remaining tenant checks.
+
+### Verification on 2026-12-04
+
+All commands ran from the repository root with Node 22.16.0 and npm 10.9.2,
+on macOS arm64. Paths below use temporary directories. No default/local database
+or existing service was used for acceptance.
+
+| Execution | Observed result |
+| --- | --- |
+| `npm ci` | Installed 1,430 packages. Workspace dependency changes only. |
+| `npm run db:migrate`, `npm run import:data` twice with isolated SQLITE_PATH and default manifest | Both migrations applied. Three resources, 1,664 / 204 / 49 definitions. Second import reused all three versions. |
+| Fixed-time `export:json` and `verify:json` | Both schema 2 pairs verified, 2,091,756 snapshot bytes each, 1,917 ordinary definitions, four disabled, 60 RSC excluded. Fixed timestamps and byte digests below. |
+| `npm run typecheck`, `npm test` | Workspace and fixture types passed. 105 Node checks passed with local HTTP access. |
+| `npm run build`, `npm run check:react` | Production API, website and single SPFx package built. React / ReactDOM externals 18.3.1. Both client implementations present, host and shared source import boundaries passed. Heft ran zero Jest suites. Vite emitted its large-chunk notice. |
+| `CATALOG_TEST_API_PORT=3241 CATALOG_TEST_WEB_PORT=5341 npm run test:browser` | Chromium 141.0.7390.37, 43 passed in 57.6 s. Two manifest-specific cases skipped by design and exercised separately. |
+| Browser runs with `CATALOG_TEST_RESOURCE_CONFIG` | Graph-only `multi-resource.spec.ts --grep 'single-entry manifest'` passed. A four-resource fixture run of that spec passed five tests, skipping the one-entry case. |
+| Production website and static-only smoke | Six Vite configurations covered API, JSON and invalid inputs. HTTP and JSON matched counts, full Mail.Read details and source digest. With only static files served, Chromium reached Mail.Read detail with two publication requests and zero API calls. |
+| Production Web Part in Chromium | The real AMD Web Part ran with simulated SPFx externals. Legacy API, configured API/JSON, concurrently mounted instances, theme rerender, page reload, scoped family queries, retry, stale requests and disposal passed. A failed schema 1 refresh preserved the previous Home. Refreshing the previous schema 2 pointer restored its generation date. |
+| Package inspection and source review | ZIP integrity, one Web Part XML, one JS asset and byte equality with the browser-tested bundle passed. Reviewed Chinese module headers, declaration documentation, URL resolution, identity, cancellation and Graph terminology. `git diff --check` passed. |
+
+The full Chromium run uses loopback access and a browser process outside the
+macOS sandbox. A synthetic intercepted test document triggered Chromium's local
+network restriction on the legacy API call. Serving the test HTML from the local
+Vite server exercised the real legacy request. Browser security settings were
+unchanged.
+
+| Verified publication (UTC) | Snapshot version | SHA-256 over actual snapshot bytes |
+| --- | --- | --- |
+| 2026-11-20T00:00:00.000Z | `9d49f00e01427dcd5530b40d4cc233b45607399dc91ff5742f6e8f3744f3a759` | `f03b0daffb23e8dccaf55c2fc6158fafb2905c0961d3cdde8af325efa9cf2f47` |
+| 2026-11-19T00:00:00.000Z (rollback) | `91c4030bd7cf30a63c69483260e55b1dd7516d0d2b84a0d4f818d433a8993a1f` | `79f5d98cb0a34856bcd0cdbbb1f9dc2b9314112c1eb27957206b4cdd467f93cf` |
+
+The single output is `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`.
+The inspected ZIP was 131,630 bytes, SHA-256
+`32e013fbc579c023bd5e598a2e9aa7c1dac4046ef11b1bafeedf2667e33ad94c`.
+Solution `graph-permissions-explorer-client-side-solution` retains ID
+`6b548792-d67e-40d6-8bea-9050d4a80656`, upgraded to `1.1.0.0`.
+Web Part `125b85bf-862e-4c47-b499-c56fc875169c` is version `0.2.0`.
+The packaged JS was 442,225 bytes, SHA-256
+`93ea41abc91ee8e6e86e3a86dcbde7d24d5f75d075d67734014cb7b7caff8d8e`.
+Archive timestamps can change the ZIP digest across builds.
+
+### Tenant acceptance boundary
+
+SPFx 1.24.1 wraps the browser Response. Its installed runtime exposes the native
+body stream through a getter, while the public SDK typings omit this preview
+member. The adapter checks for a readable stream and fails visibly if absent.
+The release uses no protected SDK fields. The SDK may refresh a session before
+returning a 401. Tenant runtime must verify both behaviors, file access and
+redirection, cache behavior, actual package upgrade, TLS/CORS, layout, keyboard
+interaction and performance. See the [SDK response reference](https://learn.microsoft.com/en-us/javascript/api/sp-http-base/httpclientresponse?view=sp-typescript-latest).
+
+[Implementation commit 9e831c0](https://github.com/VigilanteWang/graphpermlist/commit/9e831c06756c176de1e020ef7a81fa32b2742148)
+is submitted in [PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21),
+targeting main. The [#14 human-review checklist](https://github.com/VigilanteWang/graphpermlist/issues/14#issuecomment-7384757877)
+was posted and read back on the stage issue. The user's next decision is review and merge.

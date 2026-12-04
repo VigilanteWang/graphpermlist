@@ -61,7 +61,25 @@ for (const name of ["react", "react-dom"]) {
   );
 }
 // 按角色列出全部允许的外部依赖；新增依赖必须显式审查，避免共享包依赖后端或特定前端。
+const hostDependencies = [
+  "@graph/api-client",
+  "@graph/contracts",
+  "@graph/json-client",
+  "@graph/ui",
+  "react",
+  "react-dom",
+];
 const allowedDependencies = {
+  "apps/web": hostDependencies,
+  "apps/spfx": [
+    ...hostDependencies,
+    "@microsoft/sp-component-base",
+    "@microsoft/sp-core-library",
+    "@microsoft/sp-http",
+    "@microsoft/sp-property-pane",
+    "@microsoft/sp-webpart-base",
+    "tslib",
+  ],
   "common/contracts": [],
   "catalog/json-format": ["@graph/contracts"],
   "common/ui": [
@@ -134,12 +152,13 @@ for (const [pkg, allowed] of Object.entries(allowedDependencies)) {
   );
   for (const file of await sourceFiles(directory)) {
     const source = await readFile(file, "utf8");
-    assert.ok(
-      !/@microsoft\/sp-|WebPartContext|AadHttpClient|MSGraphClient/.test(
-        source,
-      ),
-      `${pkg} has no SPFx identity/context dependency`,
-    );
+    if (pkg !== "apps/spfx")
+      assert.ok(
+        !/@microsoft\/sp-|WebPartContext|AadHttpClient|MSGraphClient/.test(
+          source,
+        ),
+        `${pkg} has no SPFx identity/context dependency`,
+      );
     const ast = ts.createSourceFile(
       file.pathname,
       source,
@@ -238,7 +257,30 @@ for (const [directory, moduleName, entry, allowed] of dualModules) {
 const manifest = await json(
   "apps/spfx/dist/125b85bf-862e-4c47-b499-c56fc875169c.manifest.json",
 );
-for (const name of ["react", "react-dom/client"]) {
+const spfx = await json("apps/spfx/config/package-solution.json");
+assert.equal(spfx.solution.id, "6b548792-d67e-40d6-8bea-9050d4a80656");
+assert.equal(
+  spfx.paths.zippedPackage,
+  "solution/graph-permissions-explorer.sppkg",
+);
+assert.equal(manifest.id, "125b85bf-862e-4c47-b499-c56fc875169c");
+assert.equal(manifest.preconfiguredEntries.length, 1);
+assert.equal(
+  manifest.preconfiguredEntries[0].properties.apiBaseUrl,
+  "http://localhost:3000/api/v1",
+);
+const targetPackages = await readdir(
+  new URL("apps/spfx/sharepoint/solution/", root),
+);
+assert.deepEqual(
+  targetPackages.filter((name) => name.endsWith(".sppkg")),
+  ["graph-permissions-explorer.sppkg"],
+);
+assert.equal(
+  manifest.loaderConfig.scriptResources["@microsoft/sp-http"].type,
+  "component",
+);
+for (const name of ["react", "react-dom", "react-dom/client"]) {
   assert.equal(manifest.loaderConfig.scriptResources[name].type, "component");
   assert.equal(manifest.loaderConfig.scriptResources[name].version, "18.3.1");
 }
@@ -249,6 +291,23 @@ assert.ok(
   text.includes("No catalog imported yet."),
   "SPFx includes shared shell",
 );
+// 两种 client 的校验分支都必须进入生产 bundle，Node 写入端留在离线工具或 API 内。
+for (const message of [
+  "Invalid catalog API response.",
+  "Catalog schema version is not supported.",
+])
+  assert.ok(text.includes(message), "Missing catalog client in SPFx bundle");
+for (const serverModule of [
+  "@nestjs/",
+  "better-sqlite3",
+  "@graph/catalog-source",
+  "typeorm",
+  "node:fs",
+])
+  assert.ok(
+    !text.includes(serverModule),
+    "Unexpected server code in SPFx bundle: " + serverModule,
+  );
 assert.ok(
   !text.includes("react.production.min.js"),
   "SPFx does not embed a React runtime",

@@ -29,7 +29,7 @@ interface ResourceNavigation {
 /** 已校验的可选 category 映射。无映射时，单一内部 category 支持纯 family 浏览。 */
 export function configuredNavigation(
   classification:
-    Extract<CatalogClassification, { mode: "categories" }> | undefined,
+    Extract<CatalogClassification, { mode: "custom-categories" }> | undefined,
 ): ResourceNavigation {
   const entries = classification?.categories ?? [];
   const familyCategories = new Map(

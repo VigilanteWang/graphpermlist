@@ -13,7 +13,7 @@ npm run start:api
 ```
 
 Keep the API terminal running. In a second terminal run `npm run dev:web`.
-The website uses the HTTP API for the shared catalog browsing UI.
+The default website uses this HTTP API. See [host configuration](catalog-hosts.md) for JSON mode.
 
 The root `.env.example` documents HTTP, SQLite, and catalog input settings.
 The database CLI and HTTP server use the same Nest configuration. JSON export
@@ -87,7 +87,7 @@ npm run export:json -- --output ./release/catalog
 npm run verify:json -- --output ./release/catalog
 ```
 
-JSON publication uses a resource manifest and `schemaVersion: 2`. A snapshot's
+JSON publication uses a resource manifest and `schemaVersion: 3`. A snapshot's
 `generatedAt` applies to the entire release. Each resource supplies its browse
 mode, source file SHA-256, classification version/hash, and excluded RSC count.
 SQLite reports a separate `importedAt` for each resource.
@@ -109,13 +109,16 @@ inputs, classification and `--generated-at`.
 Local export stages and verifies both files, publishes the immutable snapshot,
 then replaces `current.json`. Identical version files can be reused. A collision
 with different bytes fails and preserves the previous pointer. Keep verified
-schema 2 version files and manifests for rollback. Readers return
+schema 3 version files and manifests for rollback. Readers return
 `unsupported-schema` for retired or unknown numeric schema versions.
+For an existing schema 2 publication, generate and verify schema 3 files from
+the same inputs. Switch the reader and publication together. Preserve the
+previous reader and its manifest as a pair if rolling back across schema versions.
 
 ### Manual switch and rollback in SharePoint
 
 Use a designated, authorized document library and confirm file access as an
-intended reader. Save the previous verified schema 2 manifest for rollback.
+intended reader. Save the previous verified schema 3 manifest for rollback.
 
 1. Generate and verify the pair locally. Upload the new versioned snapshot first
    to the configured directory, leaving the previous version readable.
@@ -141,7 +144,7 @@ The manifest uses a single `catalog-<version>.json` basename. The implementation
 caps the manifest at 4 KiB and snapshot at 16 MiB, with up to 32 resources,
 256 categories and 2,048 families per resource, and 20,000 definitions total.
 Labels and official text are capped at 256 and 8,192 UTF-16 code units, respectively.
-An appRole has at most 32 member entries. Each schema level permits a fixed set of
+Each schema level permits a fixed set of
 fields and value types. These ceilings
 leave room beyond the current catalog and bound allocation and validation work.
 Digest verification checks integrity of the bytes. SharePoint permissions and
