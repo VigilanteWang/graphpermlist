@@ -921,3 +921,48 @@ with SHA-256 `1e8e00c6b0ba7c741a00745b7e72803bdf92c232b6ce9090b82a9bebf11d9ae4`.
 skips using the default manifest. It verified API/JSON detail parity, schema 2
 rejection and rollback between schema 3 snapshots with simulated SPFx. Actual
 SharePoint runtime remains pending.
+
+### VS Code local debugging
+
+**Tasks: Run Task** runs **Rebuild Catalog** to completion. The Run and Debug
+menu offers Web Dev with API and Web Dev with JSON. Both Web Dev modes use port
+`5173` and run one at a time. The
+[local debugging guide](catalog-hosts.md#vs-code-本地运行和调试) lists the order
+to run them, local URLs, and expected Chrome network requests.
+
+Running the rebuild task's dependency chain and foreground shell command
+directly completed all steps and returned exit code 0.
+
+`npm run build:shared` and `npm run build:api` passed. On the dedicated debug
+SQLite file, `npm run db:migrate` applied both registered migrations and
+`npm run import:data` imported 1,917 definitions across three resources. The
+rerun reused all three resource versions. The configured `export:json` and
+`verify:json` commands produced and verified the same definition count in
+`release/vscode-web/catalog`. `npm run build:web` passed with both source
+settings. The debug publication directory is served by the JSON Vite session.
+
+A Chrome smoke check launched the programs and environments specified in
+`launch.json`. It confirmed API readiness and resource/category requests, then
+stopped the API and confirmed same-origin manifest and snapshot requests in JSON
+mode. Both modes opened the Microsoft Graph categories.
+
+The build tasks use explicit shell commands so VS Code can resolve their
+labels with npm task auto-detection disabled. In a separate VS Code profile
+with `npm.autoDetect` set to `off`, VS Code resolved all five tasks and
+started **Web Dev - API**. Its three build tasks returned exit code 0,
+and both NestJS and Vite answered local HTTP requests. Editor breakpoints
+remain a manual check.
+
+### Transform model walkthrough
+
+`@graph/contracts` now exports `CatalogModel`, the return type of
+`buildCatalogModel()` and the input to the SQLite version writer. The
+[Transform README](../catalog/etl/src/transform/README.md) traces one Graph
+resource from two `User.Read.All` source definitions to a model with one
+category, one family and both definitions.
+
+`npm run typecheck`, `npm run build:api`, and
+`node --test --test-reporter=dot tests/*.test.mjs` passed. The README's sample
+output matched the compiled ESM and CommonJS implementations, its relative
+links resolved, and both Mermaid diagrams rendered in local Chromium. The
+Chinese source comments describe the shared model and its classification input.

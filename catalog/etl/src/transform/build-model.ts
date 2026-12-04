@@ -1,9 +1,8 @@
 /** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
-  CatalogBrowseMode,
   CatalogClassification,
   CatalogEntryWithRawFields,
-  CatalogResourceModel,
+  CatalogModel,
   PermissionsSource,
   RawAppRoleFields,
   RawScopeFields,
@@ -15,15 +14,6 @@ import {
 } from "./graph-classification.js";
 import { configuredNavigation } from "./resource-classification.js";
 export { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission };
-
-/** 一个 resource 的目录数据及来源信息。导入和发布流程对 classificationInput 计算分类摘要。 */
-interface CatalogModel {
-  resource: CatalogResourceModel;
-  browseMode: CatalogBrowseMode;
-  excludedRscCount: number;
-  classificationVersion: string;
-  classificationInput: string;
-}
 
 /** 将 permission value 映射到一个 category 和 family 的分类函数。 */
 type Classify = (value: string) => { category: string; family: string };

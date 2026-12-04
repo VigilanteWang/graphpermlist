@@ -1,4 +1,4 @@
-/** 目录读写共用的数据结构，包含 permission、definition、category、family 和完整 resource。 */
+/** 目录读写共用的数据结构，包含 permission、导航、resource 和建模结果。 */
 /** 普通 permission 的类型，取值为 Delegated 或 Application；不包含 RSC。 */
 export type PermissionType = "Delegated" | "Application";
 /** category 的固定标识、名称和简介，供快照及查询核心使用。 */
@@ -98,6 +98,16 @@ export interface CatalogResourceModel {
 
 /** resource 的浏览方式。category 先选分类，family 直接展示按 family 分组的 permission。 */
 export type CatalogBrowseMode = "category" | "family";
+
+/** 单个 resource 的建模结果，供 SQLite 导入和离线 JSON 发布共用。 */
+export interface CatalogModel {
+  resource: CatalogResourceModel;
+  browseMode: CatalogBrowseMode;
+  excludedRscCount: number;
+  classificationVersion: string;
+  /** 分类规则和逐条归类结果的序列化文本，供调用方计算分类摘要。 */
+  classificationInput: string;
+}
 
 /** 目录导入时使用的分类配置。Graph 使用内置规则，其他 resource 可按 family 映射 category。 */
 export type CatalogClassification =

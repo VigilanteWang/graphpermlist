@@ -4,6 +4,22 @@
 
 ## 独立网站
 
+### VS Code 本地运行和调试
+
+在 VS Code 打开仓库根目录，按 `.nvmrc` 使用 Node 并执行一次 `npm ci`。从命令面板选择 **Tasks: Run Task**，再选择 **Rebuild Catalog**。任务执行完后自动退出，终端保留输出。两个 Web 配置从 **运行和调试** 按 **F5** 启动，在 Vite 就绪后打开 Chrome 调试会话。
+
+| 配置 | 执行顺序与预期结果 |
+| --- | --- |
+| **Rebuild Catalog** | 编译共享包和 API，执行 `db:migrate`、`import:data`、`export:json`、`verify:json`。预期得到 `var/vscode-catalog.sqlite` 和 `release/vscode-web/catalog/current.json` 指向的快照。已有调试数据库会应用待执行的 migration。结构变动时先编写并注册对应的 migration。 |
+| **Web Dev - API** | 编译共享包、API 和 API 模式的网站，启动 NestJS，待 API 开始监听后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示对 `http://127.0.0.1:3000/api/v1/resources` 的请求。 |
+| **Web Dev - JSON** | 编译共享包和 JSON 模式的网站，然后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示同源 `/catalog/current.json` 和版本化快照请求，此模式只启动 Vite 和 Chrome。 |
+
+首次启动 Web 或更新数据模型、输入数据后，先运行 **Rebuild Catalog**。该任务默认使用 `data/catalog-resources.json`。自定义输入时，在启动 VS Code 的环境中设置 `PERMISSIONS_CONFIG`，SQLite 和 JSON 会使用同一份清单。
+
+两种 Web Dev 模式共用端口 `5173`。切换模式前，先停止当前调试会话。
+
+### 手动构建
+
 从仓库根目录执行 `npm ci` 和 `npm run build:shared`。默认 API 模式沿用 `VITE_API_BASE_URL`，缺省连接 `http://localhost:3000/api/v1`。生产 API 使用浏览器信任的 HTTPS 地址，API 的 `CORS_ORIGINS` 允许网站的准确 origin。
 
 ```sh
