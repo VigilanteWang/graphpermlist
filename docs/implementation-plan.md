@@ -966,3 +966,57 @@ category, one family and both definitions.
 output matched the compiled ESM and CommonJS implementations, its relative
 links resolved, and both Mermaid diagrams rendered in local Chromium. The
 Chinese source comments describe the shared model and its classification input.
+
+### Single-pass Transform collection
+
+`buildCatalogModel()` now records each definition, its classification digest
+input, and its navigation group during one traversal of each input collection.
+The [Transform walkthrough](../catalog/etl/src/transform/README.md) shows how
+two `User.Read.All` definitions share one category and family.
+
+`npm run typecheck` and `npm test` passed, with 105 Node tests. ESM and
+CommonJS model comparisons covered the default resources and focused cases for
+all three classification modes, same-value definitions, a family spanning two
+categories, and disabled definitions. The README example matched the model.
+
+Using the default manifest and `--generated-at 2026-11-20T00:00:00.000Z`,
+the before and after exports had byte-identical `current.json` and snapshot
+files. The schema 3 verifier reported 1,917 definitions. Running `import:data`
+with the updated build on a temporary database populated by the previous build
+reused all three version IDs. These checks covered local import and publication.
+
+### Shared resource classification
+
+Graph rules, manifest-defined categories and family browsing now use one
+classifier. The manifest accepts optional case-sensitive `exactMatches` that
+can set both category and family. See the [configuration example](../data/README.md#登记已审查的新-resource)
+and the [Transform walkthrough](../catalog/etl/src/transform/README.md#2-选择分类规则).
+
+- Node 22.16.0 and npm 10.9.2 passed `npm run typecheck`, `npm run build`,
+  and `npm run check:react`. The Node suite passed 106 tests using
+  `node --test --test-reporter=dot tests/*.test.mjs` with local loopback access.
+  The initial sandboxed `npm test` run built successfully and hit `listen EPERM`.
+- Built ESM and CommonJS model comparisons matched the baseline exports,
+  default models and classification inputs, and an existing custom family mapping.
+  Using `--generated-at 2026-11-20T00:00:00.000Z`, both `current.json` and the
+  schema 3 snapshot were byte-identical. `verify:json` confirmed 1,917 definitions
+  and SHA-256 `1e8e00c6b0ba7c741a00745b7e72803bdf92c232b6ce9090b82a9bebf11d9ae4`.
+  Importing into the temporary baseline SQLite database reused all three IDs.
+- Chromium passed 43 cases with the default manifest. The single-entry Graph
+  and configured fourth-resource cases passed with their respective manifests.
+  SPFx packaging and browser host simulation passed. Actual SharePoint runtime
+  remains a [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) check.
+- Reviewed the updated Chinese source comments for declaration coverage and
+  accuracy, including the matching order and exact-only category validation.
+
+For human review, use a temporary publication directory and the manifest
+example above. With permissions matching the example, expect `Report.Read.All`
+under Reports and `Report.Admin` under Administration / Report Administration.
+Run `verify:json` on the export and compare API and JSON details for the same
+value. With the default manifest, expect Graph category browsing and direct
+family browsing in Power BI and SharePoint Online.
+
+Review follow-up removed the classification re-exports from the ingest entry.
+The classification tests now call the navigation returned by
+`resolveResourceNavigation()` directly. Type checks, dependency checks and all 106
+Node tests passed again. The fixed-time default publication remained byte-identical.

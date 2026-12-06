@@ -2,7 +2,7 @@
 
 `extract` 模块先读 resource manifest，再读其中登记的 permission 源文件。校验通过后，返回数据供后续建模使用。
 
-- **resource manifest** 是一张清单，列出要读取哪些 resource、各自的源文件名，以及用来核对文件内容的SHA摘要。
+- **resource manifest** 是一张清单，登记 resource、源文件名、用于核对文件字节的 SHA-256，以及可选的显示名称和分类配置。
 - **permission 源文件** 保存该 resource 的全部 permission 定义。以 Microsoft Graph 为例，先从 Graph 的 ServicePrincipal API 导出，再整理并脱敏，得到这份文件。
 
 ## 处理过程
@@ -10,7 +10,7 @@
 ```mermaid
 %% 涉及文件：extract-tools.cjs、load-sources.cjs
 flowchart TD
-    A["loadPermissionsSources() 接收 resource manifest 路径"] --> B["loadResourceConfig() 读取 manifest，返回带源文件路径的条目"]
+    A["loadPermissionsSources() 接收 resource manifest 路径"] --> B["loadResourceConfig() 校验 manifest 和分类配置，补上源文件路径"]
     B --> C["loadFile() 逐个处理 manifest 条目"]
     C --> D["readJsonInput() 读取文件字节，loadFile() 核对 SHA-256"]
     D --> E["parse() 得到源对象，assertPermissionsSource() 校验内容"]
@@ -147,6 +147,14 @@ return resourceEntries.map((entry) => {
   }
 ]
 ```
+
+#### 分类配置如何校验
+
+[`validateClassification()`](extract-tools.cjs#L67) 在读取 permission 源文件之前校验规则。省略 `classification` 表示使用默认 family 浏览。`{ "mode": "graph" }` 只适用于 Microsoft Graph 的公开 Resource App ID，并且这个对象只能有 `mode` 字段。
+
+`custom-categories` 需要规则版本和 category 列表。`categories[].families` 声明 family 映射，可选的 `exactMatches` 声明完整 value 特例。特例包含 `value`、目标 `category` 和可选的输出 `family`。目标须为该 resource 声明的 category 或内置的 `uncategorized`。同一个 family 和同一个完整 value 在各自的规则表中只能配置一次。 [清单填写示例](../../../../data/README.md#登记已审查的新-resource)
+
+只靠特例接收 permission 的 category 可以省略 `families` 或填 `[]`。校验时先把这些 category 放入 `categoriesNeedingExactMatch`，每遇到一条通过校验的特例，就移除其目标 category。遍历结束后，集合里还有 category 就拒绝清单。这个检查只判断规则是否指向 category。实际有没有 permission 命中，由 Transform 逐条建模时确定。
 
 ### 3. `readJsonInput()` 读字节，`loadFile()` 核对摘要后解析
 

@@ -27,7 +27,7 @@ SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`�
 ## 登记已审查的新 resource
 
 1. 将脱敏文件放在清单所在目录。在清单中登记该 resource 的公开 App ID、JSON 文件名和 SHA-256。使用 `shasum -a 256 <file>` 计算摘要。目录默认使用导出文件的 `displayName`，也可以在清单中指定显示名称。
-2. 省略 `classification` 时，目录按 permission value 的首段直接浏览 family。要自定义 category 视图，请提供规则版本以及 family 到 category 的精确映射。未映射的 family 归入 **Uncategorized**。
+2. 省略 `classification` 时，目录按 permission value 的首段直接浏览 family。要自定义 category 视图，请在 resource 条目下填写 `classification`。规则先精确匹配完整 value，再查 family，最后归到 **Uncategorized**。匹配区分大小写。
 
    ```json
    {
@@ -39,10 +39,24 @@ SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`�
          "displayName": "Reports",
          "description": "Reporting permissions",
          "families": ["Report"]
+       },
+       {
+         "category": "administration",
+         "displayName": "Administration",
+         "description": "Administrative permissions"
+       }
+     ],
+     "exactMatches": [
+       {
+         "value": "Report.Admin",
+         "category": "administration",
+         "family": "Report Administration"
        }
      ]
    }
    ```
+
+   例如，`Report.Read.All` 按 family 映射归到 `reports`，`Report.Admin` 按完整 value 特例归到 `administration`。特例可省略 `family`，此时沿用默认的 `Report`。`exactMatches` 整体可省略。只用于特例的 category 可省略 `families` 或写空数组，但必须有特例指向它。同一 family 和同一完整 value 在各自的规则表里只能登记一次。特例的 `category` 必须是本 resource 已声明的 category 或 `uncategorized`。
 
 3. 对 SQLite 执行迁移和导入，或导出并校验一份 JSON 发布文件。导入和导出都会校验源文件。自定义清单用 `PERMISSIONS_CONFIG` 指定，可以填写相对于命令工作目录的路径，也可以填写绝对路径。清单中登记的源文件名相对于清单自身所在的目录解析。
 

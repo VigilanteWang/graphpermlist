@@ -27,7 +27,10 @@ const {
 const {
   CATALOG_READER,
 } = require("../apps/api/dist/catalog/read/catalog-reader.js");
-const { classifyPermission, CATEGORIES } = require("@graph/catalog-ingest");
+const {
+  resolveResourceNavigation,
+} = require("../catalog/etl/src/transform/dist/cjs/resource-classification.js");
+const graphNavigation = resolveResourceNavigation({ mode: "graph" });
 const graph = "00000003-0000-0000-c000-000000000000";
 const source = JSON.parse(
   await readFile(
@@ -119,12 +122,12 @@ function oracle(query) {
       return false;
     if (
       query.category !== undefined &&
-      classifyPermission(d.value).category !== query.category
+      graphNavigation.classify(d.value).category !== query.category
     )
       return false;
     if (
       query.family !== undefined &&
-      classifyPermission(d.value).family !== query.family
+      graphNavigation.classify(d.value).family !== query.family
     )
       return false;
     const q = query.q?.trim().toLowerCase();
@@ -292,7 +295,7 @@ test("real snapshot, five HTTP APIs, matching definitions and consistent filtere
           { permissionType: "Delegated", adminConsentRequired: true },
           { permissionType: "Application", adminConsentRequired: false },
           { permissionType: "Application", adminConsentRequired: true },
-          ...CATEGORIES.map((c) => ({
+          ...graphNavigation.categories.map((c) => ({
             category: c.category,
             showDisabled: true,
           })),
@@ -363,7 +366,7 @@ test("real snapshot, five HTTP APIs, matching definitions and consistent filtere
         const key = ({ category, family }) =>
           JSON.stringify([category, family]);
         const pairs = new Set(
-          expected.map(({ value }) => key(classifyPermission(value))),
+          expected.map(({ value }) => key(graphNavigation.classify(value))),
         );
         assert.equal(all.dataState, "ready");
         assert.equal(all.items.length, pairs.size);
@@ -718,26 +721,26 @@ test("CLI initializes, imports and closes on success/failure; separate HTTP cont
 });
 
 test("classification exact overrides, OIDC, complete prefixes and conservative fallback", () => {
-  assert.deepEqual(classifyPermission("RoleManagement.Read.Exchange"), {
+  assert.deepEqual(graphNavigation.classify("RoleManagement.Read.Exchange"), {
     category: "exchange",
     family: "RoleManagement",
   });
   assert.equal(
-    classifyPermission("RoleManagement.Read.Directory").category,
+    graphNavigation.classify("RoleManagement.Read.Directory").category,
     "entra",
   );
   assert.equal(
-    classifyPermission("Group.ManageProtection.All").category,
+    graphNavigation.classify("Group.ManageProtection.All").category,
     "security-compliance",
   );
   for (const value of ["openid", "profile", "email", "offline_access"]) {
-    assert.deepEqual(classifyPermission(value), {
+    assert.deepEqual(graphNavigation.classify(value), {
       category: "openid",
       family: "OpenID permissions",
     });
   }
   assert.equal(
-    classifyPermission("User-LifeCycleInfo.Read.All").family,
+    graphNavigation.classify("User-LifeCycleInfo.Read.All").family,
     "User-LifeCycleInfo",
   );
   for (const value of [
@@ -746,10 +749,10 @@ test("classification exact overrides, OIDC, complete prefixes and conservative f
     "constructor.Read",
     "toString",
   ])
-    assert.equal(classifyPermission(value).category, "uncategorized");
-  const categories = new Set(CATEGORIES.map((c) => c.category));
+    assert.equal(graphNavigation.classify(value).category, "uncategorized");
+  const categories = new Set(graphNavigation.categories.map((c) => c.category));
   for (const d of expected)
-    assert.ok(categories.has(classifyPermission(d.value).category));
+    assert.ok(categories.has(graphNavigation.classify(d.value).category));
 });
 
 test("all HTTP reads hold their selected version across a publication on a second SQLite connection", async (t) => {

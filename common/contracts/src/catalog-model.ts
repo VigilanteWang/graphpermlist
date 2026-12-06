@@ -109,11 +109,19 @@ export interface CatalogModel {
   classificationInput: string;
 }
 
-/** 目录导入时使用的分类配置。Graph 使用内置规则，其他 resource 可按 family 映射 category。 */
+/** 完整 permission value 的分类特例。省略 family 时保留 value 的首段。 */
+export interface CatalogExactMatch {
+  value: string;
+  category: string;
+  family?: string;
+}
+
+/** 目录导入时使用的分类配置。自定义规则可按 family 或完整 value 分类。 */
 export type CatalogClassification =
   | { mode: "graph" }
   | {
       mode: "custom-categories";
       version: string;
-      categories: (CatalogCategoryMetadata & { families: string[] })[];
+      categories: (CatalogCategoryMetadata & { families?: string[] })[];
+      exactMatches?: CatalogExactMatch[];
     };

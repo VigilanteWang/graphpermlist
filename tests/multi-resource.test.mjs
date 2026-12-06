@@ -493,6 +493,100 @@ test("fourth resource uses files and config only; failed batches and publication
   );
 });
 
+test("exact permission rules override family mapping in SQLite and JSON", async (t) => {
+  const dir = await directory(t);
+  const { configPath, config: catalog } = await addVerificationResource(dir);
+  const fourth = catalog.resources.at(-1);
+  const classification = {
+    mode: "custom-categories",
+    version: "exact-v1",
+    categories: [
+      {
+        category: "tenant",
+        displayName: "Tenant",
+        description: "",
+        families: ["Tenant"],
+      },
+      { category: "readers", displayName: "Readers", description: "" },
+      {
+        category: "others",
+        displayName: "Others",
+        description: "",
+        families: [],
+      },
+    ],
+    exactMatches: [
+      { value: "Tenant.Read.All", category: "readers" },
+      { value: "Other.Read", category: "others", family: "Other Readers" },
+    ],
+  };
+  const writeManifest = (rules) =>
+    writeFile(
+      configPath,
+      JSON.stringify({
+        resources: [{ ...fourth, classification: rules }],
+      }),
+    );
+  const [tenant, readers] = classification.categories;
+  const [tenantOverride, otherOverride] = classification.exactMatches;
+  for (const [invalid, expected] of [
+    [
+      {
+        categories: [
+          ...classification.categories,
+          { ...tenant, category: "duplicate" },
+        ],
+      },
+      /duplicate family/,
+    ],
+    [
+      { exactMatches: [tenantOverride, tenantOverride] },
+      /duplicate exact permission/,
+    ],
+    [
+      { exactMatches: [{ ...tenantOverride, category: "missing" }] },
+      /exact permission/,
+    ],
+    [
+      { exactMatches: [{ ...tenantOverride, category: "all-permissions" }] },
+      /exact permission/,
+    ],
+    [{ exactMatches: [{ ...tenantOverride, value: " " }] }, /exact permission/],
+    [{ exactMatches: [{ ...otherOverride, family: "" }] }, /exact permission/],
+    [
+      { exactMatches: [{ ...tenantOverride, unknown: true }] },
+      /exact permission/,
+    ],
+    [{ exactMatches: null }, /Invalid category classification rules/],
+    [
+      { exactMatches: [], categories: [tenant, readers] },
+      /requires a family or an exact/,
+    ],
+  ]) {
+    await writeManifest({ ...classification, ...invalid });
+    await assert.rejects(loadPermissionsSources({ configPath }), expected);
+  }
+
+  await writeManifest(classification);
+  const release = join(dir, "publication");
+  const { http, config, importer } = await openDatabase(t, ":memory:");
+  config.set("PERMISSIONS_CONFIG", configPath);
+  await importer.importFile();
+  assert.equal((await importer.importFile()).resources[0].reused, true);
+  await cli("export", release, { config: configPath });
+  await cli("verify", release);
+  const json = createJson(release);
+  for (const [value, category, family] of [
+    ["Tenant.Read.All", "readers", "Tenant"],
+    ["Other.Read", "others", "Other Readers"],
+  ]) {
+    const details = await http.detail(verificationId, value);
+    assert.equal(details.item.category, category);
+    assert.equal(details.item.family, family);
+    assertParity(details, await json.detail(verificationId, value));
+  }
+});
+
 test("sanitization keeps public fields and validation rejects unapproved or invalid inputs", async (t) => {
   const dir = await directory(t);
   const { configPath, config: fixtureConfig } =

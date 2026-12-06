@@ -6,9 +6,7 @@
 
 下面的接口和类型定义在 [`catalog-model.ts`](../../../../common/contracts/src/catalog-model.ts)，通过 `@graph/contracts` 导出。一个 permission 的 `value` 可以对应多条 definition。例如 `User.Read.All` 同时有 Application 和 Delegated definition，每条都有自己的 GUID 和文案。
 
-### 模型关系图
-
-从上往下读。“扩展”表示下方接口通过 `extends` 继承上方接口，冒号后列出新增属性。“用作”表示上方类型用作下方接口中指定属性的类型，带 `[]` 时表示数组元素的类型。“联合”对应 TypeScript 的 `A | B`。
+从上往下读。“扩展”表示下方接口通过 `extends` 继承上方接口，冒号后列出新增属性。“用作”表示上方类型用作下方接口中指定属性的类型，带 `[]` 时表示数组。“联合”对应 TypeScript 的 联合类型 `A | B` 。
 
 ```mermaid
 flowchart TD
@@ -31,126 +29,103 @@ flowchart TD
 ```mermaid
 flowchart TD
     Input["1. 取出一个已校验的 resource 及其分类配置"]
-    Input --> Choose["2. 选择浏览方式、候选 category 和 classify 函数"]
-    Choose --> Graph["graph-classification.ts<br/>使用 Graph 内置规则"]
-    Choose --> Config["resource-classification.ts<br/>使用清单配置或默认 family 规则"]
-    Graph --> Convert["3. 逐条分类并转换为 definitions"]
-    Config --> Convert
-    Convert --> Nav["4. 汇总实际引用的 categories 和 families"]
-    Nav --> Result["5. 返回 CatalogModel"]
+    Input --> Choose["2. resolveResourceNavigation() 选择并统一分类规则"]
+    Graph["Graph 内置规则"] --> Choose
+    Custom["清单的 custom-categories"] --> Choose
+    Default["默认 family 浏览"] --> Choose
+    Choose --> Convert["3. 共用 classify(value)，逐条建模并收集 categories 和 families"]
+    Convert --> Result["4. 返回 CatalogModel"]
 ```
 
 ## 示例：一个 Graph resource，两条 `User.Read.All` definition
 
-从 [Graph 源文件](../../../../data/commercial-graph-permlist.json) 中取出一条 `appRole` 和一条 scope，组成一个精简输入。每一步的结果都以这两条为准，完整源文件会按相同的规则处理其余 definition。
+从 [Graph 源文件](../../../../data/commercial-graph-permlist.json) 中取出一条 `appRole` 和一条 scope，作为示例。每一步的结果都以这两条为准，完整源文件会按相同的规则处理其余 definition。
 
 ### 1. 从 Extract 结果中取出一个 resource
 
-`loadPermissionsSources()` 返回数组。以其中一个元素为例，调用方从 `data` 取源对象，再把 manifest 的可选配置传给 Transform。这里 manifest 指定 `mode: "graph"`，显示名称沿用 `data.displayName`。 [SQLite 调用位置](../../../../apps/api/src/catalog/load/catalog-import.service.ts) · [JSON 发布调用位置](../export/publish-catalog.mjs)
+Transform 一次建立一个 resource 的模型，所以调用方先从 Extract 的结果中取出要处理的 resource。Extract 按 manifest 逐个读取并校验源文件。[`loadPermissionsSources()`](../extract/load-sources.cjs#L213) 返回的数组中，每个元素对应一个 resource。`data` 保存源文件中的权限数据，`classification` 则随这一项带上 manifest 中的分类配置。SQLite 导入和 JSON 发布逐项把这两部分交给 `buildCatalogModel()`。manifest 还可以指定显示名称，本例沿用源数据里的 `data.displayName`。 [SQLite 调用位置](../../../../apps/api/src/catalog/load/catalog-import.service.ts) · [JSON 发布调用位置](../export/publish-catalog.mjs)
 
-```ts
-// catalog-import.service.ts 和 publish-catalog.mjs 中共用的调用方式。
-buildCatalogModel(data, { classification, displayName });
-```
-
-传入的 `classification` 是 `{ "mode": "graph" }`，`data` 如下。
+下面以 Extract 返回的 Graph 条目为例。两条 definition 各有不同的 GUID，文档统一简写为 `000000`，并缩短了 scope 的 consent 描述。`mode: "graph"` 告诉 Transform 使用项目内置的 Microsoft Graph 分类规则，为两条 `User.Read.All` definition 确定它们在目录中的位置。
 
 ```json
 {
-  "appId": "00000003-0000-0000-c000-000000000000",
-  "displayName": "Microsoft Graph",
-  "appDisplayName": "Microsoft Graph",
-  "appRoles": [
-    {
-      "id": "df021288-bdef-4463-88db-98f22de89214",
-      "value": "User.Read.All",
-      "isEnabled": true,
-      "allowedMemberTypes": ["Application"],
-      "origin": "Application",
-      "displayName": "Read all users' full profiles",
-      "description": "Allows the app to read user profiles without a signed in user."
-    }
-  ],
-  "oauth2PermissionScopes": [
-    {
-      "id": "a154be20-db9c-4678-8ab7-66f6cc099a59",
-      "value": "User.Read.All",
-      "isEnabled": true,
-      "type": "Admin",
-      "adminConsentDisplayName": "Read all users' full profiles",
-      "adminConsentDescription": "Allows the app to read the full set of profile properties, reports, and managers of other users in your organization, on behalf of the signed-in user.",
-      "userConsentDisplayName": "Read all users' full profiles",
-      "userConsentDescription": "Allows the app to read the full set of profile properties, reports, and managers of other users in your organization, on your behalf."
-    }
-  ],
-  "resourceSpecificApplicationPermissions": []
+  "classification": { "mode": "graph" },
+  "data": {
+    "appId": "00000003-0000-0000-c000-000000000000",
+    "displayName": "Microsoft Graph",
+    "appDisplayName": "Microsoft Graph",
+    "appRoles": [
+      {
+        "id": "000000",
+        "value": "User.Read.All",
+        "isEnabled": true,
+        "allowedMemberTypes": ["Application"],
+        "origin": "Application",
+        "displayName": "Read all users' full profiles",
+        "description": "Allows the app to read user profiles without a signed in user."
+      }
+    ],
+    "oauth2PermissionScopes": [
+      {
+        "id": "000000",
+        "value": "User.Read.All",
+        "isEnabled": true,
+        "type": "Admin",
+        "adminConsentDisplayName": "Read all users' full profiles",
+        "adminConsentDescription": "Read all user profiles on behalf of the signed-in user.",
+        "userConsentDisplayName": "Read all users' full profiles",
+        "userConsentDescription": "Read all user profiles on your behalf."
+      }
+    ],
+    "resourceSpecificApplicationPermissions": []
+  }
 }
 ```
 
 ### 2. 选择分类规则
 
-[`build-model.ts`](build-model.ts) 根据 manifest 的模式选出一个导航规则。这个规则提供候选 `categories`、分类版本和 `classify(value)`。本例使用 Graph 内置规则，`browseMode` 是 `"category"`，分类版本是 `"2026-11-13.1"`。
+源数据只提供 permission 的名称。[`buildCatalogModel()`](build-model.ts) 把 manifest 的 `classification` 交给 [`resolveResourceNavigation()`](resource-classification.ts)，拿到浏览方式、规则版本、category 元数据和共用的 `classify(value)`。
 
-```ts
-// build-model.ts 中的 buildCatalogModel()，节选。
-const { browseMode, categories, version, classify } =
-  classification?.mode === "graph"
-    ? {
-        browseMode: "category" as const,
-        categories: CATEGORIES,
-        version: CLASSIFICATION_VERSION,
-        classify: classifyPermission,
-      }
-    : configuredNavigation(classification);
-```
+| manifest 配置 | 规则来源 | `browseMode` | 兜底 category |
+| --- | --- | --- | --- |
+| `mode: "graph"` | [Graph 内置规则](graph-classification.ts) | `category` | `uncategorized` |
+| `mode: "custom-categories"` | [清单中的 family 映射和完整 value 特例](../../../../data/README.md#登记已审查的新-resource) | `category` | `uncategorized` |
+| 省略 `classification` | 空的匹配表 | `family` | `all-permissions` |
 
-[`graph-classification.ts`](graph-classification.ts) 把 `FAMILY_GROUPS` 转成可按 family 查找的 `FAMILY_CATEGORIES`。分类时先处理 OpenID，再按完整 `value` 查特例，随后按 family 查表，最后回退到 `uncategorized`。
+`classification.mode` 决定规则来源。`browseMode` 决定界面先选 category 还是直接浏览 family。本例的浏览路径是 `Microsoft Entra ID` → `User` → `User.Read.All`。
 
-```ts
-// graph-classification.ts 中的 classifyPermission()，节选。
-if (OPENID_VALUES.has(value))
-  return { category: "openid", family: "OpenID permissions" };
-const family = value.split(".")[0] ?? value;
-return {
-  category:
-    EXACT_CATEGORIES.get(value) ??
-    FAMILY_CATEGORIES.get(family) ??
-    "uncategorized",
-  family,
-};
-```
+三种规则都用 permission value 的首段作为默认 family，按完整 value 特例、family 映射、兜底 category 的顺序查找。完整 value 特例可以指定另一个 family。例如 Graph 的 `openid` 使用 `OpenID permissions`。纯 family 浏览的两张表为空，所有 permission 都归到内部的 `all-permissions`，各自保留 family。
 
-`User.Read.All` 取第一个点号前的 `User`，再从 family 表找到 `entra`。两条源 definition 的 `value` 一样，所以 `classify()` 对它们返回同样的结果。
+[`graph-classification.ts`](graph-classification.ts) 定义 Graph 的 category 元数据、`familiesByCategory` 和完整 value 特例。`familiesByCategory` 在声明时直接建立 `category → families` 的 `Map`，用于将 family 列表附到有固定顺序的 category 元数据上。随后 [`createNavigation()`](resource-classification.ts#L43) 为三种规则统一建立两张供 `classify()` 使用的表。
+
+| 查找表 | 键 | 结果 |
+| --- | --- | --- |
+| `matchesByValue` | 完整 permission value | 目标 category 和可选的输出 family |
+| `familyCategories` | 默认 family | 目标 category |
+
+两张表都区分大小写。比如 `RoleManagement.Read.Exchange` 命中特例，归到 `exchange`，仍用 `RoleManagement` 作为 family。`RoleManagement.Read.Directory` 走 family 映射，归到 `entra`。因此同一个 family 可以出现在不同 category 下。清单自定义的 `exactMatches` 使用同样的查找顺序。
+
+`User.Read.All` 没有完整 value 特例，所以取首段 `User`，由 Graph 的 family 映射找到 `entra`。两条源 definition 的 value 相同，`classify()` 对它们返回同样的结果。
 
 ```json
 { "category": "entra", "family": "User" }
 ```
 
-走 `configuredNavigation()` 时，[`resource-classification.ts`](resource-classification.ts) 同样取第一个点号前的 family。`mode: "custom-categories"` 会把清单中的 category → families 列表整理成 family → category 的 `Map`，未映射的 family 归入 `uncategorized`。省略配置时用内部 category `all-permissions`，浏览方式为 `"family"`。三种规则都返回相同结构的 `{ category, family }`。
+### 3. 整理两种 definition，同时收集导航
 
-```ts
-// resource-classification.ts 中 configuredNavigation() 返回的分类方法。
-classify(value) {
-  const family = value.split(".")[0];
-  const category = classification
-    ? (familyCategories.get(family) ?? UNCATEGORIZED.category)
-    : ALL_PERMISSIONS.category;
-  return { category, family };
-}
-```
+源文件把两种 permission 分开保存，字段也不同。建模把它们整理成同一种目录条目，并在每条 definition 确定归属时，顺手收集它用到的 category 和 family。
 
-### 3. 整理两种 definition
-
-建模先从 `appRoles` 中选出允许 `"Application"` 的项，再逐条转换 `oauth2PermissionScopes`。两组结果按 Application 在前、Delegated 在后的顺序拼接，各自保留源顺序。禁用项继续保留原有的 `isEnabled`。
+在本例中，可以先把 `appRoles` 理解为 Application permission 的来源，把 `oauth2PermissionScopes` 理解为 Delegated permission 的来源。建模先遍历 `appRoles`，只转换 `allowedMemberTypes` 包含 `"Application"` 的项，再遍历 `oauth2PermissionScopes`，逐条转换 scope。两组各保留源顺序和 `isEnabled`，每建好一条 definition 就交给 `addDefinition()`。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，节选。
-const definitions = [
-  ...data.appRoles
-    .filter((raw) => raw.allowedMemberTypes.includes("Application"))
-    .map((raw) => applicationEntry(raw, classify)),
-  ...data.oauth2PermissionScopes.map((raw) => delegatedEntry(raw, classify)),
-];
+for (const raw of data.appRoles) {
+  if (raw.allowedMemberTypes.includes("Application"))
+    addDefinition(applicationEntry(raw, classify));
+}
+for (const raw of data.oauth2PermissionScopes) {
+  addDefinition(delegatedEntry(raw, classify));
+}
 ```
 
 `applicationEntry()` 把 `displayName`、`description` 放到标准 definition，固定设置 `adminConsentRequired: true`。`delegatedEntry()` 把 admin consent 文案放到标准标题和描述，另存 user consent 文案，用下面的条件计算 admin consent 结果。
@@ -172,7 +147,7 @@ userConsentTitle: raw.userConsentDisplayName,
 userConsentDescription: raw.userConsentDescription,
 ```
 
-两种函数都给外层条目加上 `value` 和分类位置，把标准 definition 的 `id` 转成小写，并把源字段复制到 `rawDefinition`。下面是产生的 `definitions`，只展示需要对照的字段。
+两种函数都把权限名称（本例是 `User.Read.All`）放进外层条目的 `value` 字段，并记录所属的 category 和 family。它们还把标准 definition 的 `id` 转成小写，并把源字段复制到 `rawDefinition`。下面是处理后的 `definitions` 数组，只展示需要对照的字段。
 
 ```jsonc
 [
@@ -181,7 +156,7 @@ userConsentDescription: raw.userConsentDescription,
     "category": "entra",
     "family": "User",
     "definition": {
-      "id": "df021288-bdef-4463-88db-98f22de89214",
+      "id": "000000",
       "isEnabled": true,
       "title": "Read all users' full profiles",
       "permissionType": "Application",
@@ -197,7 +172,7 @@ userConsentDescription: raw.userConsentDescription,
     "category": "entra",
     "family": "User",
     "definition": {
-      "id": "a154be20-db9c-4678-8ab7-66f6cc099a59",
+      "id": "000000",
       "isEnabled": true,
       "title": "Read all users' full profiles",
       "permissionType": "Delegated",
@@ -213,24 +188,25 @@ userConsentDescription: raw.userConsentDescription,
 ]
 ```
 
-把 [Extract README 的两条 `Mail.Read`](../extract/README.md) 代入这一步，两条都归到 `exchange` / `Mail`。Application 的 `adminConsentRequired` 仍是 `true`，Delegated 则因为源 scope 的 `type` 是 `"User"` 得到 `false`。
+#### 同一轮遍历中收集的导航
 
-### 4. 从 definitions 汇总导航
+`addDefinition()` 收到一条建好的 definition，就保存它，并用同一条记录收集导航。`usedCategories` 用 `Set` 记录用到的 category。`families` 用 `Map` 按 `[category, family]` 去重，所以同名 family 可以分别出现在不同 category 下。`classifications` 为每条 definition 保留一项 `{ value, category, family }`，稍后用来计算分类摘要。 [目录模型](../../../../common/contracts/src/catalog-model.ts#L86)
 
-先从每条 definition 提取 `{ value, category, family }` 得到 `classifications`。在本例中这个数组有两项，内容相同。随后用 `Set` 收集被用到的 category，用 `Map` 按 `[category, family]` 去重。同名 family 可以分别出现在不同 category 下。
+本例的两条 `User.Read.All` 都指向 `entra` 下的 `User`，所以两条 definition 共用一条 category 记录和一条 family 记录。SQLite 先写入分组记录，再写入通过外键引用它们的 definitions。JSON 快照也保存这三份数据，校验时检查每条 definition 引用的 `[category, family]` 是否存在。 [SQLite 写入顺序](../../../../apps/api/src/catalog/load/catalog-import.service.ts#L140) · [JSON 引用校验](../../../json-format/src/validation.ts#L230)
 
 ```ts
-// build-model.ts 中的 buildCatalogModel()，节选。
-const usedCategories = new Set(classifications.map((row) => row.category));
-const families = new Map(
-  classifications.map(({ category, family }) => [
-    JSON.stringify([category, family]),
-    { category, family },
-  ]),
-);
+// build-model.ts 中的 addDefinition()。
+function addDefinition(entry: CatalogEntryWithRawFields): void {
+  const { value, category, family } = entry;
+  definitions.push(entry);
+  classifications.push({ value, category, family });
+  usedCategories.add(category);
+  // 同名 family 可以位于不同 category，因此用两者组合去重。
+  families.set(JSON.stringify([category, family]), { category, family });
+}
 ```
 
-本例有两条 definition，共用一个 category 和一个 family。以下是 `resource` 中生成的两个导航数组。
+`addDefinition()` 在本例中调用两次。两个数组 `definitions` 和 `classifications` 都各有两项，导航只保留一个 category 和一个 family。汇总后按候选 category 的顺序取出对应的名称和描述，family 则按首次出现的顺序输出。下面是本例的两个导航数组。
 
 ```json
 {
@@ -245,9 +221,9 @@ const families = new Map(
 }
 ```
 
-### 5. 返回 `CatalogModel`
+### 4. 返回 `CatalogModel`
 
-把整理好的导航和 definition 放进 `resource`，用 `data.appId` 作 `resourceId`。外层附上浏览方式、RSC 数量、分类版本和序列化后的分类输入。
+SQLite 导入和 JSON 发布都需要拿到一个完整的建模结果，因此用 `CatalogModel` 把前几步的数据合在一起。将导航和 definitions 放进 `resource`，用 `data.appId` 作 `resourceId`。外层附上浏览方式、RSC 排除数量，以及供调用方识别分类版本和计算摘要的信息。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，返回值的外层字段节选。
@@ -268,13 +244,45 @@ return {
 };
 ```
 
-本例的 `resourceId` 是 `00000003-0000-0000-c000-000000000000`，显示名称为 `Microsoft Graph`。它包含第 3 步的两条 definition 和第 4 步的两个导航数组。外层字段如下。
+本例返回的 `CatalogModel` 如下。RSC 数组为空，所以 `excludedRscCount` 为 `0`。前面展示过的数组内容用注释省略。
 
-| 字段                    | 示例结果                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browseMode`            | `"category"`                                                                                                                                      |
-| `excludedRscCount`      | `0`，因为精简输入中的 RSC 数组为空。                                                                                                              |
-| `classificationVersion` | `"2026-11-13.1"`                                                                                                                                  |
-| `classificationInput`   | 一个 JSON 字符串，包含分类版本、完整的 Graph 候选 category 列表，以及两项 `{ "value": "User.Read.All", "category": "entra", "family": "User" }`。 |
+```jsonc
+{
+  "resource": {
+    "resourceId": "00000003-0000-0000-c000-000000000000",
+    "displayName": "Microsoft Graph",
+    "categories": [
+      // 省略，第 3 步收集的 category 列表。
+    ],
+    "families": [
+      // 省略，第 3 步收集的 family 列表。
+    ],
+    "definitions": [
+      // 省略，第 3 步处理后的 definitions 数组。
+    ],
+  },
+  "browseMode": "category",
+  "excludedRscCount": 0,
+  "classificationVersion": "2026-11-13.1",
+  // 实际值是序列化后的 JSON 字符串，包含 version、categories 和 classifications。
+  "classificationInput": "…",
+}
+```
 
-`resource.categories` 因本例的引用情况只剩 `entra`，`classificationInput` 则保留整套候选 category。SQLite 导入和 JSON 发布在收到模型后，分别对该字符串计算分类摘要。
+#### 为什么还需要 `classificationInput`
+
+`classificationInput` 是计算分类摘要的输入。假设权限源文件没变，但把 `User.Read.All` 改归到另一个 category，源文件的摘要仍然相同，分类摘要却会改变。SQLite 导入用两个摘要和其他元数据判断能否复用当前版本，JSON 发布则把同样的分类摘要写入快照的 `classificationHash`。 [SQLite 版本复用](../../../../apps/api/src/catalog/load/catalog-import.service.ts#L101) · [JSON 快照生成](../export/publish-catalog.mjs#L155)
+
+这个字符串由 `JSON.stringify({ version, categories, classifications })` 生成，三个字段各有一个用途。
+
+- `version` 把规则版本计入摘要。即使这次每条权限的归属相同，规则版本号变了，摘要也会变。外层的 `classificationVersion` 则作为来源信息单独保存，方便直接查看版本。
+- `categories` 把整套候选 category 的标识、名称和描述计入摘要。本例的 `resource.categories` 只保留导航用到的 `entra`。摘要输入仍包含完整候选列表，沿用原有 SQLite 导入的摘要算法。
+- `classifications` 把每条 definition 的 `{ value, category, family }` 计入摘要，记录每条权限的实际归属。本例的两条 `User.Read.All` 各有一项。
+
+SQLite 和 JSON 快照保存的是算出的 `classificationHash`，另在来源信息中保存 `classificationVersion`。`classificationInput` 在计算摘要时使用。 [建模返回值](build-model.ts#L111)
+
+### JSON 发布如何使用模型
+
+[`generate()`](../export/publish-catalog.mjs#L148) 对每个已校验的 resource 调用 `buildCatalogModel()`。它把 `resource` 和 `browseMode` 写入 schema 3 快照，附上由 `classificationInput` 算出的 `classificationHash`，并在 `source` 保存源文件名、源文件 SHA-256、分类版本和排除的 RSC 数量。快照的 `generatedAt` 记录本次生成时间。
+
+[`publish()`](../export/publish-catalog.mjs#L95) 先在暂存目录校验 `current.json` 和 `catalog-<version>.json`，再放好版本快照，最后替换 `current.json`。使用 `npm run verify:json -- --output <directory>` 可重新核对当前指针、快照字节摘要和数据结构。

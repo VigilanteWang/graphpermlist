@@ -1,6 +1,6 @@
 # Permission classification
 
-Version: `2026-11-13.1`, implemented in
+Version: `2026-11-13.1`. The built-in rules are defined in
 `catalog/etl/src/transform/graph-classification.ts`. This is a versioned,
 editorial navigation
 map for the local catalog. Categories are not Microsoft permission boundaries and
@@ -36,13 +36,15 @@ import validation, before ordinary catalog classification.
 
 ## Mapping representation
 
-`FAMILY_GROUPS` stores each category alongside a readonly array of family strings,
+`familiesByCategory` maps each category to a readonly array of family strings,
 for example `['exchange', ['Calendars', 'Contacts', 'Mail']]`. Each family is a
 separate quoted entry; whitespace is formatting rather than a delimiter.
-`FAMILY_CATEGORIES` flattens these entries into a family-to-category Map for lookup.
-There is no runtime whitespace splitting. This representation change preserves all
-341 family mappings, exact overrides and classification outputs, so the classification
-version remains `2026-11-13.1`.
+`EXACT_MATCHES` stores the complete permission values and their target categories.
+The four OpenID entries also provide their shared family. The shared classifier in
+`resource-classification.ts` indexes these entries and the family mappings in two
+case-sensitive maps. It also handles manifest-defined categories and family-only
+browsing. The Graph rule version stays `2026-11-13.1` because the assignments and
+category metadata are identical.
 
 ## Evidence and boundaries
 

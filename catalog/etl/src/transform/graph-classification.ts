@@ -1,9 +1,11 @@
-/** 为 Microsoft Graph permission 指定目录导航中的 category 和 family。授权规则使用定义本身的字段。 */
+/** Microsoft Graph 的内置目录分类规则，授权规则仍使用 permission 定义本身的字段。 */
+import type { CatalogExactMatch } from "@graph/contracts";
+
 /** 分类规则版本，随导入或发布结果一起保存。 */
-export const CLASSIFICATION_VERSION = "2026-11-13.1";
+const CLASSIFICATION_VERSION = "2026-11-13.1";
 
 /** 导航可用的 category，包含程序用的标识和界面显示的英文名称及简介。 */
-export const CATEGORIES = [
+const CATEGORIES = [
   {
     category: "entra",
     displayName: "Microsoft Entra ID",
@@ -101,23 +103,28 @@ export const CATEGORIES = [
   },
 ];
 
-// 先查完整 value。例如 RoleManagement.Read.CloudPC 放到 Intune / Windows，同 family 的其他 value 可以属于其他 category。
-const EXACT_CATEGORIES: ReadonlyMap<string, string> = new Map([
-  ["Group.ManageProtection.All", "security-compliance"],
-  ["RoleManagement.Read.All", "platform"],
-  ["RoleManagement.Read.CloudPC", "devices-windows"],
-  ["RoleManagement.ReadWrite.CloudPC", "devices-windows"],
-  ["RoleManagement.Read.Defender", "security-compliance"],
-  ["RoleManagement.ReadWrite.Defender", "security-compliance"],
-  ["RoleManagement.Read.Exchange", "exchange"],
-  ["RoleManagement.ReadWrite.Exchange", "exchange"],
-]);
+/** 完整 value 的特例。OpenID scopes 使用同一个 family，其他特例保留各自的前缀。 */
+const EXACT_MATCHES: readonly CatalogExactMatch[] = [
+  { value: "Group.ManageProtection.All", category: "security-compliance" },
+  { value: "RoleManagement.Read.All", category: "platform" },
+  { value: "RoleManagement.Read.CloudPC", category: "devices-windows" },
+  { value: "RoleManagement.ReadWrite.CloudPC", category: "devices-windows" },
+  { value: "RoleManagement.Read.Defender", category: "security-compliance" },
+  {
+    value: "RoleManagement.ReadWrite.Defender",
+    category: "security-compliance",
+  },
+  { value: "RoleManagement.Read.Exchange", category: "exchange" },
+  { value: "RoleManagement.ReadWrite.Exchange", category: "exchange" },
+  { value: "openid", category: "openid", family: "OpenID permissions" },
+  { value: "profile", category: "openid", family: "OpenID permissions" },
+  { value: "email", category: "openid", family: "OpenID permissions" },
+  { value: "offline_access", category: "openid", family: "OpenID permissions" },
+];
 
 // 这里按 category 列出已确认的 family。查找时使用区分大小写的完整 family 名，名称相近的新 family 需要单独确认。
 // 分类依据见 docs/classification.md。
-const FAMILY_GROUPS: ReadonlyArray<
-  readonly [category: string, families: readonly string[]]
-> = [
+const familiesByCategory = new Map<string, readonly string[]>([
   [
     "entra",
     [
@@ -523,35 +530,16 @@ const FAMILY_GROUPS: ReadonlyArray<
       "ServiceMessageViewpoint",
     ],
   ],
-];
-
-// 把按 category 编排的表转成 family 到 category 的 Map，逐条分类时可以按 family 直接查找。
-const FAMILY_CATEGORIES: ReadonlyMap<string, string> = new Map(
-  FAMILY_GROUPS.flatMap(([category, families]) =>
-    families.map((family): [string, string] => [family, category]),
-  ),
-);
-const OPENID_VALUES: ReadonlySet<string> = new Set([
-  "openid",
-  "profile",
-  "email",
-  "offline_access",
 ]);
 
-/** 从 permission value 决定它在界面里的 category 和 family。先查 OpenID，再查完整 value 和 family，查不到就放入 Uncategorized。 */
-export function classifyPermission(value: string): {
-  category: string;
-  family: string;
-} {
-  if (OPENID_VALUES.has(value))
-    return { category: "openid", family: "OpenID permissions" };
-  // 例如 Files.Read.All 的 family 是 Files。完整 value 的特例只改变 category，仍保留原 family。
-  const family = value.split(".")[0] ?? value;
-  return {
-    category:
-      EXACT_CATEGORIES.get(value) ??
-      FAMILY_CATEGORIES.get(family) ??
-      "uncategorized",
-    family,
-  };
-}
+/** Graph 的内置导航规则，保留原有 category 顺序和兜底说明。 */
+export const GRAPH_RULES = {
+  browseMode: "category" as const,
+  version: CLASSIFICATION_VERSION,
+  categories: CATEGORIES.map((metadata) => ({
+    ...metadata,
+    families: familiesByCategory.get(metadata.category),
+  })),
+  fallbackCategory: "uncategorized",
+  exactMatches: EXACT_MATCHES,
+};
