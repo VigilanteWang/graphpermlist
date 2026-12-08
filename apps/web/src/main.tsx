@@ -22,6 +22,7 @@ try {
     <ExplorerShell
       client={client}
       hostLabel="Standalone website"
+      permissionsOutputName={import.meta.env.PERMISSIONS_OUTPUT_NAME}
       viewportLayout
     />,
   );

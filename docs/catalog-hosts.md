@@ -2,6 +2,8 @@
 
 两个宿主使用同一个 ExplorerShell。发布网站时通过 Vite 变量选源，SharePoint 页面编辑者通过每个 Web Part 的属性选择配置文件。浏览者使用同一套 Home、resource、family、筛选和详情界面。
 
+导航页脚读取仓库根目录 `.env` 中的 `PERMISSIONS_OUTPUT_NAME`，启动命令继承的同名环境变量优先。例如设置 `PERMISSIONS_OUTPUT_NAME=21v` 后，页脚显示 `Standalone website · 21v · Read-only` 或 `SharePoint Web Part · 21v · Read-only`。值为空时省略这一段。修改后重启 Vite 开发服务器，或重新构建网站及 SPFx 包。
+
 ## 独立网站
 
 ### VS Code 本地运行和调试

@@ -1050,3 +1050,18 @@ interaction and performance. See the [SDK response reference](https://learn.micr
 is submitted in [PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21),
 targeting main. The [#14 human-review checklist](https://github.com/VigilanteWang/graphpermlist/issues/14#issuecomment-7384757877)
 was posted and read back on the stage issue. The user's next decision is review and merge.
+
+### Navigation footer follow-up
+
+Both hosts pass the root environment's `PERMISSIONS_OUTPUT_NAME` to
+`ExplorerShell` at build time. The shared navigation omits the label when the
+value is blank. The host setup guide describes how to refresh the build.
+
+`PERMISSIONS_OUTPUT_NAME=21v npm run build` passed, including SPFx packaging
+and the shared dependency checks. Chromium showed `21v` in the website and
+the local SPFx simulation and verified the empty-label behavior on the website.
+Rebuilding with the local environment inserted an empty value into both
+production bundles. `git diff --check` passed.
+For manual review, set the variable, restart the website or rebuild the
+Web Part, and confirm the name appears between the host label and
+`Read-only`. Actual SharePoint runtime remains part of #15.

@@ -11,6 +11,9 @@ import {
   validateApiBaseUrl,
 } from "./config";
 
+/** SPFx 构建时从根目录环境配置写入的目录输出名称。 */
+declare const PERMISSIONS_OUTPUT_NAME: string;
+
 /** 宿主的文件读取入口；SharePoint 身份只在 Web Part 的 SPHttpClient 适配器中处理。 */
 export type SharePointFileReader = (
   url: string,
@@ -175,6 +178,7 @@ export function SharePointCatalogHost(
       client={client}
       themeMode={props.themeMode}
       hostLabel="SharePoint Web Part"
+      permissionsOutputName={PERMISSIONS_OUTPUT_NAME}
     />
   );
 }

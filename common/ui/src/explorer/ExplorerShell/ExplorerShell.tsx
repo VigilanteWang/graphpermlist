@@ -22,10 +22,11 @@ import { CatalogContent } from "./components/CatalogContent.js";
 import { useExplorerController } from "./hooks/useExplorerController.js";
 import { useExplorerStyles } from "./ExplorerShell.styles.js";
 
-/** 共享外壳接收的前端配置，包括目录客户端、前端名称、主题和布局选项。 */
+/** 共享外壳接收的前端配置，包括目录客户端、前端名称、目录输出名称、主题和布局选项。 */
 export interface ExplorerShellProps {
   client: CatalogClient;
   hostLabel: string;
+  permissionsOutputName?: string;
   theme?: Theme;
   themeMode?: "light" | "dark";
   viewportLayout?: boolean;
@@ -35,6 +36,7 @@ export interface ExplorerShellProps {
 export function ExplorerShell({
   client,
   hostLabel,
+  permissionsOutputName,
   theme,
   themeMode = "light",
   viewportLayout = false,
@@ -65,6 +67,7 @@ export function ExplorerShell({
           resourceId={model.resourceId}
           resources={resources.data?.items ?? []}
           hostLabel={hostLabel}
+          permissionsOutputName={permissionsOutputName}
           narrow={model.narrow}
           viewportLayout={viewportLayout}
           onNavigate={model.navigate}

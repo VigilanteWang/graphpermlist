@@ -1,5 +1,18 @@
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, loadEnv } from "vite";
+
+const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+
 export default defineConfig(({ command, mode }) => ({
+  define: {
+    "import.meta.env.PERMISSIONS_OUTPUT_NAME": JSON.stringify(
+      loadEnv(
+        mode,
+        repoRoot,
+        "PERMISSIONS_OUTPUT_NAME",
+      ).PERMISSIONS_OUTPUT_NAME?.trim() ?? "",
+    ),
+  },
   // VS Code 的 JSON 调试从网站根路径提供 export:json 默认目录里的发布文件。
   publicDir:
     command === "serve" && mode === "vscode-json"
