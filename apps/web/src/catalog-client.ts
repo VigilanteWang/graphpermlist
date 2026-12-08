@@ -59,9 +59,12 @@ export function createWebsiteCatalogClient(
       throw new Error("API mode cannot set VITE_CATALOG_MANIFEST_PATH.");
     let base: URL;
     try {
-      base = new URL(api || "http://localhost:3000/api/v1");
+      // 同源反向代理可继续使用 /api/v1，解析后再校验最终地址。
+      base = new URL(api || "http://localhost:3000/api/v1", pageUrl);
     } catch {
-      throw new Error("VITE_API_BASE_URL must be an absolute HTTP(S) URL.");
+      throw new Error(
+        "VITE_API_BASE_URL must be a valid HTTP(S) URL or website-relative path.",
+      );
     }
     if (
       !/^https?:$/.test(base.protocol) ||

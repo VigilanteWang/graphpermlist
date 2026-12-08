@@ -393,7 +393,7 @@ test("fourth resource uses files and config only; failed batches and publication
   catalog.resources[3] = {
     ...fourth,
     classification: {
-      mode: "custom-categories",
+      mode: "categories",
       version: "verification-v1",
       categories: [
         {

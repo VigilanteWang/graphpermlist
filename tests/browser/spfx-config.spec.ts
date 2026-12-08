@@ -235,15 +235,15 @@ test("SharePoint snapshot refresh retains valid data on failure and rolls back t
   await expect(table).toContainText("2026-11-20");
   oldSchema = false;
   active = 0;
-  await refresh.click();
+  await refresh.focus();
+  await refresh.press("Enter");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect
     .poll(async () => (await reads(page)).at(-1)?.path)
     .toContain(releases[0].snapshot);
-  // A successful refresh reloads Home with the previous publication.
-  await expect(details).toHaveAttribute("aria-expanded", "false");
-  await details.click();
+  // A successful refresh updates Home and preserves the keyboard focus.
   await expect(table).toContainText("2026-11-19");
+  await expect(refresh).toBeFocused();
   expect((await reads(page)).map((row) => row.path.split("/").at(-1))).toEqual([
     "source.json",
     "current.json",

@@ -16,7 +16,7 @@ let server: Server;
 let publication = "multi";
 let manifest: { snapshot: string };
 const modes = {
-  api: { VITE_CATALOG_SOURCE: "api" },
+  api: { VITE_CATALOG_SOURCE: "api", VITE_API_BASE_URL: "/api/v1" },
   json: {
     VITE_CATALOG_SOURCE: "json",
     VITE_CATALOG_MANIFEST_PATH: `${catalogDirectory}current.json`,
@@ -127,7 +127,6 @@ test.beforeAll(async () => {
       VITE_CATALOG_MANIFEST_PATH: "",
       ...configuration,
     };
-    if (mode === "api") env.VITE_API_BASE_URL = `${origin}/api/v1`;
     await run(
       process.execPath,
       [
