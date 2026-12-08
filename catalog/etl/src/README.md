@@ -27,7 +27,7 @@ flowchart TD
 
 ## JSON 导出
 
-1. **启动导出。** `npm run export:json -- --output <directory>` 运行 `run-publication.mjs`。脚本解析输出目录和可选的 `--generated-at`，调用 `publish-catalog.mjs` 的 `generate()`，发布完成后打印结果。 [命令入口](export/run-publication.mjs#L14)
+1. **启动导出。** `npm run export:json` 编译目录代码、检查 React 和共享依赖，然后运行 `run-publication.mjs`。脚本默认写入 `release/json-data/`，可通过 `-- --output <directory>` 覆盖，也可指定 `--generated-at`。脚本调用 `publish-catalog.mjs` 的 `generate()`，发布完成后打印结果。 [命令入口](export/run-publication.mjs#L19)
 2. **读取源文件。** `generate()` 通过 `loadSource()` 调用同一个 `loadPermissionsSources()`，直接读取并校验清单和源文件，因此可以独立于 SQLite 导入运行。 [加载入口](export/publish-catalog.mjs#L129)
 3. **建立模型并组装快照。** `generate()` 调用 `buildCatalogModel()` 整理每个 resource，把全部结果和生成时间组装成一个 JSON 快照。它根据内容生成版本文件名 `catalog-<version>.json`，把文件名和快照摘要写入待发布的 `current.json`。 [快照生成](export/publish-catalog.mjs#L148)
 4. **发布到本地目录。** `generate()` 调用 `publish()`，先在暂存目录写入并校验两个文件，再放好版本快照，最后更新 `current.json`。这样读取方拿到新的 `current.json` 时，它指向的快照已经就位。 [发布顺序](export/publish-catalog.mjs#L94)

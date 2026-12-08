@@ -10,7 +10,7 @@
 
 | 配置 | 执行顺序与预期结果 |
 | --- | --- |
-| **Rebuild Catalog** | 编译共享包和 API，执行 `db:migrate`、`import:data`、`export:json`、`verify:json`。预期得到 `var/vscode-catalog.sqlite` 和 `release/vscode-web/catalog/current.json` 指向的快照。已有调试数据库会应用待执行的 migration。结构变动时先编写并注册对应的 migration。 |
+| **Rebuild Catalog** | 运行 `export:json` 编译目录代码并发布已校验的快照，再编译 API、执行 `db:migrate` 和 `import:data`。预期得到 `var/vscode-catalog.sqlite` 和 `release/vscode-web/catalog/current.json` 指向的快照。已有调试数据库会应用待执行的 migration。结构变动时先编写并注册对应的 migration。 |
 | **Web Dev - API** | 编译共享包、API 和 API 模式的网站，启动 NestJS，待 API 开始监听后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示对 `http://127.0.0.1:3000/api/v1/resources` 的请求。 |
 | **Web Dev - JSON** | 编译共享包和 JSON 模式的网站，然后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示同源 `/catalog/current.json` 和版本化快照请求，此模式只启动 Vite 和 Chrome。 |
 
@@ -29,11 +29,10 @@ VITE_CATALOG_SOURCE=api VITE_API_BASE_URL=https://api.example.com/api/v1 npm run
 JSON 网站由静态服务器直接提供 HTML、JS 与发布文件。清除环境和 `apps/web/.env.local` 中的 `VITE_API_BASE_URL`，然后执行以下命令。发布文件应在网站构建结束后复制到输出目录，或由静态服务器单独挂载。
 
 ```sh
-npm run export:json -- --output ./release/catalog
-npm run verify:json -- --output ./release/catalog
+npm run export:json
 VITE_CATALOG_SOURCE=json VITE_CATALOG_MANIFEST_PATH=/catalog/current.json npm run build:web
 mkdir -p apps/web/dist/catalog
-cp ./release/catalog/current.json ./release/catalog/catalog-*.json apps/web/dist/catalog/
+cp ./release/json-data/current.json ./release/json-data/catalog-*.json apps/web/dist/catalog/
 ```
 
 从同一 HTTPS origin 提供 `apps/web/dist/`；本机验收也可使用 HTTP loopback。以实际页面 URL 所在目录解析相对 manifest 路径，以网站根目录解析以单个 `/` 开头的路径。支持普通空格和 Unicode，直接填写文件名。未知模式、混用地址、JSON 模式缺少 manifest 等错误会显示在页面。变量随构建写入 JS；变更后重新构建并发布网站。仅更新同一路径的 JSON 发布物时可直接刷新快照。

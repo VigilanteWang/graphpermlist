@@ -1,5 +1,6 @@
 /** 离线目录发布命令。解析参数、显示校验结果并设置退出码。 */
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   JsonCatalogError,
@@ -7,10 +8,13 @@ import {
 } from "@graph/catalog-json/validation";
 import { generate, verify } from "./publish-catalog.mjs";
 
+const DEFAULT_EXPORT_DIRECTORY = fileURLToPath(
+  new URL("../../../../release/json-data/", import.meta.url),
+);
 const USAGE =
-  "Usage: catalog-json export --output <directory> [--generated-at <ISO UTC>] | verify --output <directory>";
+  "Usage: catalog-json export [--output <directory>] [--generated-at <ISO UTC>] | verify --output <directory>";
 
-/** 命令行主函数。export 生成并发布本地快照，verify 只检查 --output 目录里的现有文件。 */
+/** 命令行主函数。export 默认发布到仓库的 release/json-data，verify 检查 --output 指定的现有文件。 */
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -18,20 +22,23 @@ async function main() {
     options: { output: { type: "string" }, "generated-at": { type: "string" } },
   });
   const specifiedTime = values["generated-at"];
+  const output =
+    values.output ??
+    (command === "export" ? DEFAULT_EXPORT_DIRECTORY : undefined);
   if (
-    !values.output?.trim() ||
+    !output?.trim() ||
     (command !== "export" && command !== "verify") ||
     (specifiedTime !== undefined &&
       (command !== "export" || !isIsoUtcTimestamp(specifiedTime)))
   ) {
     throw new JsonCatalogError("invalid-snapshot", USAGE);
   }
-  const output = resolve(values.output);
+  const directory = resolve(output);
   const result =
     command === "verify"
-      ? await verify(output)
+      ? await verify(directory)
       : await generate(
-          output,
+          directory,
           specifiedTime === undefined
             ? new Date().toISOString()
             : new Date(specifiedTime).toISOString(),

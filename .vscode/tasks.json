@@ -7,8 +7,7 @@
     {
       "label": "Rebuild Catalog",
       "type": "shell",
-      "dependsOn": ["Catalog - Build Models and API"],
-      "command": "npm run db:migrate && npm run import:data && npm --ignore-scripts run export:json -- --output release/vscode-web/catalog && npm --ignore-scripts run verify:json -- --output release/vscode-web/catalog",
+      "command": "npm run export:json -- --output release/vscode-web/catalog && npm run build:api && npm run db:migrate && npm run import:data",
       "options": {
         "env": {
           "SQLITE_PATH": "./var/vscode-catalog.sqlite"

@@ -1063,3 +1063,19 @@ command twice and check that the second output path ends in `-2`, both manifests
 validate through export, and `.env` selects the second manifest. A batch with
 an invalid JSON file should leave the previous selection active. Tests used
 commercial samples. A real 21V batch and SharePoint runtime remain unverified.
+
+### JSON export command and default output
+
+`npm run export:json` builds the catalog packages, checks React and shared
+dependencies, and publishes the verified manifest and snapshot under
+`release/json-data/`. Use `-- --output <directory>` to select another location.
+`npm run verify:json -- --output <directory>` checks an existing publication.
+`npm run build` includes the SPFx package checks.
+
+With Node 22.16.0 and npm 10.9.2, the default and explicit output paths produced
+byte-identical files at `2026-11-20T00:00:00.000Z` with the commercial manifest.
+Standalone verification confirmed 1,917 definitions and rejected a modified
+snapshot. The VS Code **Rebuild Catalog** command sequence passed with temporary
+paths for the publication and SQLite database. `npm run build` passed,
+including the SPFx package checks. The updated Chinese source comments cover
+the command behavior and what the SPFx artifact check reads.

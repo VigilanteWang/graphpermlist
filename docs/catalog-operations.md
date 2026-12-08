@@ -81,12 +81,14 @@ user consent further; this offline catalog cannot establish actual consentabilit
 ## Offline JSON publication
 
 Run from the repository root with the pinned Node and npm. The export builds the
-shared catalog code and validates the same sanitized source as SQLite import.
+shared catalog code, checks React and shared dependency boundaries, and validates
+the same sanitized source as SQLite import. It verifies the manifest and snapshot
+before publishing them to `release/json-data/` by default. Pass
+`-- --output <directory>` to use another directory.
 API, SQLite and SharePoint are unnecessary for generating or verifying files.
 
 ```sh
-npm run export:json -- --output ./release/catalog
-npm run verify:json -- --output ./release/catalog
+npm run export:json
 ```
 
 JSON publication uses a resource manifest and `schemaVersion: 3`. A snapshot's
@@ -100,7 +102,6 @@ and place the manifest beside the sanitized Graph source.
 ```sh
 PERMISSIONS_CONFIG=./release/graph-resources.json \
   npm run export:json -- --output ./release/graph-only --generated-at 2026-11-20T00:00:00.000Z
-npm run verify:json -- --output ./release/graph-only
 ```
 
 The version is derived from the snapshot content.

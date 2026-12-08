@@ -252,66 +252,78 @@ for (const [directory, moduleName, entry, allowed] of dualModules) {
     );
   }
 }
-// SPFx 的 manifest 应声明由 SharePoint 提供的 React 组件；bundle 应含共享界面的提示文案。
-// 再检查 bundle 中是否出现已知 React runtime 文件名。
-const manifest = await json(
-  "apps/spfx/dist/125b85bf-862e-4c47-b499-c56fc875169c.manifest.json",
-);
-const spfx = await json("apps/spfx/config/package-solution.json");
-assert.equal(spfx.solution.id, "6b548792-d67e-40d6-8bea-9050d4a80656");
-assert.equal(
-  spfx.paths.zippedPackage,
-  "solution/graph-permissions-explorer.sppkg",
-);
-assert.equal(manifest.id, "125b85bf-862e-4c47-b499-c56fc875169c");
-assert.equal(manifest.preconfiguredEntries.length, 1);
-assert.equal(
-  manifest.preconfiguredEntries[0].properties.apiBaseUrl,
-  "http://localhost:3000/api/v1",
-);
-const targetPackages = await readdir(
-  new URL("apps/spfx/sharepoint/solution/", root),
-);
-assert.deepEqual(
-  targetPackages.filter((name) => name.endsWith(".sppkg")),
-  ["graph-permissions-explorer.sppkg"],
-);
-assert.equal(
-  manifest.loaderConfig.scriptResources["@microsoft/sp-http"].type,
-  "component",
-);
-for (const name of ["react", "react-dom", "react-dom/client"]) {
-  assert.equal(manifest.loaderConfig.scriptResources[name].type, "component");
-  assert.equal(manifest.loaderConfig.scriptResources[name].version, "18.3.1");
-}
-const bundle =
-  manifest.loaderConfig.scriptResources["permissions-explorer-web-part"].path;
-const text = await readFile(new URL(`apps/spfx/dist/${bundle}`, root), "utf8");
-assert.ok(
-  text.includes("No catalog imported yet."),
-  "SPFx includes shared shell",
-);
-// 两种 client 的校验分支都必须进入生产 bundle，Node 写入端留在离线工具或 API 内。
-for (const message of [
-  "Invalid catalog API response.",
-  "Catalog schema version is not supported.",
-])
-  assert.ok(text.includes(message), "Missing catalog client in SPFx bundle");
-for (const serverModule of [
-  "@nestjs/",
-  "better-sqlite3",
-  "@graph/catalog-source",
-  "typeorm",
-  "node:fs",
-])
-  assert.ok(
-    !text.includes(serverModule),
-    "Unexpected server code in SPFx bundle: " + serverModule,
+if (process.argv.includes("--shared-only")) {
+  console.log("PASS: React 18.3.1 and shared dependency boundaries.");
+} else {
+  await checkSpfxArtifacts();
+  console.log(
+    "PASS: React 18.3.1, shared dependency boundaries and SPFx package artifacts.",
   );
-assert.ok(
-  !text.includes("react.production.min.js"),
-  "SPFx does not embed a React runtime",
-);
-console.log(
-  "PASS: UI/host imports resolve to React 18.3.1; SPFx runtime externals are pinned; recursive shared import and ESM/CJS dependency boundaries are clean. Legacy SPFx internal build dependencies are isolated.",
-);
+}
+
+/** SPFx 产物校验。检查包身份、宿主提供的 React 和 bundle 中的 client 依赖。 */
+async function checkSpfxArtifacts() {
+  // SPFx 的 manifest 应声明由 SharePoint 提供的 React 组件；bundle 应含共享界面的提示文案。
+  // 再检查 bundle 中是否出现已知 React runtime 文件名。
+  const manifest = await json(
+    "apps/spfx/dist/125b85bf-862e-4c47-b499-c56fc875169c.manifest.json",
+  );
+  const spfx = await json("apps/spfx/config/package-solution.json");
+  assert.equal(spfx.solution.id, "6b548792-d67e-40d6-8bea-9050d4a80656");
+  assert.equal(
+    spfx.paths.zippedPackage,
+    "solution/graph-permissions-explorer.sppkg",
+  );
+  assert.equal(manifest.id, "125b85bf-862e-4c47-b499-c56fc875169c");
+  assert.equal(manifest.preconfiguredEntries.length, 1);
+  assert.equal(
+    manifest.preconfiguredEntries[0].properties.apiBaseUrl,
+    "http://localhost:3000/api/v1",
+  );
+  const targetPackages = await readdir(
+    new URL("apps/spfx/sharepoint/solution/", root),
+  );
+  assert.deepEqual(
+    targetPackages.filter((name) => name.endsWith(".sppkg")),
+    ["graph-permissions-explorer.sppkg"],
+  );
+  assert.equal(
+    manifest.loaderConfig.scriptResources["@microsoft/sp-http"].type,
+    "component",
+  );
+  for (const name of ["react", "react-dom", "react-dom/client"]) {
+    assert.equal(manifest.loaderConfig.scriptResources[name].type, "component");
+    assert.equal(manifest.loaderConfig.scriptResources[name].version, "18.3.1");
+  }
+  const bundle =
+    manifest.loaderConfig.scriptResources["permissions-explorer-web-part"].path;
+  const text = await readFile(
+    new URL(`apps/spfx/dist/${bundle}`, root),
+    "utf8",
+  );
+  assert.ok(
+    text.includes("No catalog imported yet."),
+    "SPFx includes shared shell",
+  );
+  // 两种 client 的校验分支都必须进入生产 bundle，Node 写入端留在离线工具或 API 内。
+  for (const message of [
+    "Invalid catalog API response.",
+    "Catalog schema version is not supported.",
+  ])
+    assert.ok(text.includes(message), "Missing catalog client in SPFx bundle");
+  for (const serverModule of [
+    "@nestjs/",
+    "better-sqlite3",
+    "@graph/catalog-source",
+    "typeorm",
+    "node:fs",
+  ])
+    assert.ok(
+      !text.includes(serverModule),
+      "Unexpected server code in SPFx bundle: " + serverModule,
+    );
+  assert.ok(
+    !text.includes("react.production.min.js"),
+    "SPFx does not embed a React runtime",
+  );
+}

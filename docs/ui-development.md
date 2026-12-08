@@ -159,7 +159,6 @@ curl, localhost Vite, development workbench or package build results.
 npm run typecheck
 npm test
 npm run build
-npm run check:react
 npm run test:browser
 ```
 
