@@ -21,7 +21,7 @@ PERMISSIONS_OUTPUT_NAME=21v
 
 在仓库根目录执行 `npm run prepare:data`。命令清洗并校验全部输入，在 `data/21v/` 生成 `catalog-resources.json` 和 `permissions-<appId>.json`。目录已存在时依次使用 `data/21v-2/`、`data/21v-3/`。生成成功后，命令将 `.env` 中的 `PERMISSIONS_CONFIG` 更新为实际的清单路径。若当前 shell 已导出同名变量，导入和导出仍优先使用 shell 中的值。
 
-生成的清单默认按 family 浏览。提交或发布前，请确认每份导出的来源和公开 Resource App ID，并检查保留的字段文本。审查通过后可执行 SQLite 导入或 JSON 导出。使用独立 SQLite 数据库可以分别查询商业云和新数据，配置方法见[目录操作说明](../docs/catalog-operations.md)。
+生成清单时，命令按公开 Resource App ID 复用 Commercial 清单中的分类和显示名称。Microsoft Graph 写入 `"classification": { "mode": "graph" }`，启用 Graph category 浏览。SharePoint 写入 `"displayName": "SharePoint Online"`。没有分类规则的 resource 默认按 family 浏览。提交或发布前，请确认每份导出的来源和公开 Resource App ID，并检查保留的字段文本。审查通过后可执行 SQLite 导入或 JSON 导出。使用独立 SQLite 数据库可以分别查询商业云和新数据，配置方法见[目录操作说明](../docs/catalog-operations.md)。
 
 允许列表包含顶层的 `appId`、`appDisplayName`、`displayName`，以及三个 permission 集合中的以下字段。
 

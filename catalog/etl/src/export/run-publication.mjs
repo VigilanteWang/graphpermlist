@@ -1,5 +1,5 @@
 /** 离线目录发布命令。解析参数、显示校验结果并设置退出码。 */
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -8,13 +8,13 @@ import {
 } from "@graph/catalog-json/validation";
 import { generate, verify } from "./publish-catalog.mjs";
 
-const DEFAULT_EXPORT_DIRECTORY = fileURLToPath(
-  new URL("../../../../release/json-data/", import.meta.url),
+const SHAREPOINT_RELEASE_DIRECTORY = fileURLToPath(
+  new URL("../../../../release/permissions/", import.meta.url),
 );
 const USAGE =
   "Usage: catalog-json export [--output <directory>] [--generated-at <ISO UTC>] | verify --output <directory>";
 
-/** 命令行主函数。export 默认发布到仓库的 release/json-data，verify 检查 --output 指定的现有文件。 */
+/** 命令行主函数。无参数导出生成 SharePoint 发布目录，显式 --output 直接指定快照目录。 */
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -24,7 +24,9 @@ async function main() {
   const specifiedTime = values["generated-at"];
   const output =
     values.output ??
-    (command === "export" ? DEFAULT_EXPORT_DIRECTORY : undefined);
+    (command === "export"
+      ? join(SHAREPOINT_RELEASE_DIRECTORY, "catalog")
+      : undefined);
   if (
     !output?.trim() ||
     (command !== "export" && command !== "verify") ||
@@ -42,6 +44,9 @@ async function main() {
           specifiedTime === undefined
             ? new Date().toISOString()
             : new Date(specifiedTime).toISOString(),
+          values.output === undefined
+            ? join(SHAREPOINT_RELEASE_DIRECTORY, "source.json")
+            : undefined,
         );
   const { manifest, snapshot, byteLength } = result;
   const definitions = snapshot.resources.flatMap(

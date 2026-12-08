@@ -15,8 +15,16 @@ import {
   loadPermissionsSources,
   sanitizePermissionsData,
 } from "@graph/catalog-source";
+import commercialCatalog from "../data/commercial/catalog-resources.json" with { type: "json" };
 
 const MANIFEST = "catalog-resources.json";
+// 按公开 App ID 复用 Commercial 清单的分类和显示名称。文件名和摘要始终从本次输入生成。
+const resourceMetadata = new Map(
+  commercialCatalog.resources.map(({ appId, classification, displayName }) => [
+    appId.toLowerCase(),
+    { classification, displayName },
+  ]),
+);
 
 /** 将 JSON 序列化成实际写入磁盘和计算 SHA-256 的 UTF-8 字节。 */
 function jsonBytes(value) {
@@ -67,7 +75,12 @@ async function prepareSources(inputDirectory, staging) {
     const output = jsonBytes(source);
     await writeFile(join(staging, fileName), output);
     const sha256 = createHash("sha256").update(output).digest("hex");
-    resources.set(appId, { appId, fileName, sha256 });
+    resources.set(appId, {
+      appId,
+      fileName,
+      sha256,
+      ...resourceMetadata.get(appId),
+    });
   }
   return [...resources.keys()].sort().map((appId) => resources.get(appId));
 }

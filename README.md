@@ -127,7 +127,7 @@ npm run build
 npm run export:json
 ```
 
-默认从三份脱敏源生成 schema 3 快照 `catalog-<version>.json` 和版本指针 `current.json`。命令校验通过后将文件发布到 `release/json-data/`，可用 `-- --output <directory>` 改写输出路径。导出无需启动 API 或打开 SQLite。准备新数据时，用 `npm run prepare:data` 清洗原始导出并生成资源清单。SQLite 导入和 JSON 导出都读取 `.env` 中的 `PERMISSIONS_CONFIG`。只处理 Graph 时，可指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。参见[数据准备](data/README.md#准备并审查源文件)、[两宿主配置](docs/catalog-hosts.md)及[发布和回退](docs/catalog-operations.md#offline-json-publication)。
+默认从三份脱敏源生成 schema 3 快照 `catalog-<version>.json` 和版本指针 `current.json`，校验后发布到 `release/permissions/catalog/`，并生成 SharePoint 的选源文件 `release/permissions/source.json`。指定 `-- --output <directory>` 时，快照和指针直接导出到该目录。导出无需启动 API 或打开 SQLite。准备新数据时，用 `npm run prepare:data` 清洗原始导出并生成资源清单。SQLite 导入和 JSON 导出都读取 `.env` 中的 `PERMISSIONS_CONFIG`。只处理 Graph 时，可指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。参见[数据准备](data/README.md#准备并审查源文件)、[两宿主配置](docs/catalog-hosts.md)及[发布和回退](docs/catalog-operations.md#offline-json-publication)。
 
 ## 本地验证与交付状态
 

@@ -94,7 +94,16 @@ test("prepares default and custom inputs and selects each new catalog", async (t
     const appIds = resources.map(({ appId }) => appId);
     assert.deepEqual(appIds, [...appIds].sort());
     assert.equal((await loadPermissionsSources({ configPath })).length, count);
-    for (const { appId, fileName, sha256 } of resources) {
+    for (const {
+      appId,
+      fileName,
+      sha256,
+      classification,
+      displayName,
+    } of resources) {
+      const expected = fixture.resources.find((entry) => entry.appId === appId);
+      assert.deepEqual(classification, expected.classification);
+      assert.equal(displayName, expected.displayName);
       assert.equal(fileName, `permissions-${appId}.json`);
       const written = await readFile(join(directory, "data", folder, fileName));
       assert.equal(createHash("sha256").update(written).digest("hex"), sha256);

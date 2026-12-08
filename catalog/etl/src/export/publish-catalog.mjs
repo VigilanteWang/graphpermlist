@@ -1,4 +1,4 @@
-/** 离线目录的快照编码、暂存验证、不可变文件和 current.json 发布流程。 */
+/** 离线目录的快照编码、暂存验证和 JSON 发布流程。 */
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import {
@@ -91,8 +91,8 @@ export async function verify(directory) {
   return { manifest, snapshot, byteLength: bytes.length };
 }
 
-/** 本地发布流程。先在暂存目录校验两个文件，放好快照后再替换 current.json。 */
-async function publish(directory, manifest, bytes) {
+/** 本地发布流程。先发布已验证的快照和 current.json，再发布可选的 SharePoint 选源文件。 */
+async function publish(directory, manifest, bytes, sourceConfigPath) {
   await mkdir(directory, { recursive: true });
   const stage = await mkdtemp(join(directory, ".catalog-stage-"));
   try {
@@ -120,6 +120,19 @@ async function publish(directory, manifest, bytes) {
     }
     // 先放好快照再切换指针，让按 current.json 读目录的客户端总能找到它指向的文件。
     await rename(stagedManifest, join(directory, JSON_MANIFEST_FILE));
+    if (sourceConfigPath !== undefined) {
+      // manifestPath 从 source.json 所在目录解析，选源文件在快照就绪后原子替换。
+      const stagedSource = join(stage, "source.json");
+      await writeFile(
+        stagedSource,
+        serialize({
+          source: "json",
+          manifestPath: `catalog/${JSON_MANIFEST_FILE}`,
+        }),
+        { flag: "wx" },
+      );
+      await rename(stagedSource, sourceConfigPath);
+    }
     return verified;
   } finally {
     await rm(stage, { recursive: true, force: true });
@@ -144,8 +157,13 @@ async function loadSource() {
   }
 }
 
-/** 生成目录快照的入口。使用与 SQLite 导入相同的目录模型，另在 JSON 中记录生成时间。 */
-export async function generate(directory, generatedAt) {
+/**
+ * 目录快照生成入口。复用 SQLite 导入的目录模型，并在 JSON 中记录生成时间。
+ * @param {string} directory 快照和 current.json 的输出目录。
+ * @param {string} generatedAt 快照的 UTC 生成时间。
+ * @param {string} [sourceConfigPath] SharePoint 选源文件的路径，其所在目录包含 catalog/。
+ */
+export async function generate(directory, generatedAt, sourceConfigPath) {
   const inputs = await loadSource();
   const resources = inputs.map(
     ({ data, sha256: sourceSha256, classification, displayName, fileName }) => {
@@ -183,5 +201,5 @@ export async function generate(directory, generatedAt) {
     snapshot: `catalog-${version}.json`,
     artifactSha256: sha256(bytes),
   };
-  return publish(directory, manifest, bytes);
+  return publish(directory, manifest, bytes, sourceConfigPath);
 }

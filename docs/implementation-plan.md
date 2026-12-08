@@ -1064,11 +1064,20 @@ validate through export, and `.env` selects the second manifest. A batch with
 an invalid JSON file should leave the previous selection active. Tests used
 commercial samples. A real 21V batch and SharePoint runtime remain unverified.
 
+Newly prepared manifests inherit classification and display names from the
+commercial manifest by public resource App ID. The preparation tests passed
+(7 checks), and an isolated prepare-and-export run using all three commercial
+samples produced category browsing for Microsoft Graph and the
+`SharePoint Online` display name in the snapshot.
+
 ### JSON export command and default output
 
 `npm run export:json` builds the catalog packages, checks React and shared
 dependencies, and publishes the verified manifest and snapshot under
-`release/json-data/`. Use `-- --output <directory>` to select another location.
+`release/permissions/catalog/`. It then writes `release/permissions/source.json`
+with `source: "json"` and `manifestPath: "catalog/current.json"`. Use
+`-- --output <directory>` to publish the manifest and snapshot directly in
+another location.
 `npm run verify:json -- --output <directory>` checks an existing publication.
 `npm run build` includes the SPFx package checks.
 
@@ -1080,9 +1089,22 @@ paths for the publication and SQLite database. `npm run build` passed,
 including the SPFx package checks. The updated Chinese source comments cover
 the command behavior and what the SPFx artifact check reads.
 
-**Web Dev - JSON** serves `release/json-data/` as its Vite public directory,
+**Web Dev - JSON** serves `release/permissions/catalog/` as its Vite public directory,
 with the manifest at `/current.json`. **Rebuild Catalog** uses the default
 export path. A Chromium smoke check used the launch configuration on an
 isolated port, compared both HTTP response bodies with the files in that
 directory, and reached the Microsoft Graph browse button with only the two
 JSON catalog requests.
+
+For the SharePoint directory layout follow-up, `npm run export:json` generated
+the three files and `npm run verify:json -- --output ./release/permissions/catalog`
+verified 1,917 definitions. The generated `source.json` resolved to that manifest.
+A temporary explicit output using the same inputs and timestamp kept the flat
+layout and produced identical manifest and snapshot bytes. HTTP requests to the
+`vscode-json` Vite mode returned `/current.json` and the referenced snapshot
+byte for byte. `npm test` passed all 113 tests.
+
+For tenant review, upload the generated `permissions/` structure to the
+document library and point the Web Part to `permissions/source.json` under
+the library path. Confirm a reader can open the catalog and refresh the
+snapshot. The upload and SharePoint runtime remain unverified.

@@ -83,12 +83,15 @@ user consent further; this offline catalog cannot establish actual consentabilit
 Run from the repository root with the pinned Node and npm. The export builds the
 shared catalog code, checks React and shared dependency boundaries, and validates
 the same sanitized source as SQLite import. It verifies the manifest and snapshot
-before publishing them to `release/json-data/` by default. Pass
-`-- --output <directory>` to use another directory.
+before publishing them to `release/permissions/catalog/` by default. The same
+command generates the SharePoint configuration at `release/permissions/source.json`.
+For a catalog-only export, pass `-- --output <directory>` to write the manifest
+and snapshot directly to that directory.
 API, SQLite and SharePoint are unnecessary for generating or verifying files.
 
 ```sh
 npm run export:json
+npm run verify:json -- --output ./release/permissions/catalog
 ```
 
 JSON publication uses a resource manifest and `schemaVersion: 3`. A snapshot's

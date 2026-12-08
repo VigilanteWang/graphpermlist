@@ -3,7 +3,7 @@ export default defineConfig(({ command, mode }) => ({
   // VS Code 的 JSON 调试从网站根路径提供 export:json 默认目录里的发布文件。
   publicDir:
     command === "serve" && mode === "vscode-json"
-      ? "../../release/json-data"
+      ? "../../release/permissions/catalog"
       : undefined,
   resolve: { dedupe: ["react", "react-dom"] },
   build: {
