@@ -45,7 +45,7 @@
         "NO_COLOR": "1",
         "VITE_CATALOG_SOURCE": "json",
         "VITE_API_BASE_URL": "",
-        "VITE_CATALOG_MANIFEST_PATH": "/catalog/current.json"
+        "VITE_CATALOG_MANIFEST_PATH": "/current.json"
       },
       "serverReadyAction": {
         "action": "debugWithChrome",

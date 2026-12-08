@@ -10,9 +10,9 @@
 
 | 配置 | 执行顺序与预期结果 |
 | --- | --- |
-| **Rebuild Catalog** | 运行 `export:json` 编译目录代码并发布已校验的快照，再编译 API、执行 `db:migrate` 和 `import:data`。预期得到 `var/vscode-catalog.sqlite` 和 `release/vscode-web/catalog/current.json` 指向的快照。已有调试数据库会应用待执行的 migration。结构变动时先编写并注册对应的 migration。 |
+| **Rebuild Catalog** | 运行 `export:json` 编译目录代码并发布已校验的快照，再编译 API、执行 `db:migrate` 和 `import:data`。预期得到 `var/vscode-catalog.sqlite` 和 `release/json-data/current.json` 指向的快照。已有调试数据库会应用待执行的 migration。结构变动时先编写并注册对应的 migration。 |
 | **Web Dev - API** | 编译共享包、API 和 API 模式的网站，启动 NestJS，待 API 开始监听后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示对 `http://127.0.0.1:3000/api/v1/resources` 的请求。 |
-| **Web Dev - JSON** | 编译共享包和 JSON 模式的网站，然后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示同源 `/catalog/current.json` 和版本化快照请求，此模式只启动 Vite 和 Chrome。 |
+| **Web Dev - JSON** | 编译共享包和 JSON 模式的网站，然后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示同源 `/current.json` 和版本化快照请求。两个文件都由 Vite 从 `release/json-data/` 提供，此模式只启动 Vite 和 Chrome。 |
 
 首次启动 Web 或更新数据模型、输入数据后，先运行 **Rebuild Catalog**。SQLite 导入和 JSON 导出都读取根目录 `.env` 中的 `PERMISSIONS_CONFIG`，默认清单为 `data/commercial/catalog-resources.json`。VS Code 继承的同名环境变量优先。运行 `npm run prepare:data` 生成自定义清单后，任务会读取更新后的本地配置。
 

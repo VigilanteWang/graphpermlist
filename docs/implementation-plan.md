@@ -1079,3 +1079,10 @@ snapshot. The VS Code **Rebuild Catalog** command sequence passed with temporary
 paths for the publication and SQLite database. `npm run build` passed,
 including the SPFx package checks. The updated Chinese source comments cover
 the command behavior and what the SPFx artifact check reads.
+
+**Web Dev - JSON** serves `release/json-data/` as its Vite public directory,
+with the manifest at `/current.json`. **Rebuild Catalog** uses the default
+export path. A Chromium smoke check used the launch configuration on an
+isolated port, compared both HTTP response bodies with the files in that
+directory, and reached the Microsoft Graph browse button with only the two
+JSON catalog requests.
