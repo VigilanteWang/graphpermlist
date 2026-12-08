@@ -66,25 +66,14 @@ for concrete user actions and expected results.
 
 ## Local website
 
-Use the pinned Node/npm versions and run from the repository root:
-
-```sh
-npm ci
-npm run build:shared
-npm run build:api
-npm run db:migrate
-npm run import:data
-npm run start:api
-```
-
-In a second terminal run `npm run dev:web`, then open `http://localhost:5173`.
-The CLI and HTTP server must use the same `SQLITE_PATH`; use an isolated file when
-reviewing without changing an existing local database. No startup auto-import occurs.
-`PERMISSIONS_CONFIG` can select a custom resource manifest for the import.
+Use the [local setup and isolated database instructions](catalog-operations.md#local-setup)
+for the API-backed website. See the [website host guide](catalog-hosts.md#独立网站)
+for local JSON debugging and production builds.
 
 Home and the sidebar use the same resource list. Each resource displays its
-permission and definition counts. Its source details include the snapshot name,
-SHA-256, import time in UTC, classification version and excluded RSC count.
+permission and definition counts. Its source details include the input filename,
+its SHA-256, the UTC import or generation time, classification version and
+excluded RSC count.
 Microsoft Graph shows category cards and then families. Power BI Service and
 SharePoint Online open directly to family groups. The SharePoint / OneDrive
 category still belongs to Microsoft Graph.
@@ -111,13 +100,10 @@ category-body transition. No global element style rules are introduced.
 
 ## SPFx configuration and local HTTPS API
 
-`npm run build` produces the Vite bundle and
-`apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`. It does not deploy.
 Each instance reads its own optional source configuration, reuses its React root,
 cancels work on disposal and maps inverted themes to Fluent dark mode.
-Existing API properties remain supported. See [host configuration and upgrades](catalog-hosts.md).
-It does not reproduce the entire SharePoint palette; custom brand/palette contrast
-and SharePoint theme variants remain part of the actual tenant review.
+Check custom palette contrast and theme variants in the actual tenant. See
+[SPFx package and host setup](catalog-hosts.md#sharepoint-的安装与升级).
 
 For a SharePoint HTTPS page, use a browser-trusted HTTPS endpoint. The repository
 includes a loopback-only development proxy:
@@ -155,33 +141,20 @@ curl, localhost Vite, development workbench or package build results.
 
 ## Repeatable verification and tenant boundary
 
-```sh
-npm run typecheck
-npm test
-npm run build
-npm run test:browser
-```
-
-Install Playwright Chromium with `npx playwright install chromium` if needed.
-When the default development ports are occupied, run tests in isolation:
-
-```sh
-CATALOG_TEST_API_PORT=3100 CATALOG_TEST_WEB_PORT=5273 npm run test:browser
-```
-
-Both the browser client and API checks use these ports; existing development services
-are not reused or stopped. Browser tests launch real Nest with an isolated, migrated
-in-memory SQLite database and import the real versioned snapshot. They do not touch the reviewer's local database.
-Website tests include real HTTP queries and generated static releases. The SPFx browser harness loads the production AMD bundle with a simulated page context and file transport. Browser results are
-Chromium evidence, not proof of every configured target browser/version.
+Follow the [local verification commands](catalog-operations.md#local-verification)
+to build the test prerequisites and run Chromium with dedicated ports.
+The browser tests launch Nest with a migrated in-memory SQLite database and
+import from the default resource manifest or an explicit test manifest.
+Website tests cover HTTP queries and generated static releases. The SPFx browser
+harness loads the production AMD bundle with a simulated page context and file
+transport. Record results for the tested Chromium version and harness.
 
 Actual SharePoint deployment/runtime needs an accessible test tenant and explicit
-permission to upload/install the package or attach development bundles. Neither was
-available for this stage. After authorization, follow the
+permission to upload or install the package or attach development bundles.
+After authorization, follow the
 [current host review checklist](verification/spfx-json-4-human-review.md) and record package
 load, same-data comparisons, lifecycle, theme/style isolation, keyboard and narrow
-Web Part results separately. Do not promote build/packaging evidence to tenant runtime
-acceptance. No Azure or production deployment is part of this workflow.
+Web Part results separately from the local build and browser checks.
 
 Official lifecycle reference:
 [BaseClientSideWebPart](https://learn.microsoft.com/en-us/javascript/api/sp-webpart-base/baseclientsidewebpart?view=sp-typescript-latest).

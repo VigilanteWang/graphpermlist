@@ -19,7 +19,7 @@ PERMISSIONS_RAW_DIR=./temp
 PERMISSIONS_OUTPUT_NAME=21v
 ```
 
-在仓库根目录执行 `npm run prepare:data`。命令清洗并校验全部输入，在 `data/21v/` 生成 `catalog-resources.json` 和 `permissions-<appId>.json`。目录已存在时依次使用 `data/21v-2/`、`data/21v-3/`。生成成功后，命令将 `.env` 中的 `PERMISSIONS_CONFIG` 更新为实际的清单路径。若当前 shell 已导出同名变量，导入和导出仍优先使用 shell 中的值。
+`PERMISSIONS_OUTPUT_NAME` 必填，可使用英文字母、数字、连字符和下划线。在仓库根目录执行 `npm run prepare:data`。命令清洗并校验全部输入，在 `data/21v/` 生成 `catalog-resources.json` 和 `permissions-<appId>.json`。目录已存在时依次使用 `data/21v-2/`、`data/21v-3/`。生成成功后，命令将 `.env` 中的 `PERMISSIONS_CONFIG` 更新为实际的清单路径。若当前 shell 已导出同名变量，导入和导出仍优先使用 shell 中的值。
 
 生成清单时，命令按公开 Resource App ID 复用 Commercial 清单中的分类和显示名称。Microsoft Graph 写入 `"classification": { "mode": "graph" }`，启用 Graph category 浏览。SharePoint 写入 `"displayName": "SharePoint Online"`。没有分类规则的 resource 默认按 family 浏览。提交或发布前，请确认每份导出的来源和公开 Resource App ID，并检查保留的字段文本。审查通过后可执行 SQLite 导入或 JSON 导出。使用独立 SQLite 数据库可以分别查询商业云和新数据，配置方法见[目录操作说明](../docs/catalog-operations.md)。
 
@@ -65,10 +65,10 @@ PERMISSIONS_OUTPUT_NAME=21v
    }
    ```
 
-   例如，`Report.Read.All` 按 family 映射归到 `reports`，`Report.Admin` 按完整 value 特例归到 `administration`。特例可省略 `family`，此时沿用默认的 `Report`。`exactMatches` 整体可省略。只用于特例的 category 可省略 `families` 或写空数组，但必须有特例指向它。同一 family 和同一完整 value 在各自的规则表里只能登记一次。特例的 `category` 必须是本 resource 已声明的 category 或 `uncategorized`。
+   例如，`Report.Read.All` 按 family 映射归到 `reports`，`Report.Admin` 按完整 value 特例归到 `administration`。特例可省略 `family`，此时沿用默认的 `Report`。`exactMatches` 整体可省略。只用于特例的 category 可省略 `families` 或写空数组，但必须有特例指向它。同一 family 和同一完整 value 在各自的规则表里只能登记一次。特例的 `category` 必须是本 resource 已声明的 category 或 `uncategorized`。旧清单中的 `"mode": "categories"` 会按 `custom-categories` 读取，可以继续用于导入和导出。
 
 3. 对 SQLite 执行迁移和导入，或导出并校验一份 JSON 发布文件。导入和导出都会校验源文件。自定义清单用 `PERMISSIONS_CONFIG` 指定，可以填写相对于命令工作目录的路径，也可以填写绝对路径。清单中登记的源文件名相对于清单自身所在的目录解析。
 
-必须提供全部三个 permission 数组。Application 和 Delegated 可以各自为空，但合计至少要有一条普通定义。RSC 数组可以为空。导入和导出都会拒绝额外字段、格式无效的记录、App ID 或摘要不匹配，以及同一集合内重复的 ID。不同 GUID 可以使用同一个 value，目录会把它们保留为独立定义，并在界面上合并到同一行。离线发布还会应用浏览器使用的序列化文件大小和集合条数限制。使用 `verify:json` 检查待发布文件是否符合这些限制。参见[发布限制](../docs/catalog-operations.md#offline-json-publication)。
+必须提供全部三个 permission 数组。Application 和 Delegated 可以各自为空，但合计至少要有一条普通定义。RSC 数组可以为空。导入和导出都会拒绝额外字段、格式无效的记录、App ID 或摘要不匹配，以及同一集合内重复的 ID。不同 GUID 可以使用同一个 value，目录会把它们保留为独立定义，并在界面上合并到同一行。离线发布还会应用浏览器使用的序列化文件大小和集合条数限制。使用 `npm run verify:json -- --output <directory>` 检查发布目录。参见[发布限制](../docs/catalog-operations.md#offline-json-publication)。
 
 如果只导入或发布 Graph，请从[默认清单](commercial/catalog-resources.json)复制 Graph 条目，在源文件旁创建一份单项清单，然后用 `PERMISSIONS_CONFIG` 指向它。更换已审查的源文件时，更新条目中的 SHA-256。参见[目录操作说明](../docs/catalog-operations.md#offline-json-publication)。

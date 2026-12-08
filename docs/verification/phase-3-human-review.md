@@ -1,10 +1,15 @@
 # Stage #5 human-review checklist
 
+This is the [historical checklist at 53d85a1](https://github.com/VigilanteWang/graphpermlist/blob/53d85a1af7d2201a13966939eb2230f99d10dba5/docs/verification/phase-3-human-review.md).
+Use that commit to reproduce the commands and expected results below. Pending items
+reflect the stage handoff.
+
 Parent: [#2](https://github.com/VigilanteWang/graphpermlist/issues/2).
 Stage PR: [#9](https://github.com/VigilanteWang/graphpermlist/pull/9).
 Stage: [#5](https://github.com/VigilanteWang/graphpermlist/issues/5).
-Read the stage PR, [verification](phase-3.md), [UI guide](../ui-development.md),
-[API contract](../api-contract.md), and the latest issue bodies first.
+Read the stage PR, [verification](https://github.com/VigilanteWang/graphpermlist/blob/53d85a1af7d2201a13966939eb2230f99d10dba5/docs/verification/phase-3.md),
+[UI guide](https://github.com/VigilanteWang/graphpermlist/blob/53d85a1af7d2201a13966939eb2230f99d10dba5/docs/ui-development.md),
+and [API contract](https://github.com/VigilanteWang/graphpermlist/blob/53d85a1af7d2201a13966939eb2230f99d10dba5/docs/api-contract.md).
 
 Record **pass / change needed / blocked** per section, with reproducible steps and
 sanitized screenshots/network evidence. Do not include tenant IDs, credentials,

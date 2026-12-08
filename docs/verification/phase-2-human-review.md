@@ -1,16 +1,16 @@
 # 阶段 #4 人工审核清单
 
-对应 PR：[#8](https://github.com/VigilanteWang/graphpermlist/pull/8)。本阶段审核真实数据导入、分类、SQLite 和四个只读 API；完整权限浏览界面属于 #5。
+这是 [PR #8](https://github.com/VigilanteWang/graphpermlist/pull/8) 在 [b13d5c9 的历史验收清单](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/docs/verification/phase-2-human-review.md)。下列命令、结果和待验项均对应那次交付。本阶段审核真实数据导入、分类、SQLite 和四个只读 API，完整权限浏览界面属于 #5。
 
 ## 1. 先看交付证据与分类决策
 
-- 看 PR diff、[验证记录](https://github.com/VigilanteWang/graphpermlist/blob/codex/phase-2-catalog-api/docs/verification/phase-2.md)、[API 契约](https://github.com/VigilanteWang/graphpermlist/blob/codex/phase-2-catalog-api/docs/api-contract.md)和[分类依据](https://github.com/VigilanteWang/graphpermlist/blob/codex/phase-2-catalog-api/docs/classification.md)。重点判断分类是否合理，尤其精确名称覆盖和 Uncategorized 中的未决项。
+- 看 PR diff、[验证记录](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/docs/verification/phase-2.md)、[API 契约](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/docs/api-contract.md)和[分类依据](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/docs/classification.md)。重点判断分类是否合理，尤其精确名称覆盖和 Uncategorized 中的未决项。
 - 当前快照有 1,664 个普通定义、1,036 个合并名称，4 个禁用定义，排除 RSC 60。189 个定义 / 113 个名称保留在 Uncategorized，须确认这种保守归类可以接受；这些数字不是未来输入的固定限制。
 - 确认没有提交个人数据、来源租户元数据、凭据、本机绝对路径或 SQLite 文件；没有启用 synchronize、在线 Graph 采集或授权操作。
 
 ## 2. 自己迁移、导入并检查幂等
 
-使用 PR 分支和 `.nvmrc` 指定的 Node，以及 npm 10.9.2，在仓库根目录执行：
+检出 `b13d5c94887061f57e14c165fbc37cff45a57663`，使用 `.nvmrc` 指定的 Node 和 npm 10.9.2，在仓库根目录执行以下命令。
 
 ```sh
 npm ci

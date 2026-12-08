@@ -1,53 +1,23 @@
 # Project instructions
 
-Read the latest active parent issue and current stage issue, then docs/implementation-plan.md.
-For the SharePoint JSON increment, read #11, the current #12, #13, #18, #14 or #15 stage, relevant #2
-baseline, and docs/sharepoint-json-plan.md. #2 remains the historical V1 baseline.
-Work one stage at a time. Use an independent stage branch/PR based on updated main.
-Do not merge, close issues, deploy, or start the next stage without authorization.
+Check the working tree and remote baseline. Read the applicable parent and stage issues and the `docs/implementation-plan.md` for scope, evidence and handoff. Use an independent branch and PR based on verified, updated `main` for each authorized stage. Preserve existing work. Merging, closing issues, deploying, uploading tenant files and starting another stage require authorization.
 
-V1 is a global-cloud, English, read-only local permissions catalog. No login,
-live Graph collection, tenant grants, RSC UI, Azure infrastructure or production deployment.
-Keep Nest's default Express adapter, TypeORM/better-sqlite3 and synchronize:false.
-UI uses Fluent UI v9 and React 18.3.1 peers; host adapters own React roots and configuration.
-Shared packages must not import SPFx context or identity clients. Scope styles locally.
-The default input manifest is data/commercial/catalog-resources.json. PERMISSIONS_CONFIG
-selects a custom resource manifest for SQLite import and schema 2 JSON export.
-Both commands validate already sanitized inputs. A manifest can contain one or
-more resources. Never invent missing input, import fixtures as production data,
-or commit credentials or local databases.
-The #11 increment adds SharePoint-library JSON while retaining the API product.
-The website and existing SPFx share one UI via a neutral CatalogClient.
-Keep one SPFx solution, Web Part and sppkg with existing IDs and output.
-Host configuration selects the client in #14. SharePoint file access and identity
-stay in the host; browser query code cannot import write-side or Node-only modules.
-No customer Azure resources, tenant uploads or deployment are implied.
-Work only on the authorized stage: #12 contracts/core, #13 JSON tools/client,
-#18 module boundaries and multi-resource catalogs, #14 host configuration and
-SharePoint JSON transport, #15 final review/runtime acceptance.
-Code, documentation, fixtures and retained logs must not contain personal data, tenant
-identifiers, credentials or personal absolute paths. Public resource/permission IDs are valid.
+The main agent owns manifests, the lockfile, shared contracts, integration and Git operations. Delegate bounded, independent work when useful. Avoid concurrent edits to shared files and branch switching in the shared checkout. Record commands, observed results, limitations and handoff in the plan. When the stage issue can be updated, publish reviewer steps, expected results and pending checks there. Record local tests, package inspection and real SharePoint runtime separately.
 
-Use Node from .nvmrc and npm 10.9.2. Run from the repository root:
+## Architecture and data
 
-- npm ci
-- npm run db:migrate / npm run import:data
-- npm run typecheck
-- npm test
-- npm run build
-- npm run test:browser (requires Playwright Chromium)
-- npm run start:api / npm run dev:web (separate terminals)
+- Keep the global-cloud catalog read-only and the product UI, errors, official permission text and contracts in English. Login, live Graph collection, tenant grants, RSC UI, customer Azure resources and production deployment require separate scope.
+- Keep Nest's default Express adapter, TypeORM with `better-sqlite3`, explicit migrations and `synchronize: false`.
+- Use one shared Fluent UI v9 interface with React 18.3.1 peer dependencies. Hosts own React roots, source configuration, identity and SharePoint file access. The shared UI receives a neutral `CatalogClient` and scopes styles locally. Keep host context and identity clients out of shared packages, and Node-only and write-side modules out of browser dependencies. Retain one SPFx solution, Web Part and package with their established identifiers and output.
+- SQLite import and JSON export validate sanitized inputs using the default `data/commercial/catalog-resources.json` manifest or one selected by `PERMISSIONS_CONFIG`. Manifests may contain one or more resources. Preserve source provenance and digests. Never invent missing sources or use fixtures as production data. Keep credentials, personal data, tenant identifiers, personal absolute paths and local databases out of versioned material. Public resource and permission IDs are allowed.
 
-The main agent owns manifests, lockfile, contracts, integration and Git operations.
-Delegate bounded independent files only when useful; no shared-file concurrent writes
-or branch switching by subagents. Model availability depends on the current environment;
-use GPT-6.2 Sol / high for the main conversation and GPT-6.2 Sol / low or medium
-for execution subagents where supported. Verify overrides or report limitations; do not
-change global agent settings.
-Update the plan with actual commands, results, limitations and handoff before stopping.
-At every stage completion, comment an actionable human-review checklist on that stage
-issue and record it in the plan; include steps, expected results and unverified scope.
-SPFx package build success is not proof of runtime acceptance in SharePoint.
+## TypeScript
+
+For new and changed code, prefer inference and precise domain types, and reuse existing contracts. Treat unchecked external JSON, HTTP responses and caught errors as `unknown` at the boundary. Reuse existing runtime validators or narrow with type guards before using these values. Avoid `any`, double assertions and non-null assertions that bypass type checking. When third-party typings require `any`, confine it to the smallest adapter boundary and explain why. Use explicit types for known structures and pass narrowed values downstream.
+
+## Build and checks
+
+Use the Node version in `.nvmrc` and npm 10.9.2 from the repository root. Run `npm ci` for a clean install. `docs/catalog-operations.md` lists prerequisites for `db:migrate`, `import:data`, `start:api`, `export:json` and `verify:json`. Use isolated SQLite and output paths for verification. Run the relevant checks from `npm run typecheck`, `npm test`, `npm run build` and `npm run test:browser`. Browser tests require Chromium and built artifacts. See `docs/catalog-hosts.md` for development, source selection and package checks.
 
 ## 中文源码注释要求
 

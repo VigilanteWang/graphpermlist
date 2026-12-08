@@ -19,7 +19,7 @@ Before implementation, the merged main passed:
 | ---------------------- | ---------------------------------------------------- | ------------------------------------------- |
 | `npm ci`               | Exact lockfile accepted; native better-sqlite3 loads | [install](phase-2/baseline-install.log.txt) |
 | `npm run verify:data`  | Expected digest; 788/876/60, disabled 2/2/0          | Repeated via source-loader tests below      |
-| `npm run typecheck`    | Passed                                               | [types](phase-2/baseline-typecheck.log.txt) |
+| `npm run typecheck`    | Passed                                               | [types](clean-typecheck.log.txt)            |
 | `npm test`             | 6/6 passed                                           | [tests](phase-2/baseline-tests.log.txt)     |
 | `npm run build`        | API/Vite/SPFx build/package passed                   | [build](phase-2/baseline-build.log.txt)     |
 | `npm run test:browser` | 2/2 passed                                           | [browser](phase-2/baseline-browser.log.txt) |
@@ -30,15 +30,19 @@ restriction, not a product failure. No dependency/toolchain changes were needed.
 
 After implementation, all required stage checks passed:
 
-| Command                | Result                                                        | Transcript                                                   |
-| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `npm run verify:data`  | Same source digest and counts; shared prebuild/CLI validation | [data](phase-2/data.log.txt); source-loader/full-field tests |
-| `npm test`             | 14 tests, 0 failures                                          | [API/CLI/transaction tests](phase-2/api-tests.log.txt)       |
-| `npm run typecheck`    | All workspaces and typed fixtures passed                      | [types](phase-2/typecheck.log.txt)                           |
-| `npm run build`        | Shared/API/Vite/SPFx production build, lint and .sppkg passed | [build](phase-2/build.log.txt)                               |
-| `npm run check:react`  | React 18.3.1 / SPFx external boundaries preserved             | [boundaries](phase-2/boundaries.log.txt)                     |
-| `npm run test:browser` | 2 Chromium tests passed, real Nest/Vite, 360px, error/retry   | [browser](phase-2/browser.log.txt)                           |
-| `git diff --check`     | Passed                                                        | No whitespace errors                                         |
+| Command                | Result                                                        | Transcript                                                 |
+| ---------------------- | ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `npm run verify:data`  | Same source digest and counts; shared prebuild/CLI validation | [data](clean-data.log.txt); source-loader/full-field tests |
+| `npm test`             | 14 tests, 0 failures                                          | [API/CLI/transaction tests](phase-2/api-tests.log.txt)     |
+| `npm run typecheck`    | All workspaces and typed fixtures passed                      | [types](clean-typecheck.log.txt)                           |
+| `npm run build`        | Shared/API/Vite/SPFx production build, lint and .sppkg passed | [build](phase-2/build.log.txt)                             |
+| `npm run check:react`  | React 18.3.1 / SPFx external boundaries preserved             | [boundaries](clean-boundaries.log.txt)                     |
+| `npm run test:browser` | 2 Chromium tests passed, real Nest/Vite, 360px, error/retry   | [browser](phase-2/browser.log.txt)                         |
+| `git diff --check`     | Passed                                                        | No whitespace errors                                       |
+
+The baseline and post-implementation typechecks were separate runs with identical
+transcripts. Those transcripts and the post-implementation data and boundary
+transcripts match the retained [phase 1 copies](phase-1.md) byte for byte.
 
 Manual CLI smoke against an isolated SQLite file executed `npm run db:migrate`,
 then `npm run import:data` twice. It applied `CatalogSchema1794528000000`, imported
@@ -115,7 +119,7 @@ is claimed. No issue was closed, PR merged or deployment performed.
 ## TypeScript configuration follow-up — 2026-11-16
 
 Applied on the existing stage 2 branch under Node 22.16.0 / npm 10.9.2 /
-TypeScript 5.8.3. See the [maintained configuration baseline](../../README.md#typescript-与浏览器兼容基线).
+TypeScript 5.8.3. See the [stage configuration baseline](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/README.md#typescript-与浏览器兼容基线).
 The root config no longer selects one module system for every host. API and typed
 fixtures use NodeNext; API explicitly retains CommonJS. Shared packages use NodeNext
 with `type: module` and retain ES2020 output. Web uses ESNext/Bundler, ES2022 target

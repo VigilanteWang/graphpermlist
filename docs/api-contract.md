@@ -1,6 +1,6 @@
 # Read-only API v1 contract
 
-Implemented in #4. The Nest API and HTTP client share the
+The Nest API and HTTP client share the
 [HTTP response types](../common/contracts/src/catalog-api-model.ts).
 Migrate, import and start using [catalog operations](catalog-operations.md).
 A migrated database without an import exposes **not imported** state. No catalog
@@ -35,7 +35,7 @@ or empty category returns a ready empty list. No pagination in V1.
 | ---------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `q`                    | string, max 500, default empty                 | Trim and search case-insensitively in value, GUID, official titles/admin and user consent text |
 | `category`             | stable category slug, max 100                  | Exact main category; unknown slug has no matches                                               |
-| `family`               | exact family key, max 256                      | Full prefix before first dot; OIDC uses `OpenID permissions`                                   |
+| `family`               | exact family key, max 256                      | Use the key returned by the families route, including classification overrides                 |
 | `permissionType`       | `Delegated` or `Application`                   | Exact type, case-sensitive                                                                     |
 | `adminConsentRequired` | literal `true` or `false`; default unspecified | Type-specific consent rule                                                                     |
 | `showDisabled`         | literal `true` or `false`; default false       | Include disabled definitions; not a disabled-only filter                                       |
@@ -77,7 +77,10 @@ The families response contains `items` of `{ category, family }` without
 counts. A pair must be referenced by at least one ordinary definition.
 Disabled definitions count as references. The same family name may appear
 in multiple categories. Clients can filter, deduplicate and sort the display
-options within the current scope.
+options within the current scope. The default key comes from the prefix
+before the first dot. Graph OIDC permissions use `OpenID permissions`.
+Classification can override the family for an exact permission value.
+See the [resource manifest rules](../data/README.md#登记已审查的新-resource).
 
 `permissionCount` counts merged names; `definitionCount` counts matching definitions.
 Resource counts use default filters. Categories/list aggregate and category item counts
@@ -117,3 +120,10 @@ error states separately. API errors are not transformed into an empty imported c
 The shared UI reads each resource summary directly from `/resources`. HTTP
 family navigation requires `GET /resources/{resourceId}/families`; its errors
 are surfaced through the usual request error and retry behavior.
+
+## Client compatibility
+
+Permission list and detail definitions retain `adminConsentRequired` and omit
+`adminConsentRule`. Some older HTTP clients require the omitted field. Use the
+[host upgrade and rollback checks](catalog-hosts.md#api-客户端与服务端的升级和回退)
+to verify the client and API combination before switching versions.

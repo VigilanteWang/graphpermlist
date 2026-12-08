@@ -85,16 +85,21 @@ personal path, Graph token, login, Docker or separate database service was neede
 | Actual command/action                                                                                  | Result                                                                                                                                | Retained evidence                                                                 |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `npm ci`                                                                                               | 1,424 packages; exit 0                                                                                                                | [Install](phase-4/00-install.log.txt)                                             |
-| `npm run verify:data`                                                                                  | Correct pinned SHA256, 788/876/60 collections, 4 disabled                                                                             | [Data](phase-4/01-verify-data.log.txt)                                            |
-| `npm run typecheck`                                                                                    | All workspaces/tests pass; repeated after UI fix                                                                                      | [Final typecheck](phase-4/09-final-typecheck.log.txt)                             |
+| `npm run verify:data`                                                                                  | Correct pinned SHA256, 788/876/60 collections, 4 disabled                                                                             | [Data](phase-3/data.log.txt)                                                      |
+| `npm run typecheck`                                                                                    | All workspaces/tests pass; repeated after UI fix                                                                                      | [Typecheck](phase-3/typecheck.log.txt)                                            |
 | `npm test`                                                                                             | 14 tests pass, including isolated SQLite/HTTP/CLI and failure rollback                                                                | [Tests](phase-4/03-test.log.txt)                                                  |
 | `npm run build`                                                                                        | Shared/API/Vite/SPFx production build, lint and .sppkg pass; repeated after UI fix                                                    | [Final build](phase-4/10-final-build.log.txt)                                     |
-| `npm run check:react`                                                                                  | Shared host boundary and React checks pass                                                                                            | [Boundaries](phase-4/05-check-react.log.txt)                                      |
+| `npm run check:react`                                                                                  | Shared host boundary and React checks pass                                                                                            | [Boundaries](phase-3/boundaries.log.txt)                                          |
 | `SQLITE_PATH=./var/phase4-clean.sqlite npm run db:migrate`                                             | Explicit versioned schema applied                                                                                                     | [Migration](phase-4/06-db-migrate.log.txt)                                        |
 | Same SQLite path, `npm run import:data` twice                                                          | 1,664 definitions, same version reused on second run                                                                                  | [First](phase-4/07-import-data.log.txt), [second](phase-4/08-import-data.log.txt) |
 | `PORT=3217 CORS_ORIGINS=http://localhost:5317 SQLITE_PATH=./var/phase4-clean.sqlite npm run start:api` | New HTTP process reads persisted CLI database; health/resources/categories/permissions/Mail.Read and GET/OPTIONS CORS assertions pass | [HTTP summary](phase-4/11-persisted-http.json)                                    |
 | `CATALOG_TEST_API_PORT=3216 CATALOG_TEST_WEB_PORT=5316 npm run test:browser`                           | 24/24 real Chromium tests pass in 28.2s                                                                                               | [Browser](phase-4/12-browser.log.txt)                                             |
 | Chinese comment audit and `git diff --check`                                                           | Pass                                                                                                                                  | [Audit](phase-4/comment-audit.json)                                               |
+
+The first and final typechecks were separate runs with identical transcripts.
+Both, along with the data and boundary transcripts, match the linked stage #5
+copies byte for byte. The [initial command record](phase-4/commands.json) still
+records the phase 4 commands and timings.
 
 The HTTP smoke used Python stdlib subprocess/urllib assertions and stopped only its
 own API process. Read endpoints: `/api/v1/health`, `/resources`,
@@ -155,8 +160,9 @@ No behavior was changed solely to add comments. See [audit](phase-4/comment-audi
 
 Screenshots from the final real-data run: [Home](phase-4/catalog-home.png),
 [categories](phase-4/catalog-categories.png), [service](phase-4/catalog-category.png),
-[narrow details](phase-4/catalog-details-narrow.png). Home was visually checked for
-current counts, resource cards and retained sidebar layout.
+and [narrow details](phase-3/catalog-details-narrow.png), whose bytes match the
+stage #5 screenshot. Home was visually checked for current counts, resource cards
+and retained sidebar layout.
 
 ## Handoff
 

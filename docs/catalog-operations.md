@@ -1,7 +1,12 @@
 # Local catalog operations
 
-Run from the repository root with the pinned Node/npm versions. No database server,
-Docker, tenant credentials or Graph connection is required.
+Run from the repository root with the Node version in `.nvmrc` and npm 10.9.2.
+The local catalog runs with SQLite and sanitized source files.
+
+## Local setup
+
+On a clean checkout, install dependencies and build the shared packages and API
+before migration, import or startup. These commands run the compiled API from `dist`.
 
 ```sh
 npm ci
@@ -12,17 +17,22 @@ npm run import:data
 npm run start:api
 ```
 
-Keep the API terminal running. In a second terminal run `npm run dev:web`.
-The default website uses this HTTP API. See [host configuration](catalog-hosts.md) for JSON mode.
+Keep the API terminal running. In a second terminal run `npm run dev:web` and
+open `http://localhost:5173`. The API listens at `127.0.0.1:3000` and the website
+requests `http://localhost:3000/api/v1` with the default settings. API CORS allows
+`http://localhost:5173` by default. Use the same `SQLITE_PATH` for migration,
+import and startup. Import runs explicitly. See [host configuration](catalog-hosts.md)
+for JSON mode and VS Code debugging.
 
 The root `.env.example` documents HTTP, SQLite, and catalog input settings.
 Copy it to `.env` for local settings. SQLite import and JSON export read
 `PERMISSIONS_CONFIG` from the root `.env` when run from the repository root.
 An exported variable takes precedence. Relative paths resolve from the working
-directory. The default manifest is `data/commercial/catalog-resources.json`.
+directory. The [default manifest](../data/commercial/catalog-resources.json)
+selects Microsoft Graph, Power BI Service and SharePoint Online.
 Use [`npm run prepare:data`](../data/README.md#准备并审查源文件) to sanitize raw
 exports, generate a manifest, and select it in `.env`. Keep original exports
-and SQLite databases local.
+and SQLite databases local. Use a separate `SQLITE_PATH` for isolated verification.
 
 ## Migration and import
 
@@ -62,6 +72,10 @@ curl 'http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-00000000000
 curl http://localhost:3000/api/v1/resources/00000003-0000-0000-c000-000000000000/permissions/Mail.Read
 ```
 
+These examples exercise all five catalog routes. For upgrade or rollback,
+check the responses through each candidate website or Web Part HTTP client
+as well. See the [host compatibility steps](catalog-hosts.md#api-客户端与服务端的升级和回退).
+
 Use `permissionType=Application&adminConsentRequired=false` to verify an empty
 result rather than accidentally matching a delegated definition's consent rule.
 Search a permission GUID to match just that definition, then fetch the same detail
@@ -80,7 +94,7 @@ user consent further; this offline catalog cannot establish actual consentabilit
 
 ## Offline JSON publication
 
-Run from the repository root with the pinned Node and npm. The export builds the
+After installing dependencies, run from the repository root. The export builds the
 shared catalog code, checks React and shared dependency boundaries, and validates
 the same sanitized source as SQLite import. It verifies the manifest and snapshot
 before publishing them to `release/permissions/catalog/` by default. The same
@@ -94,7 +108,12 @@ npm run export:json
 npm run verify:json -- --output ./release/permissions/catalog
 ```
 
-JSON publication uses a resource manifest and `schemaVersion: 3`. A snapshot's
+Pass `--output` to `verify:json` for every release directory, including the default
+export location. Record the snapshot filename, size, and SHA-256 printed by
+verification and the generation time stored in the snapshot.
+
+JSON publication uses a resource manifest and `schemaVersion: 3` in both the
+published pointer and snapshot. A snapshot's
 `generatedAt` applies to the entire release. Each resource supplies its browse
 mode, source file SHA-256, classification version/hash, and excluded RSC count.
 SQLite reports a separate `importedAt` for each resource.
@@ -117,9 +136,11 @@ then replaces `current.json`. Identical version files can be reused. A collision
 with different bytes fails and preserves the previous pointer. Keep verified
 schema 3 version files and manifests for rollback. Readers return
 `unsupported-schema` for retired or unknown numeric schema versions.
-For an existing schema 2 publication, generate and verify schema 3 files from
-the same inputs. Switch the reader and publication together. Preserve the
-previous reader and its manifest as a pair if rolling back across schema versions.
+For an existing schema 1 or schema 2 publication, generate and verify schema 3
+files from the same inputs. Coordinate the reader and publication switch.
+Preserve the previous reader, manifest and matching versioned snapshot together
+for rollback across schema versions. If both readers will be active during rollout,
+keep each configured against a release directory of its supported schema.
 
 ### Manual switch and rollback in SharePoint
 
@@ -128,11 +149,14 @@ intended reader. Save the previous verified schema 3 manifest for rollback.
 
 1. Generate and verify the pair locally. Upload the new versioned snapshot first
    to the configured directory, leaving the previous version readable.
-2. Read the new file back with the intended access. Verify the downloaded bytes
-   and the candidate manifest with `npm run verify:json -- --output ./release/readback`.
+2. Read the new file back with the intended access. Place the downloaded snapshot
+   and the candidate manifest (named `current.json`) in a separate directory and
+   verify them with `npm run verify:json -- --output ./release/readback`.
 3. Update `current.json` only after the new snapshot is readable and verified.
-   Explicitly refresh the client and check its artifact version. Separate uploads
-   can fail independently.
+   On an initial deployment, upload the source configuration after both files are
+   readable. Explicitly refresh the client. Compare the generation time and
+   source file SHA-256 shown under source details. Compare the version and
+   snapshot SHA-256 from `current.json` with the release record.
 4. To roll back, verify the previous immutable file and saved manifest, then
    upload that manifest as `current.json`. Refresh and confirm the previous version.
 
@@ -155,3 +179,31 @@ fields and value types. These ceilings
 leave room beyond the current catalog and bound allocation and validation work.
 Digest verification checks integrity of the bytes. SharePoint permissions and
 trusted publishers establish access and provenance.
+
+## Local verification
+
+After installing dependencies, run these commands from the repository root.
+Install Chromium with `npx playwright install chromium` if needed.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run test:browser
+```
+
+`npm run build` runs React, dependency boundary and package artifact checks after
+the SPFx build. `npm run export:json` checks React and shared dependency
+boundaries before exporting. Both print the corresponding `PASS: React 18.3.1`
+check result.
+
+Run the browser suite after the build so it can load the compiled API and
+production SPFx AMD bundle. If development services already use ports 3000 or
+5173, select available ports for both test processes.
+
+```sh
+CATALOG_TEST_API_PORT=3100 CATALOG_TEST_WEB_PORT=5273 npm run test:browser
+```
+
+See [UI verification scope](ui-development.md#repeatable-verification-and-tenant-boundary)
+for browser behavior and SharePoint runtime acceptance.

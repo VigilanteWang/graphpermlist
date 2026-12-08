@@ -1,17 +1,26 @@
 # #12 human review
 
+This historical checklist records the initial results at
+[ac70855](https://github.com/VigilanteWang/graphpermlist/blob/ac70855115ed9dc53668e4e265bffaf6bd0d78c2/docs/verification/spfx-json-1-human-review.md)
+and the follow-up in
+[82aeaae](https://github.com/VigilanteWang/graphpermlist/blob/82aeaaebe9558d93f33b14c6e4f3c7c8c83cb56f/docs/verification/spfx-json-1-human-review.md).
+Use the corresponding revision for each group's commands and expected results.
+
 Parent [#11](https://github.com/VigilanteWang/graphpermlist/issues/11), stage
 [#12](https://github.com/VigilanteWang/graphpermlist/issues/12).
-Review this stage PR and [decisions/evidence](../sharepoint-json-plan.md).
+Review [PR #16](https://github.com/VigilanteWang/graphpermlist/pull/16) and the
+[initial decisions and evidence](https://github.com/VigilanteWang/graphpermlist/blob/ac70855115ed9dc53668e4e265bffaf6bd0d78c2/docs/sharepoint-json-plan.md).
 Use pass / change-needed / blocked for each item, with command, expected/actual
 result and sanitized evidence. Do not include local paths, credentials or tenant IDs.
 
-1. **Prerequisites and setup.** Check out this PR's stage branch, use .nvmrc Node
+1. **Prerequisites and setup.** Check out `ac70855`, use .nvmrc Node
    22.16.0 and npm 10.9.2, and confirm the tracked safe data file exists (or provide
    PERMISSIONS_SOURCE without committing its path). Run npm ci, npm run verify:data,
    npm run typecheck, npm test, npm run build and npm run check:react from root.
    Expect successful commands, 26 Node tests, Vite production output and existing
-   API SPFx .sppkg. Package/build output is not SharePoint runtime acceptance.
+   API SPFx .sppkg. The retained [verify:data transcript](clean-data.log.txt) is
+   byte for byte identical to the output from this stage. Package/build output
+   is not SharePoint runtime acceptance.
 2. **Real process and isolated database.** Reserve local port 3218; run
    `node docs/verification/spfx-json-1/runtime-check.mjs` from root. Expect migrate,
    import and reused import to pass; a new CommonJS HTTP process serves health and
@@ -68,9 +77,9 @@ Submitted in [908c31a](https://github.com/VigilanteWang/graphpermlist/commit/908
 with the [follow-up issue checklist](https://github.com/VigilanteWang/graphpermlist/issues/12#issuecomment-6954582535)
 published for PR #16 review.
 
-This supplements the historical stage checks above with the current component-local
-folder refactor and Fluent UI controls. See [final evidence](../sharepoint-json-plan.md#12-follow-up-component-local-folders-and-fluent-ui--2026-11-18)
-and [UI rules](../../common/ui/AGENTS.md). Record pass/change-needed/blocked with
+This supplements the initial checks with the component-local folder refactor and
+Fluent UI controls. See [follow-up evidence](https://github.com/VigilanteWang/graphpermlist/blob/82aeaaebe9558d93f33b14c6e4f3c7c8c83cb56f/docs/sharepoint-json-plan.md#12-follow-up-component-local-folders-and-fluent-ui--2026-11-18)
+and [UI rules](https://github.com/VigilanteWang/graphpermlist/blob/82aeaaebe9558d93f33b14c6e4f3c7c8c83cb56f/packages/ui/AGENTS.md). Record pass/change-needed/blocked with
 expected/actual behavior and sanitized reproduction details.
 
 1. Inspect src/explorer/ExplorerShell, src/explorer/HomePage and
