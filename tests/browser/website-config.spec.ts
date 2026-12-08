@@ -78,7 +78,7 @@ test.beforeAll(async () => {
     throw new Error("Missing production server port");
   origin = `http://127.0.0.1:${address.port}`;
   const config = JSON.parse(
-    await readFile("data/catalog-resources.json", "utf8"),
+    await readFile("data/commercial/catalog-resources.json", "utf8"),
   );
   const singleConfig = join(directory, "single-config.json");
   await writeFile(
@@ -86,7 +86,7 @@ test.beforeAll(async () => {
     JSON.stringify({ resources: [config.resources[0]] }),
   );
   await cp(
-    resolve("data", config.resources[0].fileName),
+    resolve("data", "commercial", config.resources[0].fileName),
     join(directory, config.resources[0].fileName),
   );
   for (const single of [false, true]) {

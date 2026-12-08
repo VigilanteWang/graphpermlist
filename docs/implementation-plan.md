@@ -1020,3 +1020,46 @@ Review follow-up removed the classification re-exports from the ingest entry.
 The classification tests now call the navigation returned by
 `resolveResourceNavigation()` directly. Type checks, dependency checks and all 106
 Node tests passed again. The fixed-time default publication remained byte-identical.
+
+### SharePoint single-part app pages
+
+The existing Web Part manifest now declares `SharePointFullPage` alongside
+`SharePointWebPart`. With Node 22.16.0 and npm 10.9.2, `npm run build:shared`,
+`npm run build:spfx`, and `npm run check:react` passed. The production manifest
+and the `.sppkg` both list the two hosts. The archive contains one Web Part
+with the existing solution and component IDs and default properties.
+
+For tenant acceptance, follow the [single-part app page instructions](catalog-hosts.md#单部件应用页).
+Check that **Graph Permissions Explorer** appears in the page picker and that an
+ordinary page still accepts the Web Part. Convert a page with a working API or
+JSON configuration, then verify that the browser edit controls are unavailable
+and that the saved source loads and supports search and details. These runtime
+checks remain pending in [#15](https://github.com/VigilanteWang/graphpermlist/issues/15).
+
+### Local resource manifest preparation
+
+The four files moved to `data/commercial/` are byte-identical to their previous
+versions, and all three source digests still match. `npm run prepare:data`
+sanitizes the input batch, validates the generated manifest and sources, and
+selects the completed manifest in the local `.env`.
+
+With Node 22.16.0 and npm 10.9.2, `npm run typecheck`, `npm test` (113 tests),
+`npm run build`, and `npm run check:react` passed. The isolated **Rebuild Catalog**
+task command ran `db:migrate`, `import:data`, `export:json`, and `verify:json`.
+SQLite and JSON selected three commercial resources without `.env`, the same
+single generated resource through `.env`, and three commercial resources again
+with an explicit environment override.
+
+The commercial schema 3 snapshot at `2026-11-20T00:00:00.000Z` passed
+`verify:json` and retained the previous SHA-256
+`1e8e00c6b0ba7c741a00745b7e72803bdf92c232b6ce9090b82a9bebf11d9ae4`.
+Chromium passed 43 default cases outside the macOS sandbox. Its two
+configuration-specific cases passed separately with single-resource and
+four-resource manifests.
+
+For review, follow the [data preparation instructions](../data/README.md#准备并审查源文件)
+using a dedicated raw directory and an unused output name. Run the preparation
+command twice and check that the second output path ends in `-2`, both manifests
+validate through export, and `.env` selects the second manifest. A batch with
+an invalid JSON file should leave the previous selection active. Tests used
+commercial samples. A real 21V batch and SharePoint runtime remain unverified.

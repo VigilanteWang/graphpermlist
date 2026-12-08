@@ -92,7 +92,7 @@ flowchart TD
 
 ### 2. `loadResourceConfig()` 给 manifest 条目补上文件路径
 
-整个加载过程从 [`load-sources.cjs`](load-sources.cjs) 的 `loadPermissionsSources()` 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/catalog-resources.json)。
+整个加载过程从 [`load-sources.cjs`](load-sources.cjs) 的 `loadPermissionsSources()` 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
 
 `loadPermissionsSources()` 先调用 [`loadResourceConfig()`](extract-tools.cjs) 读取 manifest。源文件在第 3 步才打开。代码中的 `requireCondition()` 会在规则验证失败时抛出错误。
 

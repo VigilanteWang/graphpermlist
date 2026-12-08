@@ -6,7 +6,7 @@ checks below use a new directory and reserved loopback ports.
 
 ```sh
 npm ci
-unset PERMISSIONS_CONFIG
+export PERMISSIONS_CONFIG=""
 npm run typecheck
 npm test
 npm run build
@@ -51,7 +51,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    | SharePoint Online | Family                |                  49 |              34 |            0 |
 
    On Home, expand each resource's data details and compare its file name
-   and SHA-256 with [the manifest](../../data/catalog-resources.json).
+   and SHA-256 with [the manifest](../../data/commercial/catalog-resources.json).
    Verify Power BI `Tenant.Read.All` shows Application and Delegated in
    one row. Verify Graph and SharePoint `Sites.Read.All` have their own
    definition GUIDs and consent text. With global filters selected, switch

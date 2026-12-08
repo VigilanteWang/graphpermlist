@@ -34,7 +34,7 @@ const graphNavigation = resolveResourceNavigation({ mode: "graph" });
 const graph = "00000003-0000-0000-c000-000000000000";
 const source = JSON.parse(
   await readFile(
-    new URL("../data/commercial-graph-permlist.json", import.meta.url),
+    new URL("../data/commercial/commercial-graph-permlist.json", import.meta.url),
     "utf8",
   ),
 );

@@ -9,7 +9,7 @@
    npm run build:shared
    npm run build:api
    catalog_review_dir=$(mktemp -d)
-   unset PERMISSIONS_CONFIG
+   export PERMISSIONS_CONFIG=""
    export SQLITE_PATH="$catalog_review_dir/catalog.sqlite"
    npm run db:migrate
    npm run import:data

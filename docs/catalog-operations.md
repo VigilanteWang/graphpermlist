@@ -16,11 +16,13 @@ Keep the API terminal running. In a second terminal run `npm run dev:web`.
 The default website uses this HTTP API. See [host configuration](catalog-hosts.md) for JSON mode.
 
 The root `.env.example` documents HTTP, SQLite, and catalog input settings.
-The database CLI and HTTP server use the same Nest configuration. JSON export
-and publication verification are standalone Node commands. Pass their variables
-in the command environment. Paths in variables resolve from the working directory.
-The default manifest is `data/catalog-resources.json`, resolved from the
-installed source workspace. Keep original exports and SQLite databases local.
+Copy it to `.env` for local settings. SQLite import and JSON export read
+`PERMISSIONS_CONFIG` from the root `.env` when run from the repository root.
+An exported variable takes precedence. Relative paths resolve from the working
+directory. The default manifest is `data/commercial/catalog-resources.json`.
+Use [`npm run prepare:data`](../data/README.md#准备并审查源文件) to sanitize raw
+exports, generate a manifest, and select it in `.env`. Keep original exports
+and SQLite databases local.
 
 ## Migration and import
 

@@ -1,6 +1,6 @@
 # 全球商业云 permission 输入数据
 
-默认[资源清单](catalog-resources.json)记录三份脱敏导出文件的 SHA-256，用于锁定文件的原始字节。Resource App ID 用于标识公开 API。源文件保留官方 permission 名称和定义，包括已禁用的条目。
+默认[资源清单](commercial/catalog-resources.json)记录三份脱敏导出文件的 SHA-256，用于锁定文件的原始字节。Resource App ID 用于标识公开 API。源文件保留官方 permission 名称和定义，包括已禁用的条目。
 
 | resource          | Application | Delegated | 已禁用的普通定义 | 目录排除的 RSC |
 | ----------------- | ----------: | --------: | ---------------: | -------------: |
@@ -12,7 +12,16 @@ SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`�
 
 ## 准备并审查源文件
 
-把原始导出文件保存在 Git 忽略的目录中，例如 `release/raw`。在本地 Node.js 代码中，从 `@graph/catalog-source` 调用 `sanitizePermissionsData(rawExport, resourceAppId)`，传入解析后的导出对象和预期的公开 Resource App ID。函数返回经过校验的对象。将其写入一份新的 JSON 文件，审查后用这份文件执行导入或导出。
+在仓库根目录准备本地 `.env`。如果文件还不存在，从 `.env.example` 复制一份。将本次的原始 JSON 放在 Git 忽略的 `temp/`，每份文件对应一个 resource。输入目录只扫描顶层，使用导出中的 `appId` 识别 resource。使用其他目录时，设置 `PERMISSIONS_RAW_DIR`，可以填写绝对路径或相对于仓库根目录的路径。
+
+```dotenv
+PERMISSIONS_RAW_DIR=./temp
+PERMISSIONS_OUTPUT_NAME=21v
+```
+
+在仓库根目录执行 `npm run prepare:data`。命令清洗并校验全部输入，在 `data/21v/` 生成 `catalog-resources.json` 和 `permissions-<appId>.json`。目录已存在时依次使用 `data/21v-2/`、`data/21v-3/`。生成成功后，命令将 `.env` 中的 `PERMISSIONS_CONFIG` 更新为实际的清单路径。若当前 shell 已导出同名变量，导入和导出仍优先使用 shell 中的值。
+
+生成的清单默认按 family 浏览。提交或发布前，请确认每份导出的来源和公开 Resource App ID，并检查保留的字段文本。审查通过后可执行 SQLite 导入或 JSON 导出。使用独立 SQLite 数据库可以分别查询商业云和新数据，配置方法见[目录操作说明](../docs/catalog-operations.md)。
 
 允许列表包含顶层的 `appId`、`appDisplayName`、`displayName`，以及三个 permission 集合中的以下字段。
 
@@ -62,4 +71,4 @@ SharePoint 源文件中的公开显示名称为 `Office 365 SharePoint Online`�
 
 必须提供全部三个 permission 数组。Application 和 Delegated 可以各自为空，但合计至少要有一条普通定义。RSC 数组可以为空。导入和导出都会拒绝额外字段、格式无效的记录、App ID 或摘要不匹配，以及同一集合内重复的 ID。不同 GUID 可以使用同一个 value，目录会把它们保留为独立定义，并在界面上合并到同一行。离线发布还会应用浏览器使用的序列化文件大小和集合条数限制。使用 `verify:json` 检查待发布文件是否符合这些限制。参见[发布限制](../docs/catalog-operations.md#offline-json-publication)。
 
-如果只导入或发布 Graph，请从[默认清单](catalog-resources.json)复制 Graph 条目，在源文件旁创建一份单项清单，然后用 `PERMISSIONS_CONFIG` 指向它。更换已审查的源文件时，更新条目中的 SHA-256。参见[目录操作说明](../docs/catalog-operations.md#offline-json-publication)。
+如果只导入或发布 Graph，请从[默认清单](commercial/catalog-resources.json)复制 Graph 条目，在源文件旁创建一份单项清单，然后用 `PERMISSIONS_CONFIG` 指向它。更换已审查的源文件时，更新条目中的 SHA-256。参见[目录操作说明](../docs/catalog-operations.md#offline-json-publication)。

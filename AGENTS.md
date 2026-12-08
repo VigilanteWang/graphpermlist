@@ -11,7 +11,7 @@ live Graph collection, tenant grants, RSC UI, Azure infrastructure or production
 Keep Nest's default Express adapter, TypeORM/better-sqlite3 and synchronize:false.
 UI uses Fluent UI v9 and React 18.3.1 peers; host adapters own React roots and configuration.
 Shared packages must not import SPFx context or identity clients. Scope styles locally.
-The default input manifest is data/catalog-resources.json. PERMISSIONS_CONFIG
+The default input manifest is data/commercial/catalog-resources.json. PERMISSIONS_CONFIG
 selects a custom resource manifest for SQLite import and schema 2 JSON export.
 Both commands validate already sanitized inputs. A manifest can contain one or
 more resources. Never invent missing input, import fixtures as production data,

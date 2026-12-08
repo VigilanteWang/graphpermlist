@@ -11,8 +11,7 @@
       "command": "npm run db:migrate && npm run import:data && npm --ignore-scripts run export:json -- --output release/vscode-web/catalog && npm --ignore-scripts run verify:json -- --output release/vscode-web/catalog",
       "options": {
         "env": {
-          "SQLITE_PATH": "./var/vscode-catalog.sqlite",
-          "PERMISSIONS_CONFIG": "${env:PERMISSIONS_CONFIG}"
+          "SQLITE_PATH": "./var/vscode-catalog.sqlite"
         }
       },
       "problemMatcher": [],

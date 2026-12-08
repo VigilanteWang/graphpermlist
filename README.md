@@ -9,7 +9,7 @@ Microsoft Graph Permissions Explorer 是一个全球云只读权限目录，默�
 - **共享界面**：Fluent UI React v9，React 18.3.1；提供英文 Home、分类卡片、搜索筛选、family DataGrid 和完整详情。
 - **后端**：NestJS，使用默认 Express adapter，通过 HTTP API 为前端提供数据。
 - **数据库**：TypeORM + better-sqlite3，本地运行无需单独安装数据库服务或 Docker。
-- **数据输入**：`data/commercial-graph-permlist.json`，保留权限定义及独立的 RSC 集合；来源说明见 `data/README.md`。
+- **数据输入**：`data/commercial/commercial-graph-permlist.json`，保留权限定义及独立的 RSC 集合；来源说明见 `data/README.md`。
 
 ## 文件夹结构和关键文件
 
@@ -55,8 +55,9 @@ graphpermlist/
 │       ├── transform/                   SQLite 和 JSON 共用的纯建模与分类
 │       └── export/                      离线导出和校验 JSON 发布文件
 ├── data/
-│   ├── catalog-resources.json           三个默认 resource 和源文件校验值
-│   ├── commercial-*-permlist.json       脱敏 permission 快照
+│   ├── commercial/
+│   │   ├── catalog-resources.json       三个默认 resource 和源文件校验值
+│   │   └── commercial-*-permlist.json   脱敏 permission 快照
 │   └── README.md                         数据来源、字段说明和校验值
 ├── docs/
 │   ├── api-contract.md                   API 请求、响应及错误语义
@@ -65,7 +66,8 @@ graphpermlist/
 │   ├── implementation-plan.md            实施计划与交接说明
 │   └── verification/                     验证记录与截图
 ├── scripts/
-│   └── check-boundaries.mjs              React 依赖与共享代码边界检查
+│   ├── check-boundaries.mjs              React 依赖与共享代码边界检查
+│   └── prepare-data.mjs                  清洗原始导出并生成资源清单
 ├── tests/                                API、客户端、数据和浏览器测试
 │   └── fixtures/                         仅供测试的契约样例
 ├── package.json                          npm workspaces、依赖和命令入口
@@ -126,7 +128,7 @@ npm run export:json -- --output ./release/catalog
 npm run verify:json -- --output ./release/catalog
 ```
 
-默认从三份脱敏源生成 schema 2 快照 `catalog-<version>.json` 和版本指针 `current.json`，无需启动 API 或打开 SQLite。源数据校验、SQLite 导入和 JSON 发布都使用资源清单。只处理 Graph 时，用 `PERMISSIONS_CONFIG` 指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。网站与 SPFx 的配置示例见[两宿主配置](docs/catalog-hosts.md)。生成、校验、人工发布与回退步骤见 [目录操作](docs/catalog-operations.md#offline-json-publication)。
+默认从三份脱敏源生成 schema 3 快照 `catalog-<version>.json` 和版本指针 `current.json`，无需启动 API 或打开 SQLite。准备新数据时，用 `npm run prepare:data` 清洗原始导出并生成资源清单。SQLite 导入和 JSON 导出都读取 `.env` 中的 `PERMISSIONS_CONFIG`。只处理 Graph 时，可指向仅含 Graph 的清单。JSON CatalogClient 由前端注入文件 loader，查询时复用已校验的会话快照。参见[数据准备](data/README.md#准备并审查源文件)、[两宿主配置](docs/catalog-hosts.md)及[发布和回退](docs/catalog-operations.md#offline-json-publication)。
 
 ## 本地验证与交付状态
 

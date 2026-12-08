@@ -92,7 +92,7 @@ limit of the map, not a missing record or an assertion that the permission is in
 
 ## Snapshot coverage
 
-Input: `data/commercial-graph-permlist.json`, SHA256
+Input: `data/commercial/commercial-graph-permlist.json`, SHA256
 `d566bed3c4d7a4cf09ec54d35c25aee7b232df5b46c765af7a377dd9fe0b96a0`.
 
 The snapshot contains 788 Application and 876 Delegated definitions: 1,664 ordinary

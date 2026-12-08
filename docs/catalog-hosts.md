@@ -14,7 +14,7 @@
 | **Web Dev - API** | 编译共享包、API 和 API 模式的网站，启动 NestJS，待 API 开始监听后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示对 `http://127.0.0.1:3000/api/v1/resources` 的请求。 |
 | **Web Dev - JSON** | 编译共享包和 JSON 模式的网站，然后启动 Vite。预期在 `http://127.0.0.1:5173/` 浏览目录，Network 面板显示同源 `/catalog/current.json` 和版本化快照请求，此模式只启动 Vite 和 Chrome。 |
 
-首次启动 Web 或更新数据模型、输入数据后，先运行 **Rebuild Catalog**。该任务默认使用 `data/catalog-resources.json`。自定义输入时，在启动 VS Code 的环境中设置 `PERMISSIONS_CONFIG`，SQLite 和 JSON 会使用同一份清单。
+首次启动 Web 或更新数据模型、输入数据后，先运行 **Rebuild Catalog**。SQLite 导入和 JSON 导出都读取根目录 `.env` 中的 `PERMISSIONS_CONFIG`，默认清单为 `data/commercial/catalog-resources.json`。VS Code 继承的同名环境变量优先。运行 `npm run prepare:data` 生成自定义清单后，任务会读取更新后的本地配置。
 
 两种 Web Dev 模式共用端口 `5173`。切换模式前，先停止当前调试会话。
 
@@ -64,6 +64,19 @@ JSON 配置示例：
 ```
 
 此例先在配置所在目录下读取 `catalog/current.json`，再在同一 `catalog/` 目录读取 manifest 指定的版本化快照。两个文件须满足 [schema 3 发布契约](catalog-operations.md#offline-json-publication)。JSON 分支只访问 SharePoint 文件，NestJS 和 SQLite 可以停止。文件读取使用 SPHttpClient 和当前用户的 SharePoint 会话，拒绝重定向。配置文件的读取者还需能读取相应的 manifest 和快照。限制配置文件写入权限，配置的发布者可以改变所有引用该文件的实例。
+
+### 单部件应用页
+
+包安装到站点后，可以在现代页面中通过 **New** → **Page** 的应用选项选择 **Graph Permissions Explorer**。应用页只托管一个 Web Part，布局和 Web Part 属性在浏览器中锁定。直接创建时会使用 manifest 的默认属性，其中 `apiBaseUrl` 指向本机开发地址。[Microsoft Learn](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/single-part-app-pages?tabs=pnpposh)
+
+要使用站点的 API 或 JSON 源，先创建普通现代页面，只添加一个 **Graph Permissions Explorer**。在属性面板设置 `catalogConfigPath` 或 `apiBaseUrl`，保存并确认目录可用。然后用有页面编辑和发布权限的账号及获授权的 Entra 应用连接站点，通过 PnP PowerShell 转换并发布页面。
+
+```powershell
+Connect-PnPOnline -Url "https://contoso.sharepoint.com/sites/reference" -Interactive -ClientId "<client-id>"
+Set-PnPPage -Identity "PermissionsExplorer.aspx" -LayoutType SingleWebPartAppPage -Publish
+```
+
+将示例中的站点 URL、应用 ID 和页面文件名替换为实际值。重新打开页面，确认目录仍从已配置的源加载，并能搜索和打开详情。若要编辑 Web Part 属性，可用 `Set-PnPPage` 将布局改回 `Article` 后再在浏览器中编辑。[PnP PowerShell 页面命令](https://pnp.github.io/powershell/cmdlets/Set-PnPPage.html)
 
 ## 更新与回退
 

@@ -13,6 +13,8 @@ test-results/
 *.sqlite*
 .env
 .env.local
+/.env.prepare-*/
+/data/.prepare-data-*/
 .DS_Store
 # Preserve the user-provided export locally; only the sanitized data/ input is versioned.
 /commercial-graph-permlist.json

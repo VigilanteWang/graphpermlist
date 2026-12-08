@@ -4,7 +4,7 @@ const { readFile } = require("node:fs/promises");
 
 const DEFAULT_CONFIG = resolve(
   __dirname,
-  "../../../../data/catalog-resources.json",
+  "../../../../data/commercial/catalog-resources.json",
 );
 const GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

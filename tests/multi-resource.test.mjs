@@ -33,7 +33,7 @@ const { validateEnvironment } = require("../apps/api/dist/configuration.js");
 const { Test } = require("@nestjs/testing");
 const { ConfigService } = require("@nestjs/config");
 const { DataSource } = require("typeorm");
-const dataRoot = new URL("../data/", import.meta.url);
+const dataRoot = new URL("../data/commercial/", import.meta.url);
 const [graph, powerBi, sharePoint] = [
   "00000003-0000-0000-c000-000000000000",
   "00000009-0000-0000-c000-000000000000",
