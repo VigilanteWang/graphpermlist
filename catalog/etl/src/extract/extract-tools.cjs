@@ -212,18 +212,7 @@ async function loadResourceConfig(path = DEFAULT_CONFIG) {
       ["appId", "fileName", "sha256", "displayName", "classification"],
       "Invalid configured resource.",
     );
-    const {
-      appId,
-      fileName,
-      sha256,
-      displayName,
-      classification: rules,
-    } = entry;
-    // 旧清单的 categories 使用同一套 family 规则，统一模式后再校验和建模。
-    const classification =
-      isRecord(rules) && rules.mode === "categories"
-        ? { ...rules, mode: "custom-categories" }
-        : rules;
+    const { appId, fileName, sha256, displayName, classification } = entry;
     requireCondition(
       typeof appId === "string" && UUID.test(appId),
       "Configured resource App ID must be a UUID.",

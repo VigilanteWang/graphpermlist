@@ -65,7 +65,7 @@ PERMISSIONS_OUTPUT_NAME=21v
    }
    ```
 
-   例如，`Report.Read.All` 按 family 映射归到 `reports`，`Report.Admin` 按完整 value 特例归到 `administration`。特例可省略 `family`，此时沿用默认的 `Report`。`exactMatches` 整体可省略。只用于特例的 category 可省略 `families` 或写空数组，但必须有特例指向它。同一 family 和同一完整 value 在各自的规则表里只能登记一次。特例的 `category` 必须是本 resource 已声明的 category 或 `uncategorized`。旧清单中的 `"mode": "categories"` 会按 `custom-categories` 读取，可以继续用于导入和导出。
+   例如，`Report.Read.All` 按 family 映射归到 `reports`，`Report.Admin` 按完整 value 特例归到 `administration`。特例可省略 `family`，此时沿用默认的 `Report`。`exactMatches` 整体可省略。只用于特例的 category 可省略 `families` 或写空数组，但必须有特例指向它。同一 family 和同一完整 value 在各自的规则表里只能登记一次。特例的 `category` 必须是本 resource 已声明的 category 或 `uncategorized`。
 
 3. 对 SQLite 执行迁移和导入，或导出并校验一份 JSON 发布文件。导入和导出都会校验源文件。自定义清单用 `PERMISSIONS_CONFIG` 指定，可以填写相对于命令工作目录的路径，也可以填写绝对路径。清单中登记的源文件名相对于清单自身所在的目录解析。
 

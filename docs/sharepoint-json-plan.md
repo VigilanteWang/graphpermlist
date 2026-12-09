@@ -64,7 +64,7 @@ PR #19 将查询、JSON 校验、ETL 与 SQLite 读写分开，统一用资源�
 
 [`9e831c0`](https://github.com/VigilanteWang/graphpermlist/commit/9e831c06756c176de1e020ef7a81fa32b2742148) 实现两宿主选源与 SharePoint 文件传输。SPFx 配置路径留空时沿用 `apiBaseUrl`，外置配置失败时报告错误并支持重试。File loader 使用当前用户的 SPHttpClient，限制路径和重定向。会话中复用校验快照。初次交付的 schema 2、本地 43 项默认 Chromium、105 项 Node、solution 1.1.0.0、快照和 ZIP 摘要保留在[原提交的验收记录](https://github.com/VigilanteWang/graphpermlist/blob/9e831c06756c176de1e020ef7a81fa32b2742148/docs/sharepoint-json-plan.md#stage-4-host-configuration--14)。
 
-PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePoint 发布目录、导航页脚标签和 Single Part App Page 支持。操作分别归[宿主手册](catalog-hosts.md)、[数据说明](../data/README.md)和[目录操作](catalog-operations.md)。本次纳入既有的三项审阅修复，允许旧 manifest 的 `categories` 模式、网站同源 `/api/v1`、刷新后保留已展开的来源详情及刷新按钮焦点。
+PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePoint 发布目录、导航页脚标签和 Single Part App Page 支持。清单中的自定义分类统一使用 `classification.mode: "custom-categories"`。网站支持同源 `/api/v1`，刷新后保留已展开的来源详情及刷新按钮焦点。见[宿主手册](catalog-hosts.md)、[数据说明](../data/README.md)和[目录操作](catalog-operations.md)。
 
 ### API and client compatibility
 
