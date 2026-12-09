@@ -99,12 +99,12 @@ async function readConfiguration(
 async function loadClient(
   webUrl: string,
   configPath: string,
-  legacyApiBaseUrl: string,
+  directApiBaseUrl: string,
   readFile: SharePointFileReader,
   signal: AbortSignal,
 ): Promise<CatalogClient> {
   if (!configPath)
-    return createApiCatalogClient(validateApiBaseUrl(legacyApiBaseUrl, true));
+    return createApiCatalogClient(validateApiBaseUrl(directApiBaseUrl, true));
   const configUrl = resolveConfigUrl(webUrl, configPath);
   const response = await readFile(configUrl.href, signal);
   const config = parseCatalogConfiguration(
@@ -130,7 +130,7 @@ export function SharePointCatalogHost(
   const configPath = props.catalogConfigPath?.trim()
     ? props.catalogConfigPath
     : "";
-  const legacyApiBaseUrl = configPath ? "" : props.apiBaseUrl;
+  const directApiBaseUrl = configPath ? "" : props.apiBaseUrl;
   const [client, setClient] = React.useState<CatalogClient>();
   const [error, setError] = React.useState<string>();
   const [attempt, retry] = React.useReducer((value: number) => value + 1, 0);
@@ -142,7 +142,7 @@ export function SharePointCatalogHost(
     loadClient(
       webUrl,
       configPath,
-      legacyApiBaseUrl,
+      directApiBaseUrl,
       readFile,
       controller.signal,
     ).then(
@@ -161,7 +161,7 @@ export function SharePointCatalogHost(
     return () => {
       controller.abort();
     };
-  }, [webUrl, configPath, legacyApiBaseUrl, readFile, attempt]);
+  }, [webUrl, configPath, directApiBaseUrl, readFile, attempt]);
 
   if (error)
     return (

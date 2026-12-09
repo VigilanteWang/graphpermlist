@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createApiCatalogClient,
-  createCatalogClient,
-  CatalogApiError,
-} from "@graph/api-client";
+import { createApiCatalogClient, CatalogApiError } from "@graph/api-client";
 
 const source = {
   fileName: "example.json",
@@ -138,10 +134,6 @@ test("client keeps HTTP status when an intermediary sends malformed JSON errors"
         err.message === "Bad Gateway",
     );
   }
-});
-
-test("keeps the original HTTP client factory as an alias", () => {
-  assert.equal(createCatalogClient, createApiCatalogClient);
 });
 
 test("client preserves generated source metadata without adding an import time", async () => {

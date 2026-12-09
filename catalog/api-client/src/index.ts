@@ -25,9 +25,6 @@ export class CatalogApiError extends Error {
   }
 }
 
-// 保留旧入口的类型导出，已有前端无需同步修改调用方式。
-export type { CatalogClient } from "@graph/contracts";
-
 /**
  * 创建只读目录客户端。所有查询使用同一个 API 基址，发送请求时省略浏览器凭据。
  * @param baseUrl - 包含 /api/v1 的 API 基址。
@@ -122,6 +119,3 @@ export function createApiCatalogClient(
       ),
   };
 }
-
-/** HTTP client 工厂的兼容别名，供使用原名称的调用方继续使用。 */
-export const createCatalogClient = createApiCatalogClient;
