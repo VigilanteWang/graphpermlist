@@ -89,7 +89,7 @@ tests/fixtures is imported into a production catalog.
   CatalogService, CatalogImportService, Repository and DataSource. Connections close.
 
 Classification rules and per-category all-definition counts are in
-[classification](../classification.md). Its version preserves all 1,664 definitions;
+[classification](https://github.com/VigilanteWang/graphpermlist/blob/b13d5c94887061f57e14c165fbc37cff45a57663/docs/classification.md). Its version preserves all 1,664 definitions;
 189 definitions / 113 values remain conservatively Uncategorized. Classification
 checks cover exact-before-family priority, complete hyphenated prefixes, all OIDC
 values and prototype-like/unknown names.

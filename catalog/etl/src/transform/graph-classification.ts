@@ -123,7 +123,6 @@ const EXACT_MATCHES: readonly CatalogExactMatch[] = [
 ];
 
 // 这里按 category 列出已确认的 family。查找时使用区分大小写的完整 family 名，名称相近的新 family 需要单独确认。
-// 分类依据见 docs/classification.md。
 const familiesByCategory = new Map<string, readonly string[]>([
   [
     "entra",

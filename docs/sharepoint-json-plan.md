@@ -22,11 +22,11 @@ PR #21 的首个提交 [`25a6385`](https://github.com/VigilanteWang/graphpermlis
 
 网站与现有 SPFx 共用注入 `CatalogClient` 的 UI，保留一套 SPFx solution、Web Part 和包的既有身份。选源、React root、主题和 SharePoint 身份留在宿主。API 和 JSON 都提供五个目录查询。查询复用纯规则，ETL 的建模同时供 SQLite 导入与 JSON 发布。Node I/O、写入建模、数据库与身份模块不进入浏览器依赖。网站和 SharePoint 选源、权限、配置范围与回退见[宿主手册](catalog-hosts.md)。
 
-HTTP 保留显式迁移、活动版本和按请求读取路径。JSON 用免 API 的静态发布路径。两者的同名合并、definition 筛选和计数规则见 [API 契约](api-contract.md)与[分类依据](classification.md)。租户授权、在线采集、RSC UI、额外身份注册和客户 Azure 资源在范围之外。
+HTTP 保留显式迁移、活动版本和按请求读取路径。JSON 用免 API 的静态发布路径。两者的同名合并、definition 筛选和计数规则见 [API README](../apps/api/README.md)与[分类配置](../data/README.md#登记已审查的新-resource)。租户授权、在线采集、RSC UI、额外身份注册和客户 Azure 资源在范围之外。
 
 ## JSON publication contract
 
-当前 manifest 与快照使用 schema 3，保留 `adminConsentRequired`。[`0928127`](https://github.com/VigilanteWang/graphpermlist/commit/0928127) 移除了可推导的 `adminConsentRule`，同步 HTTP 与 JSON definition 形状。schema 1/2 的指针和快照会返回 `unsupported-schema`。对原有发布物应重新生成 schema 3。跨 schema 回退需配对恢复读取端、指针与快照。
+当前 manifest 与快照使用 schema 3。API 和 JSON definition 都使用 `adminConsentRequired` 表示 admin consent 的判定结果。[API 查询结果](../apps/api/README.md#fields-and-counts)
 
 `current.json` 存储版本、同目录快照文件名和快照原始字节 SHA-256。各 resource 记录源摘要、分类及排除的 RSC 数量。生成时间与数据库导入时间各自记录。校验包括字段和引用、文件路径、版本和摘要。JSON client 在会话内复用完全校验过的快照，刷新失败时保留上一份。发布物与独立选源文件的操作详见[离线生成、校验与回退](catalog-operations.md#offline-json-publication)。
 
@@ -36,7 +36,7 @@ HTTP 保留显式迁移、活动版本和按请求读取路径。JSON 用免 API
 
 ### #12 follow-up: component-local folders and Fluent UI — 2026-11-18
 
-[`908c31a`](https://github.com/VigilanteWang/graphpermlist/commit/908c31a6246e8628cbd0b0e1bf7f012ffad762f5) 按功能归置共享 UI 并使用 Fluent 控件，保留两个公开出口、键盘与状态生命周期。契约随后按传输职责拆分。历史布局、Fluent 审核、失败排查和复验见[固定记录](https://github.com/VigilanteWang/graphpermlist/blob/d391d57d33bcb34b7776b3df87bda413c32cdcc6/docs/sharepoint-json-plan.md#12-follow-up-component-local-folders-and-fluent-ui--2026-11-18)。现行规则见[共享 UI 手册](ui-development.md)。
+[`908c31a`](https://github.com/VigilanteWang/graphpermlist/commit/908c31a6246e8628cbd0b0e1bf7f012ffad762f5) 按功能归置共享 UI 并使用 Fluent 控件，保留两个公开出口、键盘与状态生命周期。契约随后按传输职责拆分。历史布局、Fluent 审核、失败排查和复验见[固定记录](https://github.com/VigilanteWang/graphpermlist/blob/d391d57d33bcb34b7776b3df87bda413c32cdcc6/docs/sharepoint-json-plan.md#12-follow-up-component-local-folders-and-fluent-ui--2026-11-18)。现行规则见[共享 UI README](../common/ui/README.md)。
 
 ## Stage 2 delivery and verification
 
@@ -66,10 +66,6 @@ PR #19 将查询、JSON 校验、ETL 与 SQLite 读写分开，统一用资源�
 
 PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePoint 发布目录、导航页脚标签和 Single Part App Page 支持。清单中的自定义分类统一使用 `classification.mode: "custom-categories"`。网站支持同源 `/api/v1`，刷新后保留已展开的来源详情及刷新按钮焦点。见[宿主手册](catalog-hosts.md)、[数据说明](../data/README.md)和[目录操作](catalog-operations.md)。
 
-### API and client compatibility
-
-本次在隔离环境重跑了 [`d391d57` 审阅](https://github.com/VigilanteWang/graphpermlist/commit/d391d57d33bcb34b7776b3df87bda413c32cdcc6) 的本地详情抽查。[`9e831c0` 的 HTTP client](https://github.com/VigilanteWang/graphpermlist/blob/9e831c06756c176de1e020ef7a81fa32b2742148/catalog/api-client/src/response-validation.ts#L103-L134) 因新版 API 缺少 `adminConsentRule` 拒绝 `Mail.Read`。反方向的新 client 读取旧 API 同一详情成功。新版 API 直接读取 `9e831c0` 导入的 SQLite，返回两条 definitions 并保留原 consent 结果。升级和回退前应按[宿主手册](catalog-hosts.md)验证五个目录路由和真实宿主的组合。保留旧实例的 `apiBaseUrl` 只确认其地址配置可以沿用。
-
 ### Handoff verification — 2026-12-09
 
 在 macOS arm64 上，从 `d391d57` 的干净副本加入本次纳入的源码和测试修复，使用 Node 22.16.0 / npm 10.9.2。证据对应 PR #21 的本次交接，历史阶段的命令和结果不在此复跑。
@@ -84,13 +80,13 @@ PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePo
 | `npm run test:browser`，独立 loopback 端口 | 43 项通过，按清单跳过 2 项。Graph-only 和合成第四资源分别补跑所对应的 1 项，均通过。测试包括生产网站同源 API、生产 AMD Web Part 模拟宿主和键盘刷新回退。首次沙箱内启动失败，macOS 拒绝 Chromium MachPort。放行 Chromium 进程后完整运行通过。 |
 | SPFx ZIP 与浏览器产物 | 唯一包 131,621 字节，SHA-256 为 `9e833b81cad2ce58ba3d209367de583a4f32df25fa1cfcef4c1b1c4171bfc2a0`。AppManifest 检出 solution `1.3.0.0`，Web Part XML 检出组件 `0.2.0`，两项 ID 与现有配置相同，支持 `SharePointWebPart` 和 `SharePointFullPage`，React externals 为 `18.3.1`。唯一 JS 资产与浏览器使用的 AMD bundle 字节一致。ZIP 摘要对应此次构建。 |
 
-[阶段验收目录](verification/) 保留每次执行的独立记录。删除七组共 10 个字节重复副本后，阶段 2 与 JSON 阶段 1 引用原 `clean-*` 日志，阶段 4 引用[阶段 3 日志和窄栏截图](verification/phase-3/)。首轮构建日志、结构化命令记录、历史运行脚本及独有证据继续保留。
+[阶段验收目录](verification/) 保留每次执行的独立记录。[整理前的验证记录](https://github.com/VigilanteWang/graphpermlist/blob/f50c87b23e1cf54a8547c38b75a8d6fd98dcc016/docs/sharepoint-json-plan.md)保留当时的完整结果。删除七组共 10 个字节重复副本后，阶段 2 与 JSON 阶段 1 引用原 `clean-*` 日志，阶段 4 引用[阶段 3 日志和窄栏截图](verification/phase-3/)。首轮构建日志、结构化命令记录、历史运行脚本及独有证据继续保留。
 
 ### Tenant acceptance boundary
 
 - **基线**。确认 PR #21 进入更新后的 main，从干净目录按[当前清单](verification/spfx-json-4-human-review.md)复跑默认迁移和两次导入、默认导出与校验、两份固定时间的 schema 3 及两宿主本地对比。记录提交、版本复用、摘要和包信息。
-- **升级与回退**。分别验证新旧 API/client 组合的五个目录路由，再在两类真实宿主中核对升级和回退顺序、保留的 `apiBaseUrl`、旧 SQLite、配置重载和 schema 3 的指针回退。跨 schema 恢复配对的读取端与发布物。
-- **实际 SharePoint**。在获授权测试租户核对 App Catalog 安装和升级、旧页面、不同配置的两个实例、Single Part App Page 选择器和页面转换后的属性与选源。用具有不同访问权限的账号核对 SPHttpClient 响应流、同源跨站 ACL、登录过期、401/403/404、API TLS/CORS、主题、窄栏、焦点和卸载。
+- **两种宿主的目录查询**。用同一提交的前端与 API 验证五个目录路由，在网站和 SharePoint 核对选源与查询结果。验证配置重载及 schema 3 快照切换和回退。
+- **实际 SharePoint**。在获授权测试租户核对 App Catalog 安装、普通页面中不同配置的两个实例、Single Part App Page 选择器和页面转换后的属性与选源。用具有不同访问权限的账号核对 SPHttpClient 响应流、同源跨站 ACL、登录过期、401/403/404、API TLS/CORS、主题、窄栏、焦点和卸载。
 - **目标负载**。记录冷加载体积、请求数、文件读取和校验时间，以及 API 延迟、SQL/driver rows、CPU 与内存。对照[历史同库和增长样本](#default-catalog-measurements)。[#20](https://github.com/VigilanteWang/graphpermlist/issues/20) 的 API client 实例内查询缓存独立跟踪。
 
 [当前审阅清单](verification/spfx-json-4-human-review.md) · [#15 验收 Issue](https://github.com/VigilanteWang/graphpermlist/issues/15) · [压缩前完整计划](https://github.com/VigilanteWang/graphpermlist/blob/d391d57d33bcb34b7776b3df87bda413c32cdcc6/docs/sharepoint-json-plan.md)
