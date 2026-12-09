@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +17,10 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createApiCatalogClient } from "@graph/api-client";
 import { JsonCatalogClient } from "@graph/json-client";
+import {
+  generate,
+  verify,
+} from "../catalog/etl/src/export/publish-catalog.mjs";
 import { writeGraphManifest } from "./fixtures/graph-manifest.mjs";
 
 const require = createRequire(import.meta.url);
@@ -514,4 +525,30 @@ test("distinct same-type GUIDs merge by value while filtered detail keeps every 
     http.detail(id, value, { ...query, showDisabled: false }),
     json.detail(id, value, { ...query, showDisabled: false }),
   );
+});
+
+test("a source configuration write failure preserves the published pointer", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "catalog-source-publish-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const output = join(dir, "catalog");
+  const config = join(dir, "source.json");
+  const pointer = join(output, "current.json");
+  const before = await generate(output, generatedAt, config);
+  const pointerBytes = await readFile(pointer);
+  await rm(config);
+  await mkdir(config);
+
+  const nextDate = "2026-11-21T00:00:00.000Z";
+  await assert.rejects(generate(output, nextDate, config));
+  assert.deepEqual(await readFile(pointer), pointerBytes);
+  assert.deepEqual((await verify(output)).manifest, before.manifest);
+
+  await rm(config, { recursive: true });
+  const after = await generate(output, nextDate, config);
+  assert.notEqual(after.manifest.version, before.manifest.version);
+  assert.deepEqual((await verify(output)).manifest, after.manifest);
+  assert.deepEqual(JSON.parse(await readFile(config, "utf8")), {
+    source: "json",
+    manifestPath: "catalog/current.json",
+  });
 });

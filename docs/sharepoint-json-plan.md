@@ -8,15 +8,15 @@
 | --- | --- | --- |
 | [#12](https://github.com/VigilanteWang/graphpermlist/issues/12) | 中立契约、纯查询与两个 HTTP 宿主的回归，已由 [PR #16](https://github.com/VigilanteWang/graphpermlist/pull/16) 合入 | [阶段 1 证据](#stage-1-baseline-and-verification--2026-11-17) |
 | [#13](https://github.com/VigilanteWang/graphpermlist/issues/13) | 离线发布与 JSON client，已由 [PR #17](https://github.com/VigilanteWang/graphpermlist/pull/17) 合入 | [阶段 2 证据](#stage-2-delivery-and-verification) |
-| [#18](https://github.com/VigilanteWang/graphpermlist/issues/18) | 模块边界、按需读库、三资源及 schema 2 历史交付，[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) 已合入，默认输入复验待补 | [阶段 3 证据](#stage-3-delivery-and-verification--18) |
-| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、当前 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 待合入 | [当前包及本地证据](#stage-4-host-configuration--14) |
-| [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) | 最终回归和真实 SharePoint 验收 | [前置条件与验收](#tenant-acceptance-boundary) |
+| [#18](https://github.com/VigilanteWang/graphpermlist/issues/18) | 模块边界、按需读库、三资源及 schema 2 历史交付，[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) 已合入，默认输入已在阶段 5 复验 | [阶段 3 证据](#stage-3-delivery-and-verification--18) |
+| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、当前 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 已合入 | [当前包及本地证据](#stage-4-host-configuration--14) |
+| [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) | 最终回归和真实 SharePoint 验收 | [阶段 5 证据](#stage-5-final-acceptance--15) |
 
 ## Main baseline and stage gates
 
-2026-12-09 核对，远端 `main` 仍为 [`b03993c`](https://github.com/VigilanteWang/graphpermlist/commit/b03993cd4f1cd1b187190c9dcf0890f5a1a86202)，即 PR #19 的合并提交。本次逐一计算该树的三份默认源文件，摘要均与清单不符。默认加载器返回 `Permissions input SHA256 mismatch`。原因是 `cc138c6` 重排了 JSON，解析内容与原版一致，字节却发生变化。默认 SQLite 导入和 JSON 导出共用同一个源校验入口。早期 PR #19 复核在 [`8764f45`](https://github.com/VigilanteWang/graphpermlist/commit/8764f453606930800643b72231386fb0d97fe483) 记录迁移成功、默认导入与导出失败、Node 100 通过和 5 个摘要相关失败（含父项）。
+PR #21 合入前，远端 `main` 为 [`b03993c`](https://github.com/VigilanteWang/graphpermlist/commit/b03993cd4f1cd1b187190c9dcf0890f5a1a86202)，即 PR #19 的合并提交。本次逐一计算该树的三份默认源文件，摘要均与清单不符。默认加载器返回 `Permissions input SHA256 mismatch`。原因是 `cc138c6` 重排了 JSON，解析内容与原版一致，字节却发生变化。默认 SQLite 导入和 JSON 导出共用同一个源校验入口。早期 PR #19 复核在 [`8764f45`](https://github.com/VigilanteWang/graphpermlist/commit/8764f453606930800643b72231386fb0d97fe483) 记录迁移成功、默认导入与导出失败、Node 100 通过和 5 个摘要相关失败（含父项）。
 
-PR #21 的首个提交 [`25a6385`](https://github.com/VigilanteWang/graphpermlist/commit/25a6385) 已在该分支恢复清单固定的源字节。#18 等修复进入 main 后，复跑默认清单的隔离导入、发布和校验并记录结果。#14 等配置选源、当前包和 schema 3 交付进入 main 后，复核阶段清单并记录合并验证。#15 从这次验过的 main 开始。[当前人工清单](verification/spfx-json-4-human-review.md)
+PR #21 的首个提交 [`25a6385`](https://github.com/VigilanteWang/graphpermlist/commit/25a6385) 已在该分支恢复清单固定的源字节。PR #21 已合入远端 `main`（`fa28e28`）。#15 以该提交的干净副本通过两项迁移、两次默认导入、默认发布及显式校验。此前的源摘要阻塞已解除。[本次验收证据](verification/spfx-json-5.md)
 
 ## Product and code boundaries
 
@@ -90,3 +90,9 @@ PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePo
 - **目标负载**。记录冷加载体积、请求数、文件读取和校验时间，以及 API 延迟、SQL/driver rows、CPU 与内存。对照[历史同库和增长样本](#default-catalog-measurements)。[#20](https://github.com/VigilanteWang/graphpermlist/issues/20) 的 API client 实例内查询缓存独立跟踪。
 
 [当前审阅清单](verification/spfx-json-4-human-review.md) · [#15 验收 Issue](https://github.com/VigilanteWang/graphpermlist/issues/15) · [压缩前完整计划](https://github.com/VigilanteWang/graphpermlist/blob/d391d57d33bcb34b7776b3df87bda413c32cdcc6/docs/sharepoint-json-plan.md)
+
+## Stage 5 final acceptance — #15
+
+阶段 5 独立复核 #18 的模块迁移、按需读取、多资源和公开出口，以及 #14 的配置选源、共享 UI 和包身份。修复默认 JSON 发布在选源文件写入失败后仍推进指针的问题，补回 API 和 JSON 跨版本操作步骤。
+
+[命令、结果、兼容矩阵及读性能](verification/spfx-json-5.md) · [真实环境人工清单](verification/spfx-json-5-human-review.md) · [#15 验收记录](https://github.com/VigilanteWang/graphpermlist/issues/15)
