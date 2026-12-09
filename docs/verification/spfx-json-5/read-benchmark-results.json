@@ -1,0 +1,3613 @@
+{
+  "environment": {
+    "node": "v22.16.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "parallelism": 8
+  },
+  "scenarios": {
+    "PR19": {
+      "bytes": 2871296,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 1664,
+        "graphFamilies": 406,
+        "activeDefinitions": 1917
+      },
+      "routes": {
+        "home": {
+          "bytes": 1289,
+          "gzipBytes": 516,
+          "gzipMs": 0.29483299999992596,
+          "sqlCount": 2,
+          "driverRows": 6,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
+              "parameters": [
+                1
+              ],
+              "rows": 3,
+              "explain": [
+                "SCAN CatalogImport USING INDEX catalog_active_resource"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"versionId\" AS \"versionId\", COUNT(*) AS \"totalDefinitionCount\", COUNT(CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN 1 END) AS \"definitionCount\", COUNT(DISTINCT CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN \"entry\".\"value\" END) AS \"permissionCount\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" IN (?, ?, ?) GROUP BY \"entry\".\"versionId\"",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "13bf396c-54cb-47cd-a595-731e54671680",
+                "5fdf19c8-4b65-4201-98d7-a38f5e59279a"
+              ],
+              "rows": 3,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR count(DISTINCT)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 2.383790999999974,
+              "p95Ms": 3.9861249999999018,
+              "throughput": 375.22523246352296,
+              "cpuMs": 281.285,
+              "heapStart": 26368568,
+              "heapEnd": 31527256,
+              "rssStart": 120913920,
+              "rssEnd": 122191872,
+              "gcCount": 1,
+              "gcMs": 0.4780000001192093
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 16.270542000000205,
+              "p95Ms": 44.15320800000018,
+              "throughput": 368.47954374911996,
+              "cpuMs": 333.753,
+              "heapStart": 27149888,
+              "heapEnd": 30081352,
+              "rssStart": 122388480,
+              "rssEnd": 122830848,
+              "gcCount": 1,
+              "gcMs": 0.515625
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 74.10745899999984,
+              "p95Ms": 86.42633299999989,
+              "throughput": 400.24426106764406,
+              "cpuMs": 319.768,
+              "heapStart": 27300104,
+              "heapEnd": 28966320,
+              "rssStart": 122912768,
+              "rssEnd": 123109376,
+              "gcCount": 1,
+              "gcMs": 0.493707999587059
+            }
+          ]
+        },
+        "categories": {
+          "bytes": 3383,
+          "gzipBytes": 1181,
+          "gzipMs": 0.1349169999998594,
+          "sqlCount": 3,
+          "driverRows": 35,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "CO-ROUTINE totals",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "MATERIALIZE category_counts",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR GROUP BY",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SCAN totals",
+                "SCAN category_counts LEFT-JOIN"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 4.224374999999782,
+              "p95Ms": 6.586542000000009,
+              "throughput": 227.77110252381993,
+              "cpuMs": 523.228,
+              "heapStart": 27436016,
+              "heapEnd": 36751592,
+              "rssStart": 123256832,
+              "rssEnd": 124370944,
+              "gcCount": 1,
+              "gcMs": 0.7431249991059303
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 26.575042000000394,
+              "p95Ms": 60.823875000000044,
+              "throughput": 238.5027394275586,
+              "cpuMs": 529.63,
+              "heapStart": 27561632,
+              "heapEnd": 35139976,
+              "rssStart": 125747200,
+              "rssEnd": 126484480,
+              "gcCount": 1,
+              "gcMs": 0.6980830021202564
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 107.63966700000037,
+              "p95Ms": 125.16158300000006,
+              "throughput": 268.5301164917212,
+              "cpuMs": 497.084,
+              "heapStart": 27582096,
+              "heapEnd": 33956976,
+              "rssStart": 128974848,
+              "rssEnd": 129744896,
+              "gcCount": 1,
+              "gcMs": 0.48020800203084946
+            }
+          ]
+        },
+        "broad": {
+          "bytes": 3381,
+          "gzipBytes": 1181,
+          "gzipMs": 0.1222090000001117,
+          "sqlCount": 3,
+          "driverRows": 1678,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 1660,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 5.5440000000007785,
+              "p95Ms": 7.6261670000003505,
+              "throughput": 163.37891181549293,
+              "cpuMs": 751.056,
+              "heapStart": 27655304,
+              "heapEnd": 33669384,
+              "rssStart": 132284416,
+              "rssEnd": 134742016,
+              "gcCount": 30,
+              "gcMs": 8.85962400212884
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 33.93483300000025,
+              "p95Ms": 78.105458,
+              "throughput": 181.9841505362702,
+              "cpuMs": 730.715,
+              "heapStart": 27745928,
+              "heapEnd": 33695656,
+              "rssStart": 134807552,
+              "rssEnd": 136380416,
+              "gcCount": 30,
+              "gcMs": 9.69862600415945
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 156.9903750000003,
+              "p95Ms": 225.8864169999997,
+              "throughput": 168.60830653205943,
+              "cpuMs": 762.259,
+              "heapStart": 27819600,
+              "heapEnd": 33799656,
+              "rssStart": 136822784,
+              "rssEnd": 136937472,
+              "gcCount": 30,
+              "gcMs": 12.168956000357866
+            }
+          ]
+        },
+        "scoped": {
+          "bytes": 478,
+          "gzipBytes": 325,
+          "gzipMs": 0.11254199999984849,
+          "sqlCount": 3,
+          "driverRows": 26,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 AND \"entry\".\"permissionType\" = ? AND json_extract(\"entry\".\"definition\", '$.adminConsentRequired') = 0",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail",
+                "Delegated"
+              ],
+              "rows": 8,
+              "explain": [
+                "SEARCH entry USING INDEX sqlite_autoindex_catalog_definition_1 (versionId=? AND permissionType=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.5988750000005894,
+              "p95Ms": 3.5493750000005093,
+              "throughput": 530.1815032636439,
+              "cpuMs": 284.364,
+              "heapStart": 27849640,
+              "heapEnd": 40393328,
+              "rssStart": 137052160,
+              "rssEnd": 137265152,
+              "gcCount": 1,
+              "gcMs": 0.4302079975605011
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 7.585500000000138,
+              "p95Ms": 17.78949999999986,
+              "throughput": 853.7319965796981,
+              "cpuMs": 250.715,
+              "heapStart": 28002200,
+              "heapEnd": 37891560,
+              "rssStart": 137314304,
+              "rssEnd": 138444800,
+              "gcCount": 1,
+              "gcMs": 0.6327919997274876
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 26.227625000000444,
+              "p95Ms": 49.48945899999944,
+              "throughput": 928.7748927441138,
+              "cpuMs": 243.169,
+              "heapStart": 27988216,
+              "heapEnd": 37181344,
+              "rssStart": 138461184,
+              "rssEnd": 138510336,
+              "gcCount": 1,
+              "gcMs": 0.7386659979820251
+            }
+          ]
+        },
+        "families": {
+          "bytes": 22756,
+          "gzipBytes": 3524,
+          "gzipMs": 0.23624999999992724,
+          "sqlCount": 2,
+          "driverRows": 407,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 406,
+              "explain": [
+                "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.9647919999997612,
+              "p95Ms": 1.8890830000000278,
+              "throughput": 902.5915660339756,
+              "cpuMs": 140.888,
+              "heapStart": 28079760,
+              "heapEnd": 38313688,
+              "rssStart": 138641408,
+              "rssEnd": 139837440,
+              "gcCount": 2,
+              "gcMs": 1.0244159996509552
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 8.300207999999657,
+              "p95Ms": 17.883458000000246,
+              "throughput": 836.2524758561177,
+              "cpuMs": 210.343,
+              "heapStart": 28023624,
+              "heapEnd": 33721776,
+              "rssStart": 139837440,
+              "rssEnd": 140099584,
+              "gcCount": 2,
+              "gcMs": 1.2979170009493828
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 17.91162499999973,
+              "p95Ms": 31.33141700000033,
+              "throughput": 1430.1583595282766,
+              "cpuMs": 140.231,
+              "heapStart": 28143272,
+              "heapEnd": 32969408,
+              "rssStart": 140115968,
+              "rssEnd": 140148736,
+              "gcCount": 2,
+              "gcMs": 1.6441260017454624
+            }
+          ]
+        },
+        "exchange": {
+          "bytes": 41393,
+          "gzipBytes": 5251,
+          "gzipMs": 0.45304200000009587,
+          "sqlCount": 2,
+          "driverRows": 74,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange"
+              ],
+              "rows": 73,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.7519579999998314,
+              "p95Ms": 3.1607500000000073,
+              "throughput": 534.9187731415053,
+              "cpuMs": 263.126,
+              "heapStart": 28090368,
+              "heapEnd": 41228880,
+              "rssStart": 140181504,
+              "rssEnd": 141295616,
+              "gcCount": 3,
+              "gcMs": 1.42620799690485
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 10.075459000000592,
+              "p95Ms": 27.124374999999418,
+              "throughput": 605.150081355367,
+              "cpuMs": 253.911,
+              "heapStart": 28136504,
+              "heapEnd": 33022136,
+              "rssStart": 141295616,
+              "rssEnd": 141328384,
+              "gcCount": 3,
+              "gcMs": 1.5155010037124157
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 40.48616700000093,
+              "p95Ms": 52.71220899999935,
+              "throughput": 699.4924523569476,
+              "cpuMs": 240.202,
+              "heapStart": 28188216,
+              "heapEnd": 33092616,
+              "rssStart": 141590528,
+              "rssEnd": 141721600,
+              "gcCount": 3,
+              "gcMs": 1.4133739992976189
+            }
+          ]
+        },
+        "mail": {
+          "bytes": 5458,
+          "gzipBytes": 1144,
+          "gzipMs": 0.11054200000035053,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.1284169999998994,
+              "p95Ms": 2.9025839999994787,
+              "throughput": 683.839752001415,
+              "cpuMs": 243.446,
+              "heapStart": 28159552,
+              "heapEnd": 37889616,
+              "rssStart": 141737984,
+              "rssEnd": 142262272,
+              "gcCount": 1,
+              "gcMs": 0.41691599786281586
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 5.138833000000886,
+              "p95Ms": 10.67962499999885,
+              "throughput": 1248.986291501158,
+              "cpuMs": 173.432,
+              "heapStart": 28151208,
+              "heapEnd": 35901288,
+              "rssStart": 142262272,
+              "rssEnd": 142458880,
+              "gcCount": 1,
+              "gcMs": 0.4664580002427101
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 22.675457999999708,
+              "p95Ms": 34.96399999999994,
+              "throughput": 1150.1909796272419,
+              "cpuMs": 173.655,
+              "heapStart": 28276824,
+              "heapEnd": 35116224,
+              "rssStart": 142491648,
+              "rssEnd": 142589952,
+              "gcCount": 1,
+              "gcMs": 0.39775000140070915
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 7211,
+          "gzipBytes": 1401,
+          "gzipMs": 0.13320799999928568,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.168041999999332,
+              "p95Ms": 3.1882079999995767,
+              "throughput": 666.0852297681826,
+              "cpuMs": 207.206,
+              "heapStart": 28242520,
+              "heapEnd": 37430624,
+              "rssStart": 142606336,
+              "rssEnd": 142737408,
+              "gcCount": 1,
+              "gcMs": 0.4482499994337559
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 6.698833999998897,
+              "p95Ms": 15.747708000000785,
+              "throughput": 938.6302060977789,
+              "cpuMs": 261.783,
+              "heapStart": 28267656,
+              "heapEnd": 36259368,
+              "rssStart": 142737408,
+              "rssEnd": 143097856,
+              "gcCount": 1,
+              "gcMs": 0.46929099783301353
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 31.727249999999913,
+              "p95Ms": 42.31791700000031,
+              "throughput": 841.1428658586987,
+              "cpuMs": 221.284,
+              "heapStart": 28410200,
+              "heapEnd": 35104552,
+              "rssStart": 143474688,
+              "rssEnd": 143523840,
+              "gcCount": 1,
+              "gcMs": 0.7935409992933273
+            }
+          ]
+        },
+        "detail": {
+          "bytes": 1655,
+          "gzipBytes": 571,
+          "gzipMs": 0.3672500000011496,
+          "sqlCount": 2,
+          "driverRows": 2,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"value\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "User.Read"
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=? AND value=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.5892500000009022,
+              "p95Ms": 1.811874999999418,
+              "throughput": 1290.393108259885,
+              "cpuMs": 136.306,
+              "heapStart": 28392872,
+              "heapEnd": 33428224,
+              "rssStart": 143540224,
+              "rssEnd": 143556608,
+              "gcCount": 1,
+              "gcMs": 0.5356249995529652
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 2.248541999999361,
+              "p95Ms": 5.795749999999316,
+              "throughput": 2750.20676398235,
+              "cpuMs": 110.232,
+              "heapStart": 28351416,
+              "heapEnd": 32174920,
+              "rssStart": 143556608,
+              "rssEnd": 143556608,
+              "gcCount": 1,
+              "gcMs": 0.7347079999744892
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 8.863124999999854,
+              "p95Ms": 13.591666999998779,
+              "throughput": 3036.6005257115007,
+              "cpuMs": 115.668,
+              "heapStart": 28499712,
+              "heapEnd": 30221112,
+              "rssStart": 143556608,
+              "rssEnd": 143835136,
+              "gcCount": 1,
+              "gcMs": 1.1705410033464432
+            }
+          ]
+        }
+      }
+    },
+    "main": {
+      "bytes": 2871296,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 1664,
+        "graphFamilies": 406,
+        "activeDefinitions": 1917
+      },
+      "routes": {
+        "home": {
+          "bytes": 1289,
+          "gzipBytes": 516,
+          "gzipMs": 0.09329199999956472,
+          "sqlCount": 2,
+          "driverRows": 6,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
+              "parameters": [
+                1
+              ],
+              "rows": 3,
+              "explain": [
+                "SCAN CatalogImport USING INDEX catalog_active_resource"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"versionId\" AS \"versionId\", COUNT(*) AS \"totalDefinitionCount\", COUNT(CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN 1 END) AS \"definitionCount\", COUNT(DISTINCT CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN \"entry\".\"value\" END) AS \"permissionCount\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" IN (?, ?, ?) GROUP BY \"entry\".\"versionId\"",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "13bf396c-54cb-47cd-a595-731e54671680",
+                "5fdf19c8-4b65-4201-98d7-a38f5e59279a"
+              ],
+              "rows": 3,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR count(DISTINCT)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 2.946874999999636,
+              "p95Ms": 4.5922909999990225,
+              "throughput": 303.4700533614411,
+              "cpuMs": 345.293,
+              "heapStart": 26075728,
+              "heapEnd": 31251392,
+              "rssStart": 116604928,
+              "rssEnd": 117866496,
+              "gcCount": 1,
+              "gcMs": 0.5947920009493828
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 15.353875000000698,
+              "p95Ms": 39.660249999998996,
+              "throughput": 389.33861103450494,
+              "cpuMs": 319.515,
+              "heapStart": 26857632,
+              "heapEnd": 29775464,
+              "rssStart": 118423552,
+              "rssEnd": 118800384,
+              "gcCount": 1,
+              "gcMs": 0.5607079975306988
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 67.4790410000005,
+              "p95Ms": 120.97570900000028,
+              "throughput": 421.09615666871144,
+              "cpuMs": 309.108,
+              "heapStart": 27006800,
+              "heapEnd": 28698312,
+              "rssStart": 120455168,
+              "rssEnd": 121372672,
+              "gcCount": 1,
+              "gcMs": 1.0408330000936985
+            }
+          ]
+        },
+        "categories": {
+          "bytes": 3383,
+          "gzipBytes": 1181,
+          "gzipMs": 0.12383299999964947,
+          "sqlCount": 3,
+          "driverRows": 35,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "CO-ROUTINE totals",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "MATERIALIZE category_counts",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR GROUP BY",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SCAN totals",
+                "SCAN category_counts LEFT-JOIN"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 3.637541999998575,
+              "p95Ms": 4.733000000000175,
+              "throughput": 265.64045802639885,
+              "cpuMs": 475.374,
+              "heapStart": 27142472,
+              "heapEnd": 36468128,
+              "rssStart": 121487360,
+              "rssEnd": 123617280,
+              "gcCount": 1,
+              "gcMs": 0.3366659991443157
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 29.801958000000013,
+              "p95Ms": 66.19604199999958,
+              "throughput": 220.50964833075383,
+              "cpuMs": 566.017,
+              "heapStart": 27269296,
+              "heapEnd": 34754656,
+              "rssStart": 125042688,
+              "rssEnd": 125714432,
+              "gcCount": 1,
+              "gcMs": 1.5831659995019436
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 133.1304999999993,
+              "p95Ms": 154.18545799999993,
+              "throughput": 218.76826629567205,
+              "cpuMs": 577.82,
+              "heapStart": 27288920,
+              "heapEnd": 33688336,
+              "rssStart": 128122880,
+              "rssEnd": 131022848,
+              "gcCount": 1,
+              "gcMs": 0.4632910005748272
+            }
+          ]
+        },
+        "broad": {
+          "bytes": 3381,
+          "gzipBytes": 1181,
+          "gzipMs": 0.13320799999928568,
+          "sqlCount": 3,
+          "driverRows": 1678,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 1660,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 6.084875000000466,
+              "p95Ms": 8.76770899999974,
+              "throughput": 152.05344220305744,
+              "cpuMs": 819.415,
+              "heapStart": 27364992,
+              "heapEnd": 30772304,
+              "rssStart": 133808128,
+              "rssEnd": 135626752,
+              "gcCount": 36,
+              "gcMs": 21.21587699279189
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 37.283291999998255,
+              "p95Ms": 83.49241699999948,
+              "throughput": 166.0236901195717,
+              "cpuMs": 805.865,
+              "heapStart": 27467264,
+              "heapEnd": 38219080,
+              "rssStart": 135725056,
+              "rssEnd": 135823360,
+              "gcCount": 35,
+              "gcMs": 18.275087017565966
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 156.41833300000144,
+              "p95Ms": 172.96299999999974,
+              "throughput": 189.33334107075586,
+              "cpuMs": 717.612,
+              "heapStart": 27564240,
+              "heapEnd": 38093352,
+              "rssStart": 136216576,
+              "rssEnd": 136331264,
+              "gcCount": 35,
+              "gcMs": 16.804459001868963
+            }
+          ]
+        },
+        "scoped": {
+          "bytes": 478,
+          "gzipBytes": 325,
+          "gzipMs": 0.05474999999933061,
+          "sqlCount": 3,
+          "driverRows": 26,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 AND \"entry\".\"permissionType\" = ? AND json_extract(\"entry\".\"definition\", '$.adminConsentRequired') = 0",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail",
+                "Delegated"
+              ],
+              "rows": 8,
+              "explain": [
+                "SEARCH entry USING INDEX sqlite_autoindex_catalog_definition_1 (versionId=? AND permissionType=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.7757920000003651,
+              "p95Ms": 1.9260830000002898,
+              "throughput": 1034.7529718709072,
+              "cpuMs": 181.732,
+              "heapStart": 27567760,
+              "heapEnd": 40228304,
+              "rssStart": 136445952,
+              "rssEnd": 136495104,
+              "gcCount": 1,
+              "gcMs": 0.42645900323987007
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 9.037083000001076,
+              "p95Ms": 26.395042000000103,
+              "throughput": 646.6600222708616,
+              "cpuMs": 280.382,
+              "heapStart": 27711968,
+              "heapEnd": 37837680,
+              "rssStart": 136773632,
+              "rssEnd": 138346496,
+              "gcCount": 1,
+              "gcMs": 0.5198340006172657
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 27.61583299999984,
+              "p95Ms": 37.074916999999914,
+              "throughput": 958.7750076885686,
+              "cpuMs": 227.234,
+              "heapStart": 27714472,
+              "heapEnd": 37151320,
+              "rssStart": 138379264,
+              "rssEnd": 138493952,
+              "gcCount": 1,
+              "gcMs": 0.4539580009877682
+            }
+          ]
+        },
+        "families": {
+          "bytes": 22756,
+          "gzipBytes": 3524,
+          "gzipMs": 0.2675829999989219,
+          "sqlCount": 2,
+          "driverRows": 407,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 406,
+              "explain": [
+                "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.8039580000004207,
+              "p95Ms": 2.462208000000828,
+              "throughput": 979.8217949110465,
+              "cpuMs": 134.888,
+              "heapStart": 27817616,
+              "heapEnd": 38050648,
+              "rssStart": 138625024,
+              "rssEnd": 139886592,
+              "gcCount": 2,
+              "gcMs": 1.1118329986929893
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 4.781042000000525,
+              "p95Ms": 13.392249999998967,
+              "throughput": 1279.869733152045,
+              "cpuMs": 149.725,
+              "heapStart": 27741232,
+              "heapEnd": 33416816,
+              "rssStart": 139886592,
+              "rssEnd": 140050432,
+              "gcCount": 2,
+              "gcMs": 1.079584002494812
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 14.112624999999753,
+              "p95Ms": 17.870624999999563,
+              "throughput": 1907.6195491261337,
+              "cpuMs": 101.465,
+              "heapStart": 27809240,
+              "heapEnd": 32589088,
+              "rssStart": 140099584,
+              "rssEnd": 140263424,
+              "gcCount": 2,
+              "gcMs": 1.0347080044448376
+            }
+          ]
+        },
+        "exchange": {
+          "bytes": 41393,
+          "gzipBytes": 5248,
+          "gzipMs": 0.45345799999995506,
+          "sqlCount": 2,
+          "driverRows": 74,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange"
+              ],
+              "rows": 73,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.1792919999988953,
+              "p95Ms": 3.1214579999996204,
+              "throughput": 667.7211095855494,
+              "cpuMs": 223.632,
+              "heapStart": 27749984,
+              "heapEnd": 42860144,
+              "rssStart": 140263424,
+              "rssEnd": 140673024,
+              "gcCount": 3,
+              "gcMs": 1.2300850003957748
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 7.343415999999706,
+              "p95Ms": 15.006416000000172,
+              "throughput": 887.4287399343962,
+              "cpuMs": 192.142,
+              "heapStart": 27887280,
+              "heapEnd": 42040256,
+              "rssStart": 140804096,
+              "rssEnd": 141344768,
+              "gcCount": 3,
+              "gcMs": 1.0854169987142086
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 50.33195799999885,
+              "p95Ms": 60.687417000001005,
+              "throughput": 631.771248561144,
+              "cpuMs": 253.702,
+              "heapStart": 27875248,
+              "heapEnd": 42543056,
+              "rssStart": 141410304,
+              "rssEnd": 141426688,
+              "gcCount": 3,
+              "gcMs": 1.8134589977562428
+            }
+          ]
+        },
+        "mail": {
+          "bytes": 5458,
+          "gzipBytes": 1145,
+          "gzipMs": 0.1619589999972959,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 1.4664169999996375,
+              "p95Ms": 3.0860830000019632,
+              "throughput": 590.4946336856455,
+              "cpuMs": 246.151,
+              "heapStart": 27875144,
+              "heapEnd": 37946928,
+              "rssStart": 141426688,
+              "rssEnd": 141934592,
+              "gcCount": 1,
+              "gcMs": 0.40104199945926666
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 6.907082999998238,
+              "p95Ms": 15.032583000000159,
+              "throughput": 906.6391507728647,
+              "cpuMs": 224.976,
+              "heapStart": 27895960,
+              "heapEnd": 36612912,
+              "rssStart": 141934592,
+              "rssEnd": 141983744,
+              "gcCount": 1,
+              "gcMs": 0.5548750013113022
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 29.957209000000148,
+              "p95Ms": 51.99358399999983,
+              "throughput": 880.2206196697405,
+              "cpuMs": 222.85,
+              "heapStart": 28019272,
+              "heapEnd": 35132856,
+              "rssStart": 142147584,
+              "rssEnd": 142311424,
+              "gcCount": 1,
+              "gcMs": 0.5302499979734421
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 7211,
+          "gzipBytes": 1402,
+          "gzipMs": 0.13408300000082818,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.9256669999995211,
+              "p95Ms": 1.6752919999998994,
+              "throughput": 917.1507184347284,
+              "cpuMs": 189.162,
+              "heapStart": 27944024,
+              "heapEnd": 37625392,
+              "rssStart": 142344192,
+              "rssEnd": 142639104,
+              "gcCount": 1,
+              "gcMs": 0.4208749979734421
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 5.142207999997481,
+              "p95Ms": 16.255874999998923,
+              "throughput": 1083.848067081154,
+              "cpuMs": 213.4,
+              "heapStart": 27930352,
+              "heapEnd": 36486880,
+              "rssStart": 142622720,
+              "rssEnd": 142737408,
+              "gcCount": 1,
+              "gcMs": 0.8746249973773956
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 20.136458999997558,
+              "p95Ms": 24.596917000002577,
+              "throughput": 1373.130594262753,
+              "cpuMs": 159.478,
+              "heapStart": 28103336,
+              "heapEnd": 35061960,
+              "rssStart": 142819328,
+              "rssEnd": 142901248,
+              "gcCount": 1,
+              "gcMs": 0.5953749977052212
+            }
+          ]
+        },
+        "detail": {
+          "bytes": 1655,
+          "gzipBytes": 571,
+          "gzipMs": 0.06375000000116415,
+          "sqlCount": 2,
+          "driverRows": 2,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"value\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "User.Read"
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=? AND value=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 120,
+              "p50Ms": 0.4757500000014261,
+              "p95Ms": 1.389792000001762,
+              "throughput": 1590.2043412578614,
+              "cpuMs": 124.204,
+              "heapStart": 28094384,
+              "heapEnd": 33147248,
+              "rssStart": 142917632,
+              "rssEnd": 143212544,
+              "gcCount": 1,
+              "gcMs": 0.7465000003576279
+            },
+            {
+              "concurrency": 8,
+              "samples": 120,
+              "p50Ms": 2.962707999999111,
+              "p95Ms": 11.236292000001413,
+              "throughput": 1939.7936544500608,
+              "cpuMs": 130.773,
+              "heapStart": 28048656,
+              "heapEnd": 32009552,
+              "rssStart": 143212544,
+              "rssEnd": 143212544,
+              "gcCount": 1,
+              "gcMs": 0.4349999986588955
+            },
+            {
+              "concurrency": 32,
+              "samples": 120,
+              "p50Ms": 8.265041999999085,
+              "p95Ms": 11.654458999997587,
+              "throughput": 3318.3966768248383,
+              "cpuMs": 103.135,
+              "heapStart": 28168200,
+              "heapEnd": 29957752,
+              "rssStart": 143245312,
+              "rssEnd": 143261696,
+              "gcCount": 1,
+              "gcMs": 0.7728749997913837
+            }
+          ]
+        }
+      }
+    },
+    "definitions": {
+      "bytes": 25251840,
+      "buildMs": 245.74654099999998,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 16640,
+        "graphFamilies": 406,
+        "activeDefinitions": 16893
+      },
+      "routes": {
+        "home": {
+          "bytes": 1292,
+          "gzipBytes": 520,
+          "gzipMs": 0.1009169999997539,
+          "sqlCount": 2,
+          "driverRows": 6,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
+              "parameters": [
+                1
+              ],
+              "rows": 3,
+              "explain": [
+                "SCAN CatalogImport USING INDEX catalog_active_resource"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"versionId\" AS \"versionId\", COUNT(*) AS \"totalDefinitionCount\", COUNT(CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN 1 END) AS \"definitionCount\", COUNT(DISTINCT CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN \"entry\".\"value\" END) AS \"permissionCount\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" IN (?, ?, ?) GROUP BY \"entry\".\"versionId\"",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "13bf396c-54cb-47cd-a595-731e54671680",
+                "5fdf19c8-4b65-4201-98d7-a38f5e59279a"
+              ],
+              "rows": 3,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR count(DISTINCT)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 26.05108299999847,
+              "p95Ms": 35.873999999999796,
+              "throughput": 37.14528907146497,
+              "cpuMs": 1214.166,
+              "heapStart": 26065008,
+              "heapEnd": 33613344,
+              "rssStart": 134168576,
+              "rssEnd": 135102464,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 158.96429200000057,
+              "p95Ms": 372.37166699999943,
+              "throughput": 37.87642158880371,
+              "cpuMs": 1202.321,
+              "heapStart": 26829776,
+              "heapEnd": 33632976,
+              "rssStart": 135168000,
+              "rssEnd": 137838592,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 638.4246669999993,
+              "p95Ms": 1198.4391250000008,
+              "throughput": 36.764698842543794,
+              "cpuMs": 1237.729,
+              "heapStart": 26962888,
+              "heapEnd": 33729416,
+              "rssStart": 142196736,
+              "rssEnd": 142213120,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "categories": {
+          "bytes": 3419,
+          "gzipBytes": 1183,
+          "gzipMs": 0.09562500000174623,
+          "sqlCount": 3,
+          "driverRows": 35,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "CO-ROUTINE totals",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "MATERIALIZE category_counts",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR GROUP BY",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SCAN totals",
+                "SCAN category_counts LEFT-JOIN"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 44.939957999999024,
+              "p95Ms": 59.84679099999994,
+              "throughput": 21.11939581547972,
+              "cpuMs": 2168.885,
+              "heapStart": 27056936,
+              "heapEnd": 36332728,
+              "rssStart": 144539648,
+              "rssEnd": 145735680,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 324.5164580000019,
+              "p95Ms": 770.4678750000021,
+              "throughput": 19.466418043630195,
+              "cpuMs": 2325.299,
+              "heapStart": 27138656,
+              "heapEnd": 36317760,
+              "rssStart": 145801216,
+              "rssEnd": 146030592,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 1228.9823750000032,
+              "p95Ms": 1626.8064159999994,
+              "throughput": 20.420792405390927,
+              "cpuMs": 2237.355,
+              "heapStart": 27247800,
+              "heapEnd": 36172568,
+              "rssStart": 146292736,
+              "rssEnd": 146358272,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "broad": {
+          "bytes": 3417,
+          "gzipBytes": 1184,
+          "gzipMs": 0.36629199999879347,
+          "sqlCount": 3,
+          "driverRows": 16618,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 16600,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 62.52866699999868,
+              "p95Ms": 97.59529200000543,
+              "throughput": 14.862700191665576,
+              "cpuMs": 4324.792,
+              "heapStart": 27308584,
+              "heapEnd": 201379984,
+              "rssStart": 191774720,
+              "rssEnd": 342441984,
+              "gcCount": 206,
+              "gcMs": 510.3931690044701
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 372.5483749999985,
+              "p95Ms": 896.0533330000035,
+              "throughput": 15.886223744579043,
+              "cpuMs": 4142.904,
+              "heapStart": 24045976,
+              "heapEnd": 172971768,
+              "rssStart": 339394560,
+              "rssEnd": 351911936,
+              "gcCount": 205,
+              "gcMs": 482.0069899968803
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 1657.3420000000042,
+              "p95Ms": 2623.852749999998,
+              "throughput": 14.384595178846533,
+              "cpuMs": 4665.348,
+              "heapStart": 24124976,
+              "heapEnd": 128256520,
+              "rssStart": 349454336,
+              "rssEnd": 402128896,
+              "gcCount": 201,
+              "gcMs": 542.2345500215888
+            }
+          ]
+        },
+        "scoped": {
+          "bytes": 482,
+          "gzipBytes": 325,
+          "gzipMs": 0.16587499999877764,
+          "sqlCount": 3,
+          "driverRows": 98,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 AND \"entry\".\"permissionType\" = ? AND json_extract(\"entry\".\"definition\", '$.adminConsentRequired') = 0",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail",
+                "Delegated"
+              ],
+              "rows": 80,
+              "explain": [
+                "SEARCH entry USING INDEX sqlite_autoindex_catalog_definition_1 (versionId=? AND permissionType=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 8.970166999999492,
+              "p95Ms": 13.58650000000489,
+              "throughput": 105.48080852173648,
+              "cpuMs": 439.993,
+              "heapStart": 24119304,
+              "heapEnd": 31325400,
+              "rssStart": 400424960,
+              "rssEnd": 401080320,
+              "gcCount": 1,
+              "gcMs": 0.987041000276804
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 48.41841700000077,
+              "p95Ms": 105.05145800000173,
+              "throughput": 125.97128816735422,
+              "cpuMs": 392.264,
+              "heapStart": 24174712,
+              "heapEnd": 28382008,
+              "rssStart": 401080320,
+              "rssEnd": 401113088,
+              "gcCount": 1,
+              "gcMs": 0.6677500009536743
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 195.3608330000061,
+              "p95Ms": 256.21875,
+              "throughput": 124.66662229746846,
+              "cpuMs": 403.401,
+              "heapStart": 24201768,
+              "heapEnd": 28299040,
+              "rssStart": 401293312,
+              "rssEnd": 401293312,
+              "gcCount": 1,
+              "gcMs": 1.0555000007152557
+            }
+          ]
+        },
+        "families": {
+          "bytes": 22756,
+          "gzipBytes": 3524,
+          "gzipMs": 0.2917079999970156,
+          "sqlCount": 2,
+          "driverRows": 407,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 406,
+              "explain": [
+                "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 1.4703749999971478,
+              "p95Ms": 3.7828339999978198,
+              "throughput": 560.0783698993606,
+              "cpuMs": 90.09,
+              "heapStart": 24193000,
+              "heapEnd": 25868384,
+              "rssStart": 401326080,
+              "rssEnd": 402456576,
+              "gcCount": 1,
+              "gcMs": 1.7042500004172325
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 5.698208000001614,
+              "p95Ms": 18.666250000002037,
+              "throughput": 1070.4131125606566,
+              "cpuMs": 48.388,
+              "heapStart": 24246128,
+              "heapEnd": 24955528,
+              "rssStart": 402456576,
+              "rssEnd": 402538496,
+              "gcCount": 1,
+              "gcMs": 0.47566699981689453
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 18.608291999997164,
+              "p95Ms": 30.088292000000365,
+              "throughput": 1284.7593309863355,
+              "cpuMs": 51.025,
+              "heapStart": 24259384,
+              "heapEnd": 25570672,
+              "rssStart": 402604032,
+              "rssEnd": 402309120,
+              "gcCount": 1,
+              "gcMs": 0.4042920023202896
+            }
+          ]
+        },
+        "exchange": {
+          "bytes": 416533,
+          "gzipBytes": 26496,
+          "gzipMs": 2.0378750000018044,
+          "sqlCount": 2,
+          "driverRows": 731,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange"
+              ],
+              "rows": 730,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 19.043541999999434,
+              "p95Ms": 24.341083999999682,
+              "throughput": 50.68575808538978,
+              "cpuMs": 928.412,
+              "heapStart": 24251912,
+              "heapEnd": 25101672,
+              "rssStart": 402325504,
+              "rssEnd": 403767296,
+              "gcCount": 8,
+              "gcMs": 7.034917999058962
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 101.45491699999548,
+              "p95Ms": 224.48633300000074,
+              "throughput": 60.449508210192526,
+              "cpuMs": 824.368,
+              "heapStart": 24298488,
+              "heapEnd": 29861872,
+              "rssStart": 403767296,
+              "rssEnd": 407175168,
+              "gcCount": 7,
+              "gcMs": 5.873666997998953
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 380.0169999999998,
+              "p95Ms": 500.47962499999994,
+              "throughput": 64.36230977305308,
+              "cpuMs": 776.247,
+              "heapStart": 24330184,
+              "heapEnd": 29868000,
+              "rssStart": 405913600,
+              "rssEnd": 407650304,
+              "gcCount": 7,
+              "gcMs": 4.0354169979691505
+            }
+          ]
+        },
+        "mail": {
+          "bytes": 52647,
+          "gzipBytes": 3480,
+          "gzipMs": 0.2900000000008731,
+          "sqlCount": 2,
+          "driverRows": 131,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail"
+              ],
+              "rows": 130,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 13.413708000000042,
+              "p95Ms": 14.597542000003159,
+              "throughput": 73.80254880238921,
+              "cpuMs": 664.028,
+              "heapStart": 24303416,
+              "heapEnd": 37660816,
+              "rssStart": 405946368,
+              "rssEnd": 405979136,
+              "gcCount": 1,
+              "gcMs": 0.44154199957847595
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 78.22083399999974,
+              "p95Ms": 169.81379200000083,
+              "throughput": 76.28096393908483,
+              "cpuMs": 647.43,
+              "heapStart": 24384864,
+              "heapEnd": 35047376,
+              "rssStart": 406077440,
+              "rssEnd": 406093824,
+              "gcCount": 1,
+              "gcMs": 0.33125000074505806
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 317.89312499999505,
+              "p95Ms": 418.33124999999563,
+              "throughput": 78.16067314694315,
+              "cpuMs": 639.416,
+              "heapStart": 24429152,
+              "heapEnd": 35095488,
+              "rssStart": 406765568,
+              "rssEnd": 406781952,
+              "gcCount": 1,
+              "gcMs": 0.40437499806284904
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 70267,
+          "gzipBytes": 5034,
+          "gzipMs": 0.4122079999942798,
+          "sqlCount": 2,
+          "driverRows": 131,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 130,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 13.90350000000035,
+              "p95Ms": 16.009124999996857,
+              "throughput": 70.89815835667635,
+              "cpuMs": 678.825,
+              "heapStart": 24420984,
+              "heapEnd": 27631360,
+              "rssStart": 406798336,
+              "rssEnd": 406798336,
+              "gcCount": 2,
+              "gcMs": 0.9531669989228249
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 83.700582999998,
+              "p95Ms": 185.43166700000438,
+              "throughput": 72.0755126496971,
+              "cpuMs": 675.473,
+              "heapStart": 24417416,
+              "heapEnd": 37831976,
+              "rssStart": 406814720,
+              "rssEnd": 406814720,
+              "gcCount": 1,
+              "gcMs": 0.3666660003364086
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 333.16991700000654,
+              "p95Ms": 501.53979199999594,
+              "throughput": 74.86986973227623,
+              "cpuMs": 674.295,
+              "heapStart": 24455304,
+              "heapEnd": 37914704,
+              "rssStart": 406831104,
+              "rssEnd": 406847488,
+              "gcCount": 1,
+              "gcMs": 0.42970800027251244
+            }
+          ]
+        },
+        "detail": {
+          "bytes": 1655,
+          "gzipBytes": 571,
+          "gzipMs": 0.09633400000166148,
+          "sqlCount": 2,
+          "driverRows": 2,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"value\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "User.Read"
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=? AND value=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.8010409999988042,
+              "p95Ms": 2.107624999996915,
+              "throughput": 1024.5846963333145,
+              "cpuMs": 61.63,
+              "heapStart": 24417840,
+              "heapEnd": 31707024,
+              "rssStart": 406847488,
+              "rssEnd": 406863872,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 3.7648750000007567,
+              "p95Ms": 6.962082999998529,
+              "throughput": 1803.4857998973503,
+              "cpuMs": 69.908,
+              "heapStart": 24487672,
+              "heapEnd": 31769824,
+              "rssStart": 406863872,
+              "rssEnd": 406880256,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 8.740790999996534,
+              "p95Ms": 10.61620799999946,
+              "throughput": 2851.986363940582,
+              "cpuMs": 39.975,
+              "heapStart": 24557048,
+              "heapEnd": 31754512,
+              "rssStart": 406913024,
+              "rssEnd": 406945792,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        }
+      }
+    },
+    "resources": {
+      "bytes": 28258304,
+      "buildMs": 201.07270800000003,
+      "counts": {
+        "resources": 30,
+        "historicalVersions": 0,
+        "graphDefinitions": 1664,
+        "graphFamilies": 406,
+        "activeDefinitions": 19170
+      },
+      "routes": {
+        "home": {
+          "bytes": 12485,
+          "gzipBytes": 1253,
+          "gzipMs": 0.10070899999846006,
+          "sqlCount": 2,
+          "driverRows": 60,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
+              "parameters": [
+                1
+              ],
+              "rows": 30,
+              "explain": [
+                "SCAN CatalogImport USING INDEX catalog_active_resource"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"versionId\" AS \"versionId\", COUNT(*) AS \"totalDefinitionCount\", COUNT(CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN 1 END) AS \"definitionCount\", COUNT(DISTINCT CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN \"entry\".\"value\" END) AS \"permissionCount\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) GROUP BY \"entry\".\"versionId\"",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "13bf396c-54cb-47cd-a595-731e54671680",
+                "5fdf19c8-4b65-4201-98d7-a38f5e59279a",
+                "4356e21a-4afb-4352-ab9b-991b29818296",
+                "c1e6c249-f4e8-4bcb-af22-8fed9f790e25",
+                "26800dd0-05c0-4c68-a8e3-e7310f3c5b7d",
+                "484e86f0-d0eb-405b-93e5-26fbea8a6e12",
+                "d9257c7a-7bf4-4058-812e-d668e6b59797",
+                "40700247-96ae-4fcb-bb0a-4c9651f27152",
+                "de713f55-8665-44f4-a820-d73fe9faed8f",
+                "f2e1bf00-0c4a-4c3a-a3e7-5ee556e322a6",
+                "e83d77ca-fbe7-4b1b-aad4-44d6ab9fa2df",
+                "0f60bc15-3024-4fb8-83a6-af4b019d16cb",
+                "00fd8639-416f-44d7-b41a-9d06691e67ae",
+                "e72d67a5-e74b-4194-968e-d65bd1939ec9",
+                "e5ac4544-161e-4abf-99a6-250230518cec",
+                "63b9fa83-44cf-4339-be7d-d360f959efa0",
+                "b3ce40c0-c176-46ee-ba96-b2fb8c1d28b4",
+                "68e9ee54-61b1-4c0e-ad9b-5bd408058eb8",
+                "ed971cd6-23df-4165-bfaf-6a8868d298df",
+                "adcff9d7-956f-43d0-9b41-8819f82fe8e1",
+                "06a0e701-df3c-4807-9163-29c81b079627",
+                "e602def6-eaa9-4084-93bb-73fbe9a76122",
+                "cdb0d455-0d89-47db-a998-bbe0a3417e2d",
+                "c7cf2897-708a-42bc-a9e3-f2e3ac0d14fa",
+                "6b414ba0-fdaa-4523-98c5-7f14f95dd382",
+                "94d10f48-4005-4513-a766-58f4f3c2c98c",
+                "055be3b8-e45e-4967-a9d8-c8f5340643d5",
+                "3cea4f00-c967-4525-8476-0ba7d8d734cc",
+                "e797f065-5225-482b-bf43-d2b4183020d1"
+              ],
+              "rows": 30,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR count(DISTINCT)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 25.02766700000211,
+              "p95Ms": 30.40299999999843,
+              "throughput": 38.53657621576659,
+              "cpuMs": 1221.02,
+              "heapStart": 26083288,
+              "heapEnd": 39291344,
+              "rssStart": 132775936,
+              "rssEnd": 134447104,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 150.66674999999668,
+              "p95Ms": 335.7869159999973,
+              "throughput": 38.80343023066971,
+              "cpuMs": 1235.825,
+              "heapStart": 26840712,
+              "heapEnd": 38308464,
+              "rssStart": 134742016,
+              "rssEnd": 135774208,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 570.6602910000001,
+              "p95Ms": 1051.1351670000004,
+              "throughput": 41.85345711988542,
+              "cpuMs": 1160.946,
+              "heapStart": 26993432,
+              "heapEnd": 38232056,
+              "rssStart": 137199616,
+              "rssEnd": 137297920,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "detail": {
+          "bytes": 1655,
+          "gzipBytes": 571,
+          "gzipMs": 0.06762500000331784,
+          "sqlCount": 2,
+          "driverRows": 2,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"value\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "User.Read"
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=? AND value=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.6004160000011325,
+              "p95Ms": 1.0117080000054557,
+              "throughput": 1471.852748001149,
+              "cpuMs": 32.205,
+              "heapStart": 27101144,
+              "heapEnd": 34888984,
+              "rssStart": 137396224,
+              "rssEnd": 139362304,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 2.0010419999962323,
+              "p95Ms": 4.323124999995343,
+              "throughput": 2850.5115153837673,
+              "cpuMs": 28.727,
+              "heapStart": 27182096,
+              "heapEnd": 34929408,
+              "rssStart": 140574720,
+              "rssEnd": 140705792,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 8.231250000004366,
+              "p95Ms": 10.882749999997031,
+              "throughput": 2917.275546642576,
+              "cpuMs": 27.81,
+              "heapStart": 27227536,
+              "heapEnd": 34732136,
+              "rssStart": 140869632,
+              "rssEnd": 140935168,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        }
+      }
+    },
+    "families": {
+      "bytes": 3280896,
+      "buildMs": 509.22375,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 1664,
+        "graphFamilies": 1652,
+        "activeDefinitions": 1917
+      },
+      "routes": {
+        "families": {
+          "bytes": 111291,
+          "gzipBytes": 10472,
+          "gzipMs": 0.7651669999977457,
+          "sqlCount": 2,
+          "driverRows": 1653,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 1652,
+              "explain": [
+                "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 1.2738329999992857,
+              "p95Ms": 2.4830000000001746,
+              "throughput": 699.4386815149619,
+              "cpuMs": 64.707,
+              "heapStart": 26077440,
+              "heapEnd": 29374760,
+              "rssStart": 112558080,
+              "rssEnd": 123912192,
+              "gcCount": 3,
+              "gcMs": 0.8908319994807243
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 7.321790999994846,
+              "p95Ms": 15.080583000002662,
+              "throughput": 865.754017639749,
+              "cpuMs": 61.912,
+              "heapStart": 26865784,
+              "heapEnd": 38228072,
+              "rssStart": 124010496,
+              "rssEnd": 128499712,
+              "gcCount": 2,
+              "gcMs": 0.9228739961981773
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 24.58516700000473,
+              "p95Ms": 33.72354100000666,
+              "throughput": 945.4099607802359,
+              "cpuMs": 57.474,
+              "heapStart": 27016520,
+              "heapEnd": 38448400,
+              "rssStart": 128581632,
+              "rssEnd": 128581632,
+              "gcCount": 2,
+              "gcMs": 0.7765840031206608
+            }
+          ]
+        },
+        "categories": {
+          "bytes": 3383,
+          "gzipBytes": 1181,
+          "gzipMs": 0.11645899999712128,
+          "sqlCount": 3,
+          "driverRows": 35,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "CO-ROUTINE totals",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "MATERIALIZE category_counts",
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR GROUP BY",
+                "USE TEMP B-TREE FOR count(DISTINCT)",
+                "SCAN totals",
+                "SCAN category_counts LEFT-JOIN"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 3.313750000001164,
+              "p95Ms": 3.6114999999990687,
+              "throughput": 295.406809979958,
+              "cpuMs": 162.353,
+              "heapStart": 27065424,
+              "heapEnd": 36254208,
+              "rssStart": 131645440,
+              "rssEnd": 131874816,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 19.475625000006403,
+              "p95Ms": 43.39650000000256,
+              "throughput": 304.99460305695953,
+              "cpuMs": 173.384,
+              "heapStart": 27091312,
+              "heapEnd": 36229704,
+              "rssStart": 131923968,
+              "rssEnd": 132022272,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 76.34462500000518,
+              "p95Ms": 102.87408299999515,
+              "throughput": 302.2591510138624,
+              "cpuMs": 175.545,
+              "heapStart": 27146384,
+              "heapEnd": 36069336,
+              "rssStart": 132186112,
+              "rssEnd": 132677632,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 7211,
+          "gzipBytes": 1402,
+          "gzipMs": 0.10816699999850243,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 1.0536670000001322,
+              "p95Ms": 1.8590000000040163,
+              "throughput": 833.9836813370697,
+              "cpuMs": 67.212,
+              "heapStart": 27190744,
+              "heapEnd": 36668896,
+              "rssStart": 132775936,
+              "rssEnd": 132857856,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 5.458375000001979,
+              "p95Ms": 10.901124999996682,
+              "throughput": 1209.4932520607263,
+              "cpuMs": 49.79,
+              "heapStart": 27263696,
+              "heapEnd": 36594032,
+              "rssStart": 133054464,
+              "rssEnd": 133218304,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 18.88620799999626,
+              "p95Ms": 24.679708000003302,
+              "throughput": 1268.6540043545544,
+              "cpuMs": 51.549,
+              "heapStart": 27273208,
+              "heapEnd": 36663712,
+              "rssStart": 133513216,
+              "rssEnd": 133627904,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        }
+      }
+    },
+    "history": {
+      "bytes": 25186304,
+      "buildMs": 114.11395900000002,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 9,
+        "graphDefinitions": 1664,
+        "graphFamilies": 406,
+        "activeDefinitions": 1917
+      },
+      "routes": {
+        "home": {
+          "bytes": 1289,
+          "gzipBytes": 516,
+          "gzipMs": 0.06300000000192085,
+          "sqlCount": 2,
+          "driverRows": 6,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
+              "parameters": [
+                1
+              ],
+              "rows": 3,
+              "explain": [
+                "SCAN CatalogImport USING INDEX catalog_active_resource"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"versionId\" AS \"versionId\", COUNT(*) AS \"totalDefinitionCount\", COUNT(CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN 1 END) AS \"definitionCount\", COUNT(DISTINCT CASE WHEN json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 THEN \"entry\".\"value\" END) AS \"permissionCount\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" IN (?, ?, ?) GROUP BY \"entry\".\"versionId\"",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "13bf396c-54cb-47cd-a595-731e54671680",
+                "5fdf19c8-4b65-4201-98d7-a38f5e59279a"
+              ],
+              "rows": 3,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR count(DISTINCT)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 2.374167000001762,
+              "p95Ms": 3.6979170000049635,
+              "throughput": 386.27075909592395,
+              "cpuMs": 118.066,
+              "heapStart": 26064480,
+              "heapEnd": 33611344,
+              "rssStart": 117719040,
+              "rssEnd": 118554624,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 13.773999999997613,
+              "p95Ms": 28.241416999997455,
+              "throughput": 456.0960082097203,
+              "cpuMs": 107.667,
+              "heapStart": 26832824,
+              "heapEnd": 33633656,
+              "rssStart": 118685696,
+              "rssEnd": 120553472,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 52.27333400000498,
+              "p95Ms": 68.50520800000231,
+              "throughput": 466.00377241704217,
+              "cpuMs": 108.551,
+              "heapStart": 26964040,
+              "heapEnd": 33716336,
+              "rssStart": 124977152,
+              "rssEnd": 125042688,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "broad": {
+          "bytes": 3381,
+          "gzipBytes": 1181,
+          "gzipMs": 0.12404200000310084,
+          "sqlCount": 3,
+          "driverRows": 1678,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 1660,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 5.156083999994735,
+              "p95Ms": 6.397083000003477,
+              "throughput": 186.064601722751,
+              "cpuMs": 270.473,
+              "heapStart": 27099112,
+              "heapEnd": 35808232,
+              "rssStart": 125255680,
+              "rssEnd": 130613248,
+              "gcCount": 14,
+              "gcMs": 5.30333199352026
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 29.924957999995968,
+              "p95Ms": 64.74233300000196,
+              "throughput": 199.56501064086896,
+              "cpuMs": 271.556,
+              "heapStart": 27230024,
+              "heapEnd": 32525336,
+              "rssStart": 130744320,
+              "rssEnd": 130809856,
+              "gcCount": 14,
+              "gcMs": 6.528667002916336
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 119.85716700000194,
+              "p95Ms": 157.65470800000185,
+              "throughput": 201.91128634749134,
+              "cpuMs": 268.927,
+              "heapStart": 27281960,
+              "heapEnd": 32494640,
+              "rssStart": 131268608,
+              "rssEnd": 131317760,
+              "gcCount": 14,
+              "gcMs": 5.657246999442577
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 7211,
+          "gzipBytes": 1402,
+          "gzipMs": 0.09841699999378761,
+          "sqlCount": 2,
+          "driverRows": 14,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 13,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.9573749999981374,
+              "p95Ms": 2.0088750000068103,
+              "throughput": 874.9537596052111,
+              "cpuMs": 64.776,
+              "heapStart": 27295400,
+              "heapEnd": 36693360,
+              "rssStart": 131334144,
+              "rssEnd": 131907584,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 4.401417000000947,
+              "p95Ms": 11.179832999994687,
+              "throughput": 1169.0778898144868,
+              "cpuMs": 50.406,
+              "heapStart": 27324256,
+              "heapEnd": 36713632,
+              "rssStart": 132153344,
+              "rssEnd": 132218880,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 16.86658300000272,
+              "p95Ms": 22.501209000001836,
+              "throughput": 1342.2975318250055,
+              "cpuMs": 46.171,
+              "heapStart": 27336056,
+              "heapEnd": 36642200,
+              "rssStart": 132562944,
+              "rssEnd": 132595712,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        },
+        "detail": {
+          "bytes": 1655,
+          "gzipBytes": 571,
+          "gzipMs": 0.09662499999831198,
+          "sqlCount": 2,
+          "driverRows": 2,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"value\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "User.Read"
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=? AND value=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.5694169999987935,
+              "p95Ms": 1.013290999995661,
+              "throughput": 1597.7520693552783,
+              "cpuMs": 54.085,
+              "heapStart": 27337928,
+              "heapEnd": 34840424,
+              "rssStart": 132595712,
+              "rssEnd": 133300224,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 2.3540410000059637,
+              "p95Ms": 4.967249999994237,
+              "throughput": 2690.645851979707,
+              "cpuMs": 35.884,
+              "heapStart": 27404744,
+              "heapEnd": 34787896,
+              "rssStart": 133382144,
+              "rssEnd": 133464064,
+              "gcCount": 0,
+              "gcMs": 0
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 8.024457999999868,
+              "p95Ms": 11.482082999995328,
+              "throughput": 2832.1508120317426,
+              "cpuMs": 27.087,
+              "heapStart": 27411760,
+              "heapEnd": 34813360,
+              "rssStart": 133562368,
+              "rssEnd": 133562368,
+              "gcCount": 0,
+              "gcMs": 0
+            }
+          ]
+        }
+      }
+    },
+    "categoryIndex": {
+      "bytes": 26484736,
+      "buildMs": 17.46895799999993,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 16640,
+        "graphFamilies": 406,
+        "activeDefinitions": 16893
+      },
+      "routes": {
+        "broad": {
+          "bytes": 3417,
+          "gzipBytes": 1184,
+          "gzipMs": 0.08379200000490528,
+          "sqlCount": 3,
+          "driverRows": 16618,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 16600,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_scope (versionId=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 55.79841599999054,
+              "p95Ms": 67.06650000000081,
+              "throughput": 17.410587412373758,
+              "cpuMs": 3773.614,
+              "heapStart": 26129912,
+              "heapEnd": 200887544,
+              "rssStart": 192069632,
+              "rssEnd": 399441920,
+              "gcCount": 205,
+              "gcMs": 421.5767480060458
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 389.61804099999426,
+              "p95Ms": 836.2069160000101,
+              "throughput": 17.839754684522443,
+              "cpuMs": 3660.451,
+              "heapStart": 23723352,
+              "heapEnd": 50200168,
+              "rssStart": 395952128,
+              "rssEnd": 397000704,
+              "gcCount": 203,
+              "gcMs": 397.2882480174303
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 1339.124874999994,
+              "p95Ms": 1787.8830000000016,
+              "throughput": 17.850568707850922,
+              "cpuMs": 3675.932,
+              "heapStart": 23874360,
+              "heapEnd": 50154600,
+              "rssStart": 396279808,
+              "rssEnd": 397148160,
+              "gcCount": 202,
+              "gcMs": 399.5086620077491
+            }
+          ]
+        },
+        "scoped": {
+          "bytes": 482,
+          "gzipBytes": 325,
+          "gzipMs": 0.07954099999915343,
+          "sqlCount": 3,
+          "driverRows": 98,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 AND \"entry\".\"permissionType\" = ? AND json_extract(\"entry\".\"definition\", '$.adminConsentRequired') = 0",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail",
+                "Delegated"
+              ],
+              "rows": 80,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_scope (versionId=? AND category=? AND family=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.8478749999922002,
+              "p95Ms": 1.1275000000023283,
+              "throughput": 1119.226800818301,
+              "cpuMs": 55.811,
+              "heapStart": 23893280,
+              "heapEnd": 31725392,
+              "rssStart": 396345344,
+              "rssEnd": 396804096,
+              "gcCount": 1,
+              "gcMs": 0.3169590011239052
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 3.961458000005223,
+              "p95Ms": 8.443874999997206,
+              "throughput": 1489.0877786220094,
+              "cpuMs": 61.131,
+              "heapStart": 23914936,
+              "heapEnd": 28605520,
+              "rssStart": 396804096,
+              "rssEnd": 396918784,
+              "gcCount": 1,
+              "gcMs": 0.3329170010983944
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 15.435750000004191,
+              "p95Ms": 19.65524999999616,
+              "throughput": 1565.7577649437071,
+              "cpuMs": 51.396,
+              "heapStart": 23980280,
+              "heapEnd": 28392744,
+              "rssStart": 396951552,
+              "rssEnd": 396984320,
+              "gcCount": 1,
+              "gcMs": 0.4345420002937317
+            }
+          ]
+        },
+        "exchange": {
+          "bytes": 416533,
+          "gzipBytes": 26496,
+          "gzipMs": 1.5976670000090962,
+          "sqlCount": 2,
+          "driverRows": 731,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange"
+              ],
+              "rows": 730,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_scope (versionId=? AND category=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 4.1667080000042915,
+              "p95Ms": 4.967458999992232,
+              "throughput": 235.87276788993157,
+              "cpuMs": 222.2,
+              "heapStart": 23998200,
+              "heapEnd": 24812488,
+              "rssStart": 398819328,
+              "rssEnd": 400654336,
+              "gcCount": 8,
+              "gcMs": 3.3717090003192425
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 22.786333999989438,
+              "p95Ms": 49.30937499999709,
+              "throughput": 261.9818004081402,
+              "cpuMs": 217.326,
+              "heapStart": 24048920,
+              "heapEnd": 29643280,
+              "rssStart": 401096704,
+              "rssEnd": 403914752,
+              "gcCount": 7,
+              "gcMs": 3.6429589949548244
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 93.17674999999872,
+              "p95Ms": 165.0058330000029,
+              "throughput": 263.0376602799964,
+              "cpuMs": 208.187,
+              "heapStart": 24075608,
+              "heapEnd": 27991712,
+              "rssStart": 409993216,
+              "rssEnd": 410877952,
+              "gcCount": 7,
+              "gcMs": 2.9799590036273003
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 70267,
+          "gzipBytes": 5034,
+          "gzipMs": 0.33954200000152923,
+          "sqlCount": 2,
+          "driverRows": 131,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 130,
+              "explain": [
+                "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 11.237374999996973,
+              "p95Ms": 12.143166000008932,
+              "throughput": 87.8453323777027,
+              "cpuMs": 553.415,
+              "heapStart": 24055000,
+              "heapEnd": 27266240,
+              "rssStart": 410025984,
+              "rssEnd": 410042368,
+              "gcCount": 2,
+              "gcMs": 0.7817080020904541
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 66.00912499999686,
+              "p95Ms": 143.17970900000364,
+              "throughput": 90.65465402853454,
+              "cpuMs": 560.791,
+              "heapStart": 24106472,
+              "heapEnd": 37658840,
+              "rssStart": 410042368,
+              "rssEnd": 410124288,
+              "gcCount": 1,
+              "gcMs": 0.36341700330376625
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 267.20483299999614,
+              "p95Ms": 356.504958000005,
+              "throughput": 89.84253697221094,
+              "cpuMs": 548.946,
+              "heapStart": 24131320,
+              "heapEnd": 37627864,
+              "rssStart": 410140672,
+              "rssEnd": 410140672,
+              "gcCount": 1,
+              "gcMs": 0.3360830023884773
+            }
+          ]
+        }
+      }
+    },
+    "familyIndex": {
+      "bytes": 26320896,
+      "buildMs": 14.596084000000019,
+      "counts": {
+        "resources": 3,
+        "historicalVersions": 0,
+        "graphDefinitions": 16640,
+        "graphFamilies": 406,
+        "activeDefinitions": 16893
+      },
+      "routes": {
+        "scoped": {
+          "bytes": 482,
+          "gzipBytes": 325,
+          "gzipMs": 0.09308299999975134,
+          "sqlCount": 3,
+          "driverRows": 98,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
+              ],
+              "rows": 17,
+              "explain": [
+                "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1 AND \"entry\".\"permissionType\" = ? AND json_extract(\"entry\".\"definition\", '$.adminConsentRequired') = 0",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail",
+                "Delegated"
+              ],
+              "rows": 80,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_family (versionId=? AND family=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 0.8997079999971902,
+              "p95Ms": 2.368166000000201,
+              "throughput": 942.8835334937728,
+              "cpuMs": 52.881,
+              "heapStart": 26231752,
+              "heapEnd": 34829096,
+              "rssStart": 113557504,
+              "rssEnd": 117014528,
+              "gcCount": 1,
+              "gcMs": 0.29633399844169617
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 4.377124999999069,
+              "p95Ms": 9.495542000004207,
+              "throughput": 1356.3983982856219,
+              "cpuMs": 50.544,
+              "heapStart": 26998752,
+              "heapEnd": 31806672,
+              "rssStart": 120422400,
+              "rssEnd": 122093568,
+              "gcCount": 1,
+              "gcMs": 0.4323750026524067
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 18.92879200000607,
+              "p95Ms": 24.340042000010726,
+              "throughput": 1291.8389982135939,
+              "cpuMs": 55.373,
+              "heapStart": 27156560,
+              "heapEnd": 31892376,
+              "rssStart": 124370944,
+              "rssEnd": 127336448,
+              "gcCount": 1,
+              "gcMs": 0.33070800080895424
+            }
+          ]
+        },
+        "mail": {
+          "bytes": 52647,
+          "gzipBytes": 3480,
+          "gzipMs": 0.27545800000370946,
+          "sqlCount": 2,
+          "driverRows": 131,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"category\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "exchange",
+                "Mail"
+              ],
+              "rows": 130,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_family (versionId=? AND family=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 1.0469580000062706,
+              "p95Ms": 2.066291999988607,
+              "throughput": 858.5155929146799,
+              "cpuMs": 63.836,
+              "heapStart": 27192560,
+              "heapEnd": 27974816,
+              "rssStart": 127385600,
+              "rssEnd": 128729088,
+              "gcCount": 2,
+              "gcMs": 0.6118329986929893
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 4.51258300000336,
+              "p95Ms": 10.597708000001148,
+              "throughput": 1261.5574431260725,
+              "cpuMs": 60.018,
+              "heapStart": 27233888,
+              "heapEnd": 38595408,
+              "rssStart": 128745472,
+              "rssEnd": 129155072,
+              "gcCount": 1,
+              "gcMs": 0.6666250005364418
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 17.577000000004773,
+              "p95Ms": 22.919208999999682,
+              "throughput": 1308.7146655222025,
+              "cpuMs": 58.054,
+              "heapStart": 27282488,
+              "heapEnd": 38373384,
+              "rssStart": 129335296,
+              "rssEnd": 129351680,
+              "gcCount": 1,
+              "gcMs": 0.2902499996125698
+            }
+          ]
+        },
+        "familyOnly": {
+          "bytes": 70267,
+          "gzipBytes": 5034,
+          "gzipMs": 0.3211670000018785,
+          "sqlCount": 2,
+          "driverRows": 131,
+          "queries": [
+            {
+              "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
+              "parameters": [
+                "00000003-0000-0000-c000-000000000000",
+                1
+              ],
+              "rows": 1,
+              "explain": [
+                "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
+              ]
+            },
+            {
+              "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
+              "parameters": [
+                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
+                "Mail"
+              ],
+              "rows": 130,
+              "explain": [
+                "SEARCH entry USING INDEX benchmark_family (versionId=? AND family=?)"
+              ]
+            }
+          ],
+          "results": [
+            {
+              "concurrency": 1,
+              "samples": 48,
+              "p50Ms": 1.0831249999901047,
+              "p95Ms": 2.2048329999961425,
+              "throughput": 873.1519420809933,
+              "cpuMs": 76.568,
+              "heapStart": 27272712,
+              "heapEnd": 30507192,
+              "rssStart": 129400832,
+              "rssEnd": 129646592,
+              "gcCount": 2,
+              "gcMs": 0.6585829965770245
+            },
+            {
+              "concurrency": 8,
+              "samples": 48,
+              "p50Ms": 5.2722499999945285,
+              "p95Ms": 11.673833000008017,
+              "throughput": 1161.3430138370475,
+              "cpuMs": 80.248,
+              "heapStart": 27322536,
+              "heapEnd": 40721192,
+              "rssStart": 129662976,
+              "rssEnd": 130957312,
+              "gcCount": 1,
+              "gcMs": 0.3717919997870922
+            },
+            {
+              "concurrency": 32,
+              "samples": 48,
+              "p50Ms": 21.635250000006636,
+              "p95Ms": 30.546332999991137,
+              "throughput": 1079.3945271324226,
+              "cpuMs": 67.398,
+              "heapStart": 27340000,
+              "heapEnd": 40781080,
+              "rssStart": 131170304,
+              "rssEnd": 131284992,
+              "gcCount": 1,
+              "gcMs": 0.3687499985098839
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cliImport": {
+    "unchanged": [
+      {
+        "wallMs": 747.4028330000001,
+        "bytes": 24961024,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 726.8074999999953,
+        "bytes": 24961024,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 726.3155830000032,
+        "bytes": 24961024,
+        "definitions": 16640
+      }
+    ],
+    "categoryIndex": [
+      {
+        "wallMs": 760.9517500000075,
+        "bytes": 26308608,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 773.084124999994,
+        "bytes": 26308608,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 773.007666000005,
+        "bytes": 26308608,
+        "definitions": 16640
+      }
+    ],
+    "familyIndex": [
+      {
+        "wallMs": 747.0496669999993,
+        "bytes": 26132480,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 752.3720829999947,
+        "bytes": 26132480,
+        "definitions": 16640
+      },
+      {
+        "wallMs": 766.1127080000006,
+        "bytes": 26132480,
+        "definitions": 16640
+      }
+    ]
+  },
+  "snapshot": {
+    "bytes": 2003358,
+    "gzipBytes": 181600,
+    "gzipMs": 12.999125000002095
+  }
+}

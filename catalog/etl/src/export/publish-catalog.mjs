@@ -91,7 +91,7 @@ export async function verify(directory) {
   return { manifest, snapshot, byteLength: bytes.length };
 }
 
-/** 本地发布流程。先发布已验证的快照和 current.json，再发布可选的 SharePoint 选源文件。 */
+/** 本地发布流程。先发布已验证的快照和可选的 SharePoint 选源文件，最后切换 current.json。 */
 async function publish(directory, manifest, bytes, sourceConfigPath) {
   await mkdir(directory, { recursive: true });
   const stage = await mkdtemp(join(directory, ".catalog-stage-"));
@@ -118,10 +118,8 @@ async function publish(directory, manifest, bytes, sourceConfigPath) {
         );
       }
     }
-    // 先放好快照再切换指针，让按 current.json 读目录的客户端总能找到它指向的文件。
-    await rename(stagedManifest, join(directory, JSON_MANIFEST_FILE));
     if (sourceConfigPath !== undefined) {
-      // manifestPath 从 source.json 所在目录解析，选源文件在快照就绪后原子替换。
+      // manifestPath 从 source.json 所在目录解析。先确认选源文件可以替换，避免失败后仍切换活动版本。
       const stagedSource = join(stage, "source.json");
       await writeFile(
         stagedSource,
@@ -133,6 +131,8 @@ async function publish(directory, manifest, bytes, sourceConfigPath) {
       );
       await rename(stagedSource, sourceConfigPath);
     }
+    // current.json 最后提交。选源文件写入失败时，原指针仍指向可读的快照。
+    await rename(stagedManifest, join(directory, JSON_MANIFEST_FILE));
     return verified;
   } finally {
     await rm(stage, { recursive: true, force: true });

@@ -4,7 +4,7 @@
 
 ## Current SharePoint JSON increment
 
-[SharePoint JSON 增量计划](sharepoint-json-plan.md)维护当前范围、阶段和交接。自定义分类清单统一使用 `classification.mode: "custom-categories"`。默认输入修复与前序 Issue 的关闭条件见 [main 基线](sharepoint-json-plan.md#main-baseline-and-stage-gates)。真实 SharePoint 运行仍需按 [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) 验收。
+[SharePoint JSON 增量计划](sharepoint-json-plan.md)维护当前范围、阶段和交接。自定义分类清单统一使用 `classification.mode: "custom-categories"`。默认输入修复与前序 Issue 的关闭条件见 [main 基线](sharepoint-json-plan.md#main-baseline-and-stage-gates)。阶段 5 从包含 PR #21 的 `fa28e28` 复验，证据见 [#15 验收记录](verification/spfx-json-5.md)。真实 SharePoint 运行依照[阶段 5 人工清单](verification/spfx-json-5-human-review.md)在获授权的指定测试环境验收。
 
 分类清单调整后，`npm run typecheck` 和 113 项 Node 测试通过。隔离清单检查确认支持 `custom-categories`，未知模式返回分类规则校验错误。
 
