@@ -122,11 +122,3 @@ LOCAL_HTTPS_KEY="$TLS_KEY" LOCAL_HTTPS_CERT="$TLS_CERT" npm run dev:api:https
 | 配置文件读取失败 | 检查路径、格式和当前用户的文件权限，修正后点 **Retry configuration**。                                                                                                                        |
 | 初次快照读取失败 | 修正发布文件或读取权限，点 **Retry**。                                                                                                                                                        |
 | 切换或回退快照   | 使用对应的已校验指针和快照，按[发布与回退步骤](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)更新指针，再点 **Refresh snapshot**。刷新失败时，页面保留最近一次已验证的目录。 |
-
-### API 客户端与服务端的升级和回退
-
-旧 HTTP client 要求列表和详情的 definition 带 `adminConsentRule`。新版 API 由同一条 definition 的类型和 consent 类型确定 `adminConsentRequired`，响应仅保留判定结果。新版 client 可连接旧 API。旧 API 读取由新版写入的 SQLite 时，涉及 definition 解析的查询会返回 500。[五路由本地兼容矩阵](verification/spfx-json-5.md#api-与-sqlite-兼容矩阵)
-
-1. 切换前保留原网站构建、已确认可用的 SPFx 回退包、旧 API、配置、匹配的资源清单和一致的 SQLite 备份。在隔离副本上，用待发布网站和待安装 Web Part 分别连接旧、新 API，跑[五个目录查询](catalog-operations.md#read-only-api-examples)，核对实际浏览、筛选、GUID 和 consent。已有 Web Part 的 `catalogConfigPath` 应留空，保存的 `apiBaseUrl` 应为该宿主接受的完整地址。
-2. 验证两种宿主的新 client 均可连接旧 API 后，先更新宿主，让旧页面重载，再切换 API。仍需服务旧页面时保留旧 API 的独立地址，或安排配对切换窗口。若现有 SQLite 仍包含有效的数据，新版 API 可以直接读取。
-3. 回退时先恢复旧 API 和与之匹配的 SQLite 备份，复核五个路由，再恢复旧网站及 SPFx 包。若需重建数据库，用旧 API 工具链和匹配的源清单在独立路径执行迁移和导入，再切换。单包版本的变化作用于安装范围内的两种模式。JSON 跨 schema 回退步骤见[发布与回退](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)。

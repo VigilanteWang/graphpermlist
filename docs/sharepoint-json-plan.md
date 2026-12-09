@@ -93,6 +93,8 @@ PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePo
 
 ## Stage 5 final acceptance — #15
 
-阶段 5 独立复核 #18 的模块迁移、按需读取、多资源和公开出口，以及 #14 的配置选源、共享 UI 和包身份。修复默认 JSON 发布在选源文件写入失败后仍推进指针的问题，补回 API 和 JSON 跨版本操作步骤。
+阶段 5 独立复核 #18 的模块迁移、按需读取、多资源和公开出口，以及 #14 的配置选源、共享 UI 和包身份。修复默认 JSON 发布在选源文件写入失败后仍推进指针的问题，记录 JSON 跨 schema 回退步骤。
 
-[命令、结果、兼容矩阵及读性能](verification/spfx-json-5.md) · [真实环境人工清单](verification/spfx-json-5-human-review.md) · [#15 验收记录](https://github.com/VigilanteWang/graphpermlist/issues/15)
+[命令、结果及读性能](verification/spfx-json-5.md) · [真实环境人工清单](verification/spfx-json-5-human-review.md) · [#15 验收记录](https://github.com/VigilanteWang/graphpermlist/issues/15)
+
+PR #22 审查修复在 `42e4dea` 的隔离副本通过 `npm ci`、`npm run typecheck`、`npm test`（113 项）及 `npm run build`，SPFx 包通过产物边界和 ZIP 完整性检查。`npm run test:browser -- tests/browser/spfx-config.spec.ts` 在初次沙箱拒绝 Chromium 启动后重跑，4 项均通过。真实 SharePoint 仍按人工清单验收。

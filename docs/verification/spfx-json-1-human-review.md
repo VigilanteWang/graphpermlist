@@ -43,9 +43,9 @@ result and sanitized evidence. Do not include local paths, credentials or tenant
    vs database importedAt, raw official fields and classification references. Check
    that schema validation/load/refresh/publication are explicitly #13 work. Review
    catalog-core source and both outputs: no IO/Nest/TypeORM/Node/identity dependency;
-   CatalogService owns repositories/404s. UI imports CatalogClient from contracts;
-   the old api-client type export still works. Existing host IDs/properties/config
-   and HTTP wire values remain compatible. npm lock adds only a local workspace.
+   CatalogService owns repositories/404s. UI imports CatalogClient from contracts.
+   Check host IDs/properties/config and the HTTP wire values at the stage 1 baseline.
+   npm lock adds only a local workspace.
 5. **Interactive API UI check (optional complement).** To use a persistent isolated
    review database, build first, then run `SQLITE_PATH=./var/json1-review.sqlite npm run db:migrate`
    and `SQLITE_PATH=./var/json1-review.sqlite npm run import:data`. In one terminal run

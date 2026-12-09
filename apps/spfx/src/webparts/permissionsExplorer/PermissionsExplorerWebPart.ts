@@ -13,7 +13,7 @@ import {
 } from "../../catalog/SharePointCatalogHost";
 import { createSharePointFileReader } from "../../catalog/sharePointFileReader";
 
-/** Web Part 的可配置属性；未设置选源文件的旧实例继续读取 apiBaseUrl。 */
+/** Web Part 的可配置属性；未设置选源文件时使用 apiBaseUrl 直接连接目录 API。 */
 export interface IPermissionsExplorerWebPartProps {
   apiBaseUrl: string;
   catalogConfigPath?: string;
@@ -78,7 +78,7 @@ export default class PermissionsExplorerWebPart extends BaseClientSideWebPart<IP
                 }),
                 PropertyPaneTextField("apiBaseUrl", {
                   label:
-                    "Legacy API base URL (including /api/v1; used when configuration path is empty)",
+                    "API base URL (including /api/v1; used when configuration path is empty)",
                 }),
               ],
             },

@@ -11,9 +11,9 @@
 | 离线发布 | `npm run export:json` 后执行 `npm run verify:json -- --output ./release/permissions/catalog`。修复后重复默认布局，以 19 日时间生成，并用 `--output ./release/20` 生成及校验 20 日版本 | 默认布局含选源、指针和快照。两份固定时间产物各 2,003,358 字节，1,917 条普通 definitions，其中禁用 4 条，排除 60 条 RSC。见下表。 |
 | 发布失败 | [发布实现](../../catalog/etl/src/export/publish-catalog.mjs) · [失败及重试回归](../../tests/json-parity.test.mjs) | 选源写入目标是目录时，main 抛错但推进指针。修复后旧指针逐字节保持、旧快照通过校验，恢复路径后重试可发布新版本。中文模块与函数注释、提交顺序说明和领域术语已核对。 |
 | 多资源及数据保真 | [三资源和第四资源](../../tests/multi-resource.test.mjs) · [HTTP 与 JSON](../../tests/json-parity.test.mjs) · [SQLite 查询](../../tests/catalog.test.mjs) | 同名跨 resource、同类型同名不同 GUID、GUID 查询、官方字段、禁用、RSC、同 definition 的 consent 联合筛选、family 配对及空 scope 均在测试中覆盖。单条清单实跑导入返回含一项的 `resources`。SQLite/JSON 的 `custom-categories` 精确 value 规则在测试中通过，未知模式的 CLI 导入和导出退出 1。 |
-| 公开入口与架构 | [依赖检查](../../scripts/check-boundaries.mjs) · [CatalogReader](../../apps/api/src/catalog/read/catalog-reader.ts) · [HTTP client](../../catalog/api-client/src/index.ts) · [中立 UI 入口](../../common/ui/src/index.ts) | 独立审查核对迁移后的 workspace、CommonJS SQLite API、ESM 发布、浏览器入口和 `createCatalogClient` 别名。查询核心与 ETL 分离，SQLite 读取经 DI，浏览器产物边界及共享 UI 的中立注入通过检查。 |
+| 公开入口与架构 | [依赖检查](../../scripts/check-boundaries.mjs) · [CatalogReader](../../apps/api/src/catalog/read/catalog-reader.ts) · [HTTP client](../../catalog/api-client/src/index.ts) · [中立 UI 入口](../../common/ui/src/index.ts) | 独立审查核对迁移后的 workspace、CommonJS SQLite API、ESM 发布和浏览器入口。查询核心与 ETL 分离，SQLite 读取经 DI，浏览器产物边界及共享 UI 的中立注入通过检查。 |
 | 响应和版本 | [五路由响应校验](../../tests/client.test.mjs) · [活动版本并发切换](../../tests/catalog.test.mjs) | 五路由的损坏成功响应均被拒绝。SQLite 损坏定义拒绝返回正常数据。两个 SQLite 连接并发发布时，已固定版本的五个路由返回原版正文和来源，后续请求读取新版本。 |
-| schema 及精简字段 | [JSON client schema 校验](../../tests/json-client.test.mjs) · [兼容矩阵](#api-与-sqlite-兼容矩阵) | 对 schema 1/2 各修改 manifest 和快照，快照场景重新计算 artifact SHA-256。四种组合离线校验均为 `unsupported-schema`，CLI 退出 1，JSON client 单测同样拒绝。完整默认快照 1,917 条 definition 均省去 `adminConsentRule`，`adminConsentRequired` 按类型和 consent 判定。 |
+| schema 及精简字段 | [JSON client schema 校验](../../tests/json-client.test.mjs) | 对 schema 1/2 各修改 manifest 和快照，快照场景重新计算 artifact SHA-256。四种组合离线校验均为 `unsupported-schema`，CLI 退出 1，JSON client 单测同样拒绝。完整默认快照 1,917 条 definition 均以 `adminConsentRequired` 记录按类型和 consent 得出的判定。 |
 | 两宿主两模式 | `CATALOG_TEST_API_PORT=3241 CATALOG_TEST_WEB_PORT=5341 npm run test:browser` · [网站构建对照](../../tests/browser/website-config.spec.ts) · [SPFx 包本地模拟](../../tests/browser/spfx-config.spec.ts) | 完整重跑 43 项通过，单条与四资源两项按各自清单补跑通过。比较真实 Nest 与静态快照的筛选、计数和详情，覆盖页面错误、键盘、窄栏、减少动画、实例隔离、配置重载、取消及回退。进入 resource 时仅请求一次 family、切换 category 或筛选不重取。JSON 普通查询复用指针和快照。 |
 | 停止 Nest 后的 JSON | 停止独立 Nest，确认健康端口不可连接。使用 `VITE_CATALOG_SOURCE=json` 和 `VITE_CATALOG_MANIFEST_PATH=/catalog/current.json` 构建网站，将指针与快照放在静态生产目录。 | Chromium 从 Home 进入 Exchange，选 Mail，搜索并打开 `Mail.Read`，确认 GUID。Network 仅有静态站 origin，目录仅两次请求。SPFx 模拟宿主另覆盖 JSON 不连接 API。 |
 | 实际环境 | [人工验收清单](spfx-json-5-human-review.md) | 测试租户、实际 ACL、升级、回退和目标负载待验。 |
@@ -34,21 +34,6 @@
 - AppManifest solution `6b548792-d67e-40d6-8bea-9050d4a80656`，版本 `1.3.0.0`。
 - 唯一 WebPart XML 与构建 manifest 的组件 ID 为 `125b85bf-862e-4c47-b499-c56fc875169c`，版本 `0.2.0`。支持 `SharePointWebPart` 和 `SharePointFullPage`。React / ReactDOM 由宿主提供，版本均为 `18.3.1`。
 - 包中的唯一 JS 与 Chromium 模拟宿主使用的生产 AMD bundle 摘要相同，为 `5c1c528751cb88f75031097808ba9564859d56793e57d3a3df9f9df8ff2c828f`。
-
-## API 与 SQLite 兼容矩阵
-
-用 `9e831c0` 和 `fa28e28` 分别构建旧、新目录工具，从同一默认清单导入各自的新 SQLite。访问本地生产 Nest 入口，用各自实际编译的 HTTP client 校验成功响应。检查 Graph，categories 使用 `q=Mail.Read`，families 使用 `category=exchange`，permissions 以同一分类和关键词查询，详情打开 `Mail.Read`。
-
-| Client | API / SQLite 写入版本 | Resources | Categories 带 q | Families | Permissions | Detail |
-| --- | --- | --- | --- | --- | --- | --- |
-| 新 | 新 / 新 | 通过 | 通过 | 通过 | 通过 | 精简结构 |
-| 新 | 新 / 旧 | 通过 | 通过 | 通过 | 通过 | 精简结构 |
-| 新 | 旧 / 旧 | 通过 | 通过 | 通过 | 通过 | 接受旧结构 |
-| 旧 | 旧 / 旧 | 通过 | 通过 | 通过 | 通过 | 旧结构 |
-| 旧 | 新 / 新或旧 | 通过 | 通过 | 通过 | 响应校验拒绝 | 响应校验拒绝 |
-| 新或旧 | 旧 / 新 | 通过 | HTTP 500 | 通过 | HTTP 500 | HTTP 500 |
-
-`Mail.Read` 的 Application 为 required、Delegated 为 not required。新版读取旧库保留两套 definitions，HTTP 省去 `adminConsentRule`。新版 HTTP client 可接受旧响应里的额外字段。旧 API 用新库失败发生在 definition 解析，切换或回退步骤见[宿主手册](../catalog-hosts.md#api-客户端与服务端的升级和回退)。矩阵使用本地 HTTP 工厂与实际进程，真实部署的混合版本页面仍待验。
 
 ## 读取性能
 

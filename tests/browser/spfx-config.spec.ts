@@ -76,7 +76,7 @@ const home = (page: Page, id: string) =>
     .getByRole("button", { name: "Browse Microsoft Graph" });
 const reads = (page: Page) => page.evaluate(() => window.spfx.reads());
 
-test("packaged Web Part isolates legacy and configured clients, rereads config on page reload", async ({
+test("packaged Web Part isolates direct API and configured clients, rereads config on page reload", async ({
   page,
   request,
 }) => {
@@ -113,9 +113,9 @@ test("packaged Web Part isolates legacy and configured clients, rereads config o
     route.fulfill({ json: jsonConfig }),
   );
   await openHost(page);
-  await mount(page, "legacy");
+  await mount(page, "direct-api");
   await mount(page, "configured", "Shared Documents/source.json");
-  await expect(home(page, "legacy")).toBeVisible();
+  await expect(home(page, "direct-api")).toBeVisible();
   await expect(home(page, "configured")).toBeVisible();
   await mount(page, "json", other + "/source.json");
   await expect(home(page, "json")).toBeVisible();
@@ -127,7 +127,7 @@ test("packaged Web Part isolates legacy and configured clients, rereads config o
       .locator('option:text-is("Mail")'),
   ).toHaveCount(1);
   expect(apiCalls.filter((path) => path.endsWith("/families"))).toHaveLength(1);
-  await expect(home(page, "legacy")).toBeVisible();
+  await expect(home(page, "direct-api")).toBeVisible();
   await expect(home(page, "json")).toBeVisible();
   expect(
     (await reads(page))

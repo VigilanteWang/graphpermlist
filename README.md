@@ -57,8 +57,6 @@ npm run test:browser
 
 ## 项目文档
 
-[#15 本地验收证据](docs/verification/spfx-json-5.md)记录已验证的包、兼容矩阵和读取基线。[最终人工清单](docs/verification/spfx-json-5-human-review.md)提供真实 SharePoint 验收步骤。
-
 | 主题                               | 入口                                                    |
 | ---------------------------------- | ------------------------------------------------------- |
 | 数据来源、摘要与分类配置           | [数据说明](data/README.md)                              |

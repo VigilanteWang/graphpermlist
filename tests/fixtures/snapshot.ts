@@ -1,10 +1,8 @@
 import type {
-  CatalogClient,
   CatalogJsonManifest,
   CatalogJsonSnapshot,
   ResourceListResult,
 } from "@graph/contracts";
-import type { CatalogClient as LegacyCatalogClient } from "@graph/api-client";
 import { detail } from "./catalog.js";
 
 // Types only: not a generated/validated production artifact or a JSON client implementation.
@@ -55,5 +53,3 @@ export const jsonResources = {
     sha256: manifest.artifactSha256,
   },
 } satisfies ResourceListResult;
-export const legacyCompatible = (client: CatalogClient): LegacyCatalogClient =>
-  client;
