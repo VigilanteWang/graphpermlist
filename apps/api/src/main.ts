@@ -11,6 +11,8 @@ async function main(): Promise<void> {
     config.getOrThrow<number>("PORT"),
     config.getOrThrow<string>("HOST"),
   );
+  // 端口开始接受连接后才通知 VS Code 启动依赖 API 的 Web Dev。
+  Logger.log(`Catalog API listening on ${await app.getUrl()}`, "Bootstrap");
 }
 // 启动失败时设置非零退出码，便于终端或进程管理工具识别失败。
 main().catch((error: unknown) => {

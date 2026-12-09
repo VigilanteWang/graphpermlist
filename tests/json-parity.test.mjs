@@ -30,7 +30,7 @@ const {
 } = require("../apps/api/dist/catalog/catalog.entities.js");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const sourcePath = join(root, "data/commercial-graph-permlist.json");
+const sourcePath = join(root, "data/commercial/commercial-graph-permlist.json");
 const generatedAt = "2026-11-20T00:00:00.000Z";
 const run = promisify(execFile);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -78,7 +78,7 @@ async function publish(output, configPath) {
   );
   const manifestBytes = await readFile(join(output, "current.json"));
   const manifest = JSON.parse(manifestBytes);
-  assert.equal(manifest.schemaVersion, 2);
+  assert.equal(manifest.schemaVersion, 3);
   assert.match(manifest.snapshot, /^catalog-[a-zA-Z0-9_-]+\.json$/);
   assert.equal(manifest.snapshot, `catalog-${manifest.version}.json`);
   const snapshotBytes = await readFile(join(output, manifest.snapshot));

@@ -33,7 +33,7 @@ const { validateEnvironment } = require("../apps/api/dist/configuration.js");
 const { Test } = require("@nestjs/testing");
 const { ConfigService } = require("@nestjs/config");
 const { DataSource } = require("typeorm");
-const dataRoot = new URL("../data/", import.meta.url);
+const dataRoot = new URL("../data/commercial/", import.meta.url);
 const [graph, powerBi, sharePoint] = [
   "00000003-0000-0000-c000-000000000000",
   "00000009-0000-0000-c000-000000000000",
@@ -116,14 +116,14 @@ function neutralSource(source) {
 
 function assertParity(http, json) {
   const { artifact, ...result } = json;
-  assert.equal(artifact.schemaVersion, 2);
+  assert.equal(artifact.schemaVersion, 3);
   assert.deepEqual(
     { ...result, source: neutralSource(result.source) },
     { ...http, source: neutralSource(http.source) },
   );
 }
 
-test("default SQLite and schema 2 preserve all three sources, identity, metadata and official fields", async (t) => {
+test("default SQLite and schema 3 preserve all three sources, identity, metadata and official fields", async (t) => {
   const dir = await directory(t);
   const release = join(dir, "release");
   await cli("export", release);
@@ -179,7 +179,7 @@ test("default SQLite and schema 2 preserve all three sources, identity, metadata
   ]);
   assert.equal(fromHttp.source, null);
   assert.equal(fromJson.source, null);
-  assert.equal(fromJson.artifact.schemaVersion, 2);
+  assert.equal(fromJson.artifact.schemaVersion, 3);
   assert.equal(fromHttp.items.length, 3);
   assert.deepEqual(
     fromHttp.items.map((item) => ({
@@ -393,7 +393,7 @@ test("fourth resource uses files and config only; failed batches and publication
   catalog.resources[3] = {
     ...fourth,
     classification: {
-      mode: "categories",
+      mode: "custom-categories",
       version: "verification-v1",
       categories: [
         {
@@ -440,8 +440,8 @@ test("fourth resource uses files and config only; failed batches and publication
     await http.detail(verificationId, "Tenant.Read.All"),
     await json.detail(verificationId, "Tenant.Read.All"),
   );
-  const schema2 = await published(release);
-  assert.equal(schema2.manifest.schemaVersion, 2);
+  const schema3 = await published(release);
+  assert.equal(schema3.manifest.schemaVersion, 3);
   for (const alter of [
     (candidate) => {
       candidate.resources[1].source.unexpected = "synthetic";
@@ -453,11 +453,11 @@ test("fourth resource uses files and config only; failed batches and publication
       candidate.resources[1].resourceId = candidate.resources[0].resourceId;
     },
   ]) {
-    const candidate = structuredClone(schema2.snapshot);
+    const candidate = structuredClone(schema3.snapshot);
     alter(candidate);
     const bytes = Buffer.from(JSON.stringify(candidate));
     const manifest = {
-      ...schema2.manifest,
+      ...schema3.manifest,
       artifactSha256: sourceDigest(bytes),
     };
     const malformed = new JsonCatalogClient(
@@ -472,16 +472,16 @@ test("fourth resource uses files and config only; failed batches and publication
   await cli("verify", release);
   await json.refresh();
   const rolledBack = await json.detail(verificationId, "Tenant.Read.All");
-  assert.equal(rolledBack.artifact.schemaVersion, 2);
+  assert.equal(rolledBack.artifact.schemaVersion, 3);
   assert.equal(rolledBack.artifact.version, publishedFour.manifest.version);
   assert.equal(rolledBack.item.category, "all-permissions");
 
   // A failed refresh keeps the preceding, verified publication pinned.
   await writeFile(
-    join(release, schema2.manifest.snapshot),
-    Buffer.concat([schema2.bytes, Buffer.from(" ")]),
+    join(release, schema3.manifest.snapshot),
+    Buffer.concat([schema3.bytes, Buffer.from(" ")]),
   );
-  await writeFile(join(release, "current.json"), schema2.manifestBytes);
+  await writeFile(join(release, "current.json"), schema3.manifestBytes);
   await assert.rejects(json.refresh(), { code: "invalid-snapshot" });
   assert.equal(
     (await json.resources()).artifact.version,
@@ -491,6 +491,100 @@ test("fourth resource uses files and config only; failed batches and publication
     (await json.detail(verificationId, "Tenant.Read.All")).item.category,
     "all-permissions",
   );
+});
+
+test("exact permission rules override family mapping in SQLite and JSON", async (t) => {
+  const dir = await directory(t);
+  const { configPath, config: catalog } = await addVerificationResource(dir);
+  const fourth = catalog.resources.at(-1);
+  const classification = {
+    mode: "custom-categories",
+    version: "exact-v1",
+    categories: [
+      {
+        category: "tenant",
+        displayName: "Tenant",
+        description: "",
+        families: ["Tenant"],
+      },
+      { category: "readers", displayName: "Readers", description: "" },
+      {
+        category: "others",
+        displayName: "Others",
+        description: "",
+        families: [],
+      },
+    ],
+    exactMatches: [
+      { value: "Tenant.Read.All", category: "readers" },
+      { value: "Other.Read", category: "others", family: "Other Readers" },
+    ],
+  };
+  const writeManifest = (rules) =>
+    writeFile(
+      configPath,
+      JSON.stringify({
+        resources: [{ ...fourth, classification: rules }],
+      }),
+    );
+  const [tenant, readers] = classification.categories;
+  const [tenantOverride, otherOverride] = classification.exactMatches;
+  for (const [invalid, expected] of [
+    [
+      {
+        categories: [
+          ...classification.categories,
+          { ...tenant, category: "duplicate" },
+        ],
+      },
+      /duplicate family/,
+    ],
+    [
+      { exactMatches: [tenantOverride, tenantOverride] },
+      /duplicate exact permission/,
+    ],
+    [
+      { exactMatches: [{ ...tenantOverride, category: "missing" }] },
+      /exact permission/,
+    ],
+    [
+      { exactMatches: [{ ...tenantOverride, category: "all-permissions" }] },
+      /exact permission/,
+    ],
+    [{ exactMatches: [{ ...tenantOverride, value: " " }] }, /exact permission/],
+    [{ exactMatches: [{ ...otherOverride, family: "" }] }, /exact permission/],
+    [
+      { exactMatches: [{ ...tenantOverride, unknown: true }] },
+      /exact permission/,
+    ],
+    [{ exactMatches: null }, /Invalid category classification rules/],
+    [
+      { exactMatches: [], categories: [tenant, readers] },
+      /requires a family or an exact/,
+    ],
+  ]) {
+    await writeManifest({ ...classification, ...invalid });
+    await assert.rejects(loadPermissionsSources({ configPath }), expected);
+  }
+
+  await writeManifest(classification);
+  const release = join(dir, "publication");
+  const { http, config, importer } = await openDatabase(t, ":memory:");
+  config.set("PERMISSIONS_CONFIG", configPath);
+  await importer.importFile();
+  assert.equal((await importer.importFile()).resources[0].reused, true);
+  await cli("export", release, { config: configPath });
+  await cli("verify", release);
+  const json = createJson(release);
+  for (const [value, category, family] of [
+    ["Tenant.Read.All", "readers", "Tenant"],
+    ["Other.Read", "others", "Other Readers"],
+  ]) {
+    const details = await http.detail(verificationId, value);
+    assert.equal(details.item.category, category);
+    assert.equal(details.item.family, family);
+    assertParity(details, await json.detail(verificationId, value));
+  }
 });
 
 test("sanitization keeps public fields and validation rejects unapproved or invalid inputs", async (t) => {

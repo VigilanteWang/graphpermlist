@@ -1,4 +1,4 @@
-/** 校验 current.json 和它指向的 schema 2 快照，供离线工具与浏览器共用。 */
+/** 校验 current.json 和它指向的 schema 3 快照，供离线工具与浏览器共用。 */
 import type {
   CatalogJsonError,
   CatalogJsonErrorCode,
@@ -33,7 +33,6 @@ const DEFINITION_FIELDS = [
   "description",
   "permissionType",
   "adminConsentRequired",
-  "adminConsentRule",
 ];
 const RAW_FIELDS = ["id", "value", "isEnabled"];
 
@@ -90,11 +89,11 @@ function decode(bytes: Uint8Array, maxBytes: number): string {
   return text;
 }
 
-/** 发布文件的顶层解析函数，只接受 schema 2 和对应的字段。 */
+/** 发布文件的顶层解析函数，只接受 schema 3 和对应的字段。 */
 function parseDocument(
   text: string,
   fields: readonly string[],
-): Record<string, unknown> & { schemaVersion: 2 } {
+): Record<string, unknown> & { schemaVersion: 3 } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -108,14 +107,14 @@ function parseDocument(
     value && typeof value === "object" && "schemaVersion" in value
       ? value.schemaVersion
       : undefined;
-  if (Number.isInteger(schema) && schema !== 2) {
+  if (Number.isInteger(schema) && schema !== 3) {
     throw new JsonCatalogError(
       "unsupported-schema",
       "Catalog schema version is not supported.",
     );
   }
   const document = record(value, fields);
-  expect(schema === 2, "Invalid catalog schema version.");
+  expect(schema === 3, "Invalid catalog schema version.");
   return { ...document, schemaVersion: schema };
 }
 
@@ -304,7 +303,6 @@ function validateDefinition(
       (raw.type === "Admin" || raw.type === "User") &&
         definition.consentType === raw.type &&
         definition.adminConsentRequired === (raw.type === "Admin") &&
-        definition.adminConsentRule === "delegated-consent-type" &&
         definition.title === officialText(raw.adminConsentDisplayName) &&
         definition.description === officialText(raw.adminConsentDescription) &&
         definition.userConsentTitle ===
@@ -328,7 +326,6 @@ function validateDefinition(
         ) &&
         (raw.origin === "Application" || raw.origin === "ServicePrincipal") &&
         definition.adminConsentRequired === true &&
-        definition.adminConsentRule === "application-always-required" &&
         definition.title === officialText(raw.displayName) &&
         definition.description === officialText(raw.description),
       "Original and normalized Application fields disagree.",

@@ -119,7 +119,7 @@ test("Chromium verifies the offline publication and matches HTTP family browsing
       types: ["Delegated"],
       source: { generatedAt, excludedRscCount: 60 },
       artifact: {
-        schemaVersion: 2,
+        schemaVersion: 3,
         version: manifest.version,
         sha256: manifest.artifactSha256,
       },
@@ -134,7 +134,7 @@ test("Chromium verifies the offline publication and matches HTTP family browsing
   }
 });
 
-test("Chromium rolls back to a previous verified schema 2 publication", async ({
+test("Chromium rolls back to a previous verified schema 3 publication", async ({
   page,
 }) => {
   const dir = await mkdtemp(join(tmpdir(), "catalog-json-multi-browser-"));
@@ -215,7 +215,7 @@ test("Chromium rolls back to a previous verified schema 2 publication", async ({
     );
     expect(result.resources).toMatchObject({
       source: null,
-      artifact: { schemaVersion: 2 },
+      artifact: { schemaVersion: 3 },
       items: [
         {
           displayName: "Microsoft Graph",
@@ -249,7 +249,7 @@ test("Chromium rolls back to a previous verified schema 2 publication", async ({
     ).not.toContain(result.sites[0].id);
     expect(result.rollback).toMatchObject({
       artifact: {
-        schemaVersion: 2,
+        schemaVersion: 3,
         version: previousManifest.version,
         sha256: previousManifest.artifactSha256,
       },

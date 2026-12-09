@@ -1,28 +1,7 @@
 /** 本地 permission 源的类型声明，供 TypeScript 调用加载、校验和脱敏函数。 */
 
-import type {
-  CatalogClassification,
-  SourceAppRoleFields,
-  SourceScopeFields,
-} from "@graph/contracts";
+import type { CatalogClassification, PermissionsSource } from "@graph/contracts";
 
-/** 输入文件中一条 RSC definition 的字段。目录模型会单独统计这组 definition。 */
-interface RawRscPermission {
-  id: string;
-  value: string;
-  isEnabled: boolean;
-  displayName: string;
-  description: string;
-}
-/** 输入 JSON 的顶层结构，包含一个 resource 的名称、App ID 和三组 permission definition。 */
-export interface PermissionsSource {
-  appId: string;
-  displayName: string;
-  appDisplayName: string;
-  appRoles: SourceAppRoleFields[];
-  oauth2PermissionScopes: SourceScopeFields[];
-  resourceSpecificApplicationPermissions: RawRscPermission[];
-}
 /** 单个 permission 集合的总数与禁用条目数。 */
 interface CollectionCounts {
   total: number;

@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const fileName = "commercial-graph-permlist.json";
-const source = new URL(`../../data/${fileName}`, import.meta.url);
+const source = new URL(`../../data/commercial/${fileName}`, import.meta.url);
 const appId = "00000003-0000-0000-c000-000000000000";
 
 export async function writeGraphManifest(directory, bytes) {

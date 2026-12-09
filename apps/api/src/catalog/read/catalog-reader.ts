@@ -3,7 +3,7 @@ import type { CategoryCounts } from "@graph/catalog-core";
 import type {
   CatalogBrowseMode,
   CatalogCategoryMetadata,
-  CatalogDefinitionEntry,
+  CatalogEntry,
   CatalogFamily,
   CatalogImportSource,
   PermissionCounts,
@@ -44,12 +44,12 @@ export interface CatalogReader {
   definitionsByValue(
     versionId: string,
     value: string,
-  ): Promise<CatalogDefinitionEntry[]>;
+  ): Promise<CatalogEntry[]>;
   /** 指定版本下满足 category 和 family 范围的列表候选，保留导入顺序。 */
   listCandidates(
     versionId: string,
     scope: Pick<PermissionQueryOptions, "category" | "family">,
-  ): Promise<CatalogDefinitionEntry[]>;
+  ): Promise<CatalogEntry[]>;
   /** 不含关键词的 category 统计，用同一条 definition 应用精确筛选。 */
   categoryCounts(
     versionId: string,
@@ -59,5 +59,5 @@ export interface CatalogReader {
   categoryCandidates(
     versionId: string,
     filters: Omit<PermissionQueryOptions, "q">,
-  ): Promise<CatalogDefinitionEntry[]>;
+  ): Promise<CatalogEntry[]>;
 }

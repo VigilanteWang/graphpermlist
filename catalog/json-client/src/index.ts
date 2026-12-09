@@ -186,7 +186,7 @@ function findResource(
   return resource;
 }
 
-/** 已校验发布物的 family 索引。旧 schema 2 快照可能含有未被 definitions 引用的配对，导航只显示有引用的项。 */
+/** 已校验发布物的 family 索引。导航只显示被 definitions 引用的配对。 */
 function indexReferencedFamilies(
   snapshot: CatalogJsonSnapshot,
 ): ReadonlyMap<string, readonly CatalogFamily[]> {
@@ -207,7 +207,7 @@ function indexReferencedFamilies(
   );
 }
 
-/** schema 2 的 resource 来源。快照生成时间对整批 resource 一致。 */
+/** schema 3 的 resource 来源。快照生成时间对整批 resource 一致。 */
 function resourceSource(
   resource: CatalogJsonResource,
   generatedAt: string,

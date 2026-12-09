@@ -8,7 +8,7 @@ export const sourceDigest = (bytes) =>
   createHash("sha256").update(bytes).digest("hex");
 
 export async function addVerificationResource(output) {
-  const dataDir = new URL("../../data/", import.meta.url);
+  const dataDir = new URL("../../data/commercial/", import.meta.url);
   const config = JSON.parse(
     await readFile(new URL("catalog-resources.json", dataDir), "utf8"),
   );

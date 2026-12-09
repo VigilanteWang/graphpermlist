@@ -1,6 +1,6 @@
 {
   "name": "@graph/spfx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "build": "heft --unmanaged test --clean --production && heft --unmanaged package-solution --production",
@@ -9,9 +9,12 @@
   },
   "dependencies": {
     "@graph/api-client": "0.1.0",
+    "@graph/contracts": "0.1.0",
+    "@graph/json-client": "0.1.0",
     "@graph/ui": "0.1.0",
     "@microsoft/sp-component-base": "1.24.1",
     "@microsoft/sp-core-library": "1.24.1",
+    "@microsoft/sp-http": "1.24.1",
     "@microsoft/sp-property-pane": "1.24.1",
     "@microsoft/sp-webpart-base": "1.24.1",
     "react": "18.3.1",

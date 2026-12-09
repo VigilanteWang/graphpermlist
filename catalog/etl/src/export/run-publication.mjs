@@ -1,5 +1,6 @@
 /** 离线目录发布命令。解析参数、显示校验结果并设置退出码。 */
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   JsonCatalogError,
@@ -7,10 +8,13 @@ import {
 } from "@graph/catalog-json/validation";
 import { generate, verify } from "./publish-catalog.mjs";
 
+const SHAREPOINT_RELEASE_DIRECTORY = fileURLToPath(
+  new URL("../../../../release/permissions/", import.meta.url),
+);
 const USAGE =
-  "Usage: catalog-json export --output <directory> [--generated-at <ISO UTC>] | verify --output <directory>";
+  "Usage: catalog-json export [--output <directory>] [--generated-at <ISO UTC>] | verify --output <directory>";
 
-/** 命令行主函数。export 生成并发布本地快照，verify 只检查 --output 目录里的现有文件。 */
+/** 命令行主函数。无参数导出生成 SharePoint 发布目录，显式 --output 直接指定快照目录。 */
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -18,23 +22,31 @@ async function main() {
     options: { output: { type: "string" }, "generated-at": { type: "string" } },
   });
   const specifiedTime = values["generated-at"];
+  const output =
+    values.output ??
+    (command === "export"
+      ? join(SHAREPOINT_RELEASE_DIRECTORY, "catalog")
+      : undefined);
   if (
-    !values.output?.trim() ||
+    !output?.trim() ||
     (command !== "export" && command !== "verify") ||
     (specifiedTime !== undefined &&
       (command !== "export" || !isIsoUtcTimestamp(specifiedTime)))
   ) {
     throw new JsonCatalogError("invalid-snapshot", USAGE);
   }
-  const output = resolve(values.output);
+  const directory = resolve(output);
   const result =
     command === "verify"
-      ? await verify(output)
+      ? await verify(directory)
       : await generate(
-          output,
+          directory,
           specifiedTime === undefined
             ? new Date().toISOString()
             : new Date(specifiedTime).toISOString(),
+          values.output === undefined
+            ? join(SHAREPOINT_RELEASE_DIRECTORY, "source.json")
+            : undefined,
         );
   const { manifest, snapshot, byteLength } = result;
   const definitions = snapshot.resources.flatMap(

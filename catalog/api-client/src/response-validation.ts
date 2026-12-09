@@ -82,7 +82,7 @@ function metadata(item: Record<string, unknown>): CatalogQueryMetadata {
   };
   if (item.artifact !== undefined) {
     const artifact = record(item.artifact);
-    requireValue(artifact.schemaVersion === 2);
+    requireValue(artifact.schemaVersion === 3);
     result.artifact = {
       schemaVersion: artifact.schemaVersion,
       version: text(artifact.version),
@@ -104,7 +104,6 @@ function counts(item: Record<string, unknown>) {
 function definition(value: unknown): PermissionDefinition {
   const item = record(value);
   const base = {
-    ...item,
     id: text(item.id),
     isEnabled: boolean(item.isEnabled),
     title: text(item.title),
@@ -112,26 +111,18 @@ function definition(value: unknown): PermissionDefinition {
     adminConsentRequired: boolean(item.adminConsentRequired),
   };
   if (permissionType(item.permissionType) === "Application") {
-    requireValue(
-      item.adminConsentRule === "application-always-required" &&
-        base.adminConsentRequired,
-    );
+    requireValue(base.adminConsentRequired);
     return {
       ...base,
       permissionType: "Application",
-      adminConsentRule: "application-always-required",
     };
   }
   const consentType = item.consentType;
   requireValue(consentType === "Admin" || consentType === "User");
-  requireValue(
-    item.adminConsentRule === "delegated-consent-type" &&
-      base.adminConsentRequired === (consentType === "Admin"),
-  );
+  requireValue(base.adminConsentRequired === (consentType === "Admin"));
   return {
     ...base,
     permissionType: "Delegated",
-    adminConsentRule: "delegated-consent-type",
     consentType,
     userConsentTitle: text(item.userConsentTitle),
     userConsentDescription: text(item.userConsentDescription),

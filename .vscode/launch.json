@@ -1,0 +1,80 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web Dev - API",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/apps/api/dist/main.js",
+      "preLaunchTask": "Web - Build API Mode",
+      "outFiles": ["${workspaceFolder}/apps/api/dist/**/*.js"],
+      "skipFiles": ["<node_internals>/**"],
+      "outputCapture": "std",
+      "env": {
+        "HOST": "127.0.0.1",
+        "PORT": "3000",
+        "CORS_ORIGINS": "http://127.0.0.1:5173",
+        "SQLITE_PATH": "./var/vscode-catalog.sqlite"
+      },
+      "serverReadyAction": {
+        "action": "startDebugging",
+        "name": "Vite - API",
+        "pattern": "Catalog API listening on (http://\\S+)",
+        "killOnServerStop": true
+      }
+    },
+    {
+      "name": "Web Dev - JSON",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/web",
+      "program": "${workspaceFolder}/node_modules/vite/bin/vite.js",
+      "args": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5173",
+        "--strictPort",
+        "--mode",
+        "vscode-json"
+      ],
+      "preLaunchTask": "Web - Build JSON Mode",
+      "outputCapture": "std",
+      "env": {
+        "NO_COLOR": "1",
+        "VITE_CATALOG_SOURCE": "json",
+        "VITE_API_BASE_URL": "",
+        "VITE_CATALOG_MANIFEST_PATH": "/current.json"
+      },
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "Local:\\s+(http://127\\.0\\.0\\.1:5173/)",
+        "webRoot": "${workspaceFolder}/apps/web",
+        "killOnServerStop": true
+      }
+    },
+    {
+      "name": "Vite - API",
+      "type": "node",
+      "request": "launch",
+      "presentation": { "hidden": true },
+      "cwd": "${workspaceFolder}/apps/web",
+      "program": "${workspaceFolder}/node_modules/vite/bin/vite.js",
+      "args": ["--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+      "outputCapture": "std",
+      "env": {
+        "NO_COLOR": "1",
+        "VITE_CATALOG_SOURCE": "api",
+        "VITE_API_BASE_URL": "http://127.0.0.1:3000/api/v1",
+        "VITE_CATALOG_MANIFEST_PATH": ""
+      },
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "Local:\\s+(http://127\\.0\\.0\\.1:5173/)",
+        "webRoot": "${workspaceFolder}/apps/web",
+        "killOnServerStop": true
+      }
+    }
+  ]
+}

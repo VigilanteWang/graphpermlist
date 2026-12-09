@@ -5,7 +5,7 @@ import { Repository, type SelectQueryBuilder } from "typeorm";
 import type { CategoryCounts } from "@graph/catalog-core";
 import type {
   CatalogCategoryMetadata,
-  CatalogDefinitionEntry,
+  CatalogEntry,
   CatalogFamily as FamilyMetadata,
   PermissionCounts,
   PermissionDefinition,
@@ -24,7 +24,7 @@ import type {
 } from "./catalog-reader";
 
 /** SQLite 窄投影返回的普通 definition。simple-json 列在 raw 查询中仍是 JSON 文本。 */
-type StoredDefinition = Omit<CatalogDefinitionEntry, "definition"> & {
+type StoredDefinition = Omit<CatalogEntry, "definition"> & {
   definition: string;
 };
 
@@ -63,21 +63,16 @@ function parseStoredDefinition(text: string): PermissionDefinition {
   if (
     "permissionType" in value &&
     value.permissionType === "Application" &&
-    "adminConsentRule" in value &&
-    value.adminConsentRule === "application-always-required" &&
     value.adminConsentRequired
   ) {
     return {
       ...base,
       permissionType: value.permissionType,
-      adminConsentRule: value.adminConsentRule,
     };
   }
   if (
     "permissionType" in value &&
     value.permissionType === "Delegated" &&
-    "adminConsentRule" in value &&
-    value.adminConsentRule === "delegated-consent-type" &&
     "consentType" in value &&
     (value.consentType === "Admin" || value.consentType === "User") &&
     value.adminConsentRequired === (value.consentType === "Admin") &&
@@ -89,7 +84,6 @@ function parseStoredDefinition(text: string): PermissionDefinition {
     return {
       ...base,
       permissionType: value.permissionType,
-      adminConsentRule: value.adminConsentRule,
       consentType: value.consentType,
       userConsentTitle: value.userConsentTitle,
       userConsentDescription: value.userConsentDescription,
@@ -217,7 +211,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
   definitionsByValue(
     versionId: string,
     value: string,
-  ): Promise<CatalogDefinitionEntry[]> {
+  ): Promise<CatalogEntry[]> {
     return this.readDefinitions(
       this.scopedDefinitions(versionId)
         .andWhere("entry.value = :value", { value })
@@ -229,7 +223,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
   listCandidates(
     versionId: string,
     scope: Pick<PermissionQueryOptions, "category" | "family">,
-  ): Promise<CatalogDefinitionEntry[]> {
+  ): Promise<CatalogEntry[]> {
     return this.readDefinitions(
       this.scopedDefinitions(versionId, scope).orderBy("entry.rowid", "ASC"),
     );
@@ -239,7 +233,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
   categoryCandidates(
     versionId: string,
     filters: Omit<PermissionQueryOptions, "q">,
-  ): Promise<CatalogDefinitionEntry[]> {
+  ): Promise<CatalogEntry[]> {
     return this.readDefinitions(this.filteredDefinitions(versionId, filters));
   }
 
@@ -329,7 +323,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
   /** 查询核心所需的四列；列表和详情使用 rowid 排序以保留同类型 definition 的导入顺序。 */
   private async readDefinitions(
     query: SelectQueryBuilder<CatalogDefinition>,
-  ): Promise<CatalogDefinitionEntry[]> {
+  ): Promise<CatalogEntry[]> {
     const rows = await query
       .select("entry.value", "value")
       .addSelect("entry.category", "category")

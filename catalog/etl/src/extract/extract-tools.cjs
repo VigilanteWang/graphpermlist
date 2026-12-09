@@ -4,7 +4,7 @@ const { readFile } = require("node:fs/promises");
 
 const DEFAULT_CONFIG = resolve(
   __dirname,
-  "../../../../data/catalog-resources.json",
+  "../../../../data/commercial/catalog-resources.json",
 );
 const GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,7 +59,7 @@ function allowedFields(value, fields, message) {
 }
 
 /**
- * 可选分类规则的校验函数。一个 family 在同一 resource 中最多配置一个 category。
+ * 可选分类规则的校验函数。每个 family 或完整 value 在各自的查找表中只能出现一次。
  * @param {unknown} classification 待校验的分类配置。
  * @param {string} appId resource 的小写 App ID。
  * @returns {asserts classification is import("@graph/contracts").CatalogClassification | undefined}
@@ -68,10 +68,10 @@ function validateClassification(classification, appId) {
   if (classification === undefined) return;
   allowedFields(
     classification,
-    ["mode", "version", "categories"],
+    ["mode", "version", "categories", "exactMatches"],
     "Invalid resource classification.",
   );
-  const { mode, version, categories } = classification;
+  const { mode, version, categories, exactMatches = [] } = classification;
   if (mode === "graph") {
     requireCondition(
       appId === GRAPH_APP_ID && Object.keys(classification).length === 1,
@@ -80,15 +80,18 @@ function validateClassification(classification, appId) {
     return;
   }
   requireCondition(
-    mode === "categories" &&
+    mode === "custom-categories" &&
       typeof version === "string" &&
       /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(version) &&
       Array.isArray(categories) &&
       categories.length > 0 &&
-      categories.length < 256,
+      categories.length < 256 &&
+      Array.isArray(exactMatches),
     "Invalid category classification rules.",
   );
   const usedCategories = new Set(["uncategorized", "all-permissions"]);
+  // 没有 family 规则的 category，需要至少一条完整 value 特例指向它。
+  const categoriesNeedingExactMatch = new Set();
   /** @type {Set<string>} */
   const usedFamilies = new Set();
   /** @type {readonly unknown[]} */
@@ -107,13 +110,13 @@ function validateClassification(classification, appId) {
         isLabel(displayName) &&
         typeof description === "string" &&
         description.length <= 8192 &&
-        Array.isArray(families) &&
-        families.length > 0,
+        (families === undefined || Array.isArray(families)),
       "Invalid or duplicate category configuration.",
     );
     usedCategories.add(category);
     /** @type {readonly unknown[]} */
-    const familyNames = families;
+    const familyNames = families ?? [];
+    if (!familyNames.length) categoriesNeedingExactMatch.add(category);
     for (const family of familyNames) {
       requireCondition(
         isLabel(family) && !usedFamilies.has(family),
@@ -122,6 +125,34 @@ function validateClassification(classification, appId) {
       usedFamilies.add(family);
     }
   }
+  /** @type {Set<string>} */
+  const matchedValues = new Set();
+  /** @type {readonly unknown[]} */
+  const matches = exactMatches;
+  for (const match of matches) {
+    allowedFields(
+      match,
+      ["value", "category", "family"],
+      "Invalid exact permission classification.",
+    );
+    const { value, category, family } = match;
+    requireCondition(
+      isLabel(value) &&
+        !matchedValues.has(value) &&
+        typeof category === "string" &&
+        category !== "all-permissions" &&
+        usedCategories.has(category) &&
+        (family === undefined || isLabel(family)),
+      "Invalid or duplicate exact permission classification.",
+    );
+    matchedValues.add(value);
+    categoriesNeedingExactMatch.delete(category);
+  }
+  // 仍在集合里的 category 没有任何规则可将 permission 归入其中。
+  requireCondition(
+    !categoriesNeedingExactMatch.size,
+    "Category configuration requires a family or an exact permission match.",
+  );
 }
 
 /**

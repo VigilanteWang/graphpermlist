@@ -20,7 +20,7 @@ The single existing checkout was reused; no user edits or other worktrees were p
 - SPFx keeps one React root/client per configuration, maps inverted theme to dark
   Fluent mode and unmounts on disposal; Vite HMR unmounts its root. Direct SPFx theme
   types are explicitly declared with the already locked 1.24.1 package.
-- Loopback HTTPS proxy and [configuration/acceptance guide](../ui-development.md).
+- Loopback HTTPS proxy and [configuration/acceptance guide](https://github.com/VigilanteWang/graphpermlist/blob/53d85a1af7d2201a13966939eb2230f99d10dba5/docs/ui-development.md).
 
 ## Actual commands and results
 

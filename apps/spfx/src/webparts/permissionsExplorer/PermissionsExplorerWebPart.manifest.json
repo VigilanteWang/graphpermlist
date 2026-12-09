@@ -6,7 +6,7 @@
   "version": "*",
   "manifestVersion": 2,
   "requiresCustomScript": false,
-  "supportedHosts": ["SharePointWebPart"],
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage"],
   "supportsThemeVariants": true,
   "preconfiguredEntries": [
     {
@@ -18,11 +18,12 @@
         "default": "Graph Permissions Explorer"
       },
       "description": {
-        "default": "Read-only local Microsoft Graph permissions catalog"
+        "default": "Read-only permissions catalog"
       },
       "officeFabricIconFontName": "Permissions",
       "properties": {
-        "apiBaseUrl": "http://localhost:3000/api/v1"
+        "apiBaseUrl": "http://localhost:3000/api/v1",
+        "catalogConfigPath": ""
       }
     }
   ]

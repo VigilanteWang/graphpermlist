@@ -9,7 +9,7 @@ import { detail } from "./catalog.js";
 
 // Types only: not a generated/validated production artifact or a JSON client implementation.
 export const snapshot = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   version: "synthetic-release",
   generatedAt: "2026-11-17T00:00:00Z",
   resources: [
@@ -37,7 +37,7 @@ export const snapshot = {
   ],
 } satisfies CatalogJsonSnapshot;
 export const manifest = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   version: "synthetic-release",
   snapshot: "catalog-synthetic-release.json",
   artifactSha256: "2".repeat(64),

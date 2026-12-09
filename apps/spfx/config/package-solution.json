@@ -3,7 +3,7 @@
   "solution": {
     "name": "graph-permissions-explorer-client-side-solution",
     "id": "6b548792-d67e-40d6-8bea-9050d4a80656",
-    "version": "1.0.0.0",
+    "version": "1.3.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,

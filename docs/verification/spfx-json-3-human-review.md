@@ -1,12 +1,21 @@
 # #18 human review
 
-Use Node 22.16.0 and npm 10.9.2 from the root of the #18 PR checkout. Install
+This is the [historical schema 2 checklist at b03993c](https://github.com/VigilanteWang/graphpermlist/blob/b03993cd4f1cd1b187190c9dcf0890f5a1a86202/docs/verification/spfx-json-3-human-review.md),
+the merge of [PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19).
+That merge contains the checklist and fails the default source digest checks.
+The three default inputs still match the manifest at
+[27157cf](https://github.com/VigilanteWang/graphpermlist/commit/27157cf291c7ab998d87b4f41d135c5b3a569c9e),
+before their formatting changed. See the [JSON implementation plan](../sharepoint-json-plan.md)
+for the repair and the current verification baseline.
+
+To reproduce the original successful default-input checks, use Node 22.16.0 and
+npm 10.9.2 from the root at `27157cf`. Install
 Playwright Chromium with `npx playwright install chromium` when needed. The
 checks below use a new directory and reserved loopback ports.
 
 ```sh
 npm ci
-unset PERMISSIONS_CONFIG
+export PERMISSIONS_CONFIG=""
 npm run typecheck
 npm test
 npm run build
@@ -31,7 +40,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    review the ETL follow-up. Extract, transform and export live under
    `catalog/etl/src`, the SQLite writer is under `apps/api/src/catalog/load`,
    and `catalog/json-format` still exposes `@graph/catalog-json/validation`.
-   The current validator accepts schema 2 for both manifest and snapshot.
+   The validator in this revision accepts schema 2 for both manifest and snapshot.
 2. Check that the first default import saves 1,917 ordinary definitions and
    the repeat reports the same three version IDs with `reused: true`. The separate
    one-entry Graph manifest saves 1,664 ordinary definitions and reports one
@@ -51,7 +60,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    | SharePoint Online | Family                |                  49 |              34 |            0 |
 
    On Home, expand each resource's data details and compare its file name
-   and SHA-256 with [the manifest](../../data/catalog-resources.json).
+   and SHA-256 with [the historical manifest](https://github.com/VigilanteWang/graphpermlist/blob/27157cf291c7ab998d87b4f41d135c5b3a569c9e/data/catalog-resources.json).
    Verify Power BI `Tenant.Read.All` shows Application and Delegated in
    one row. Verify Graph and SharePoint `Sites.Read.All` have their own
    definition GUIDs and consent text. With global filters selected, switch
@@ -108,7 +117,7 @@ SQLITE_PATH="$catalog_review_dir/graph.sqlite" PERMISSIONS_CONFIG="$catalog_revi
    SharePoint each load their own permission list and family metadata. Graph's
    unfiltered family endpoint returns 406 pairs.
 2. Query Graph detail `User.Read?permissionType=Delegated` and compare against
-   the previous PR head `668cbe0` with the same imported database. The body is
+   the previous PR head [668cbe0](https://github.com/VigilanteWang/graphpermlist/commit/668cbe01c24b70c3819e06b6fc561eb4b56a6057) with the same imported database. The body is
    equivalent and SQLite uses `catalog_definition_value` for version/value.
    Query Exchange and Exchange + Mail. Their candidate reads contain 73 and
    13 definitions respectively, along with a separate lookup for the activity

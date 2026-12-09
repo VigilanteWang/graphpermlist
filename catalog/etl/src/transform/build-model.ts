@@ -1,46 +1,23 @@
 /** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
-  CatalogBrowseMode,
   CatalogClassification,
-  CatalogDefinitionWithRawFields,
-  CatalogResourceModel,
-  SourceAppRoleFields,
-  SourceScopeFields,
+  CatalogEntryWithRawFields,
+  CatalogFamily,
+  CatalogModel,
+  PermissionsSource,
+  RawAppRoleFields,
+  RawScopeFields,
 } from "@graph/contracts";
-import {
-  CATEGORIES,
-  CLASSIFICATION_VERSION,
-  classifyPermission,
-} from "./graph-classification.js";
-import { configuredNavigation } from "./resource-classification.js";
-export { CATEGORIES, CLASSIFICATION_VERSION, classifyPermission };
-
-/** 调用方已校验的一个 resource。RSC 数组只用于记录排除数量。 */
-interface CatalogModelInput {
-  appId: string;
-  displayName: string;
-  appRoles: readonly SourceAppRoleFields[];
-  oauth2PermissionScopes: readonly SourceScopeFields[];
-  resourceSpecificApplicationPermissions: readonly unknown[];
-}
-
-/** 一个 resource 的目录数据及来源信息。导入和发布流程对 classificationInput 计算分类摘要。 */
-interface CatalogModel {
-  resource: CatalogResourceModel;
-  browseMode: CatalogBrowseMode;
-  excludedRscCount: number;
-  classificationVersion: string;
-  classificationInput: string;
-}
+import { resolveResourceNavigation } from "./resource-classification.js";
 
 /** 将 permission value 映射到一个 category 和 family 的分类函数。 */
 type Classify = (value: string) => { category: string; family: string };
 
 /** 把 appRole 转成 Application definition，保留原始字段并将 admin consent 标为必需。 */
 function applicationEntry(
-  raw: SourceAppRoleFields,
+  raw: RawAppRoleFields,
   classify: Classify,
-): CatalogDefinitionWithRawFields {
+): CatalogEntryWithRawFields {
   return {
     value: raw.value,
     ...classify(raw.value),
@@ -51,7 +28,6 @@ function applicationEntry(
       description: raw.description,
       permissionType: "Application",
       adminConsentRequired: true,
-      adminConsentRule: "application-always-required",
     },
     rawDefinition: { ...raw, allowedMemberTypes: [...raw.allowedMemberTypes] },
   };
@@ -59,9 +35,9 @@ function applicationEntry(
 
 /** 把 scope 转成 Delegated definition，按 Admin 或 User 设置 admin consent，并保留两套 consent 文案。 */
 function delegatedEntry(
-  raw: SourceScopeFields,
+  raw: RawScopeFields,
   classify: Classify,
-): CatalogDefinitionWithRawFields {
+): CatalogEntryWithRawFields {
   return {
     value: raw.value,
     ...classify(raw.value),
@@ -75,7 +51,6 @@ function delegatedEntry(
       consentType: raw.type,
       userConsentTitle: raw.userConsentDisplayName,
       userConsentDescription: raw.userConsentDescription,
-      adminConsentRule: "delegated-consent-type",
     },
     rawDefinition: { ...raw },
   };
@@ -87,40 +62,39 @@ interface CatalogModelOptions {
   displayName?: string;
 }
 
-/** 整理一个 resource 的定义及其导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */
+/** 逐条整理一个 resource 的定义并收集导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */
 export function buildCatalogModel(
-  data: CatalogModelInput,
+  data: PermissionsSource,
   { classification, displayName = data.displayName }: CatalogModelOptions = {},
 ): CatalogModel {
   const { browseMode, categories, version, classify } =
-    classification?.mode === "graph"
-      ? {
-          browseMode: "category" as const,
-          categories: CATEGORIES,
-          version: CLASSIFICATION_VERSION,
-          classify: classifyPermission,
-        }
-      : configuredNavigation(classification);
-  // User-only appRole 和 RSC 不属于普通目录，只有 RSC 的排除数量进入来源记录。
-  const definitions = [
-    ...data.appRoles
-      .filter((raw) => raw.allowedMemberTypes.includes("Application"))
-      .map((raw) => applicationEntry(raw, classify)),
-    ...data.oauth2PermissionScopes.map((raw) => delegatedEntry(raw, classify)),
-  ];
-  const classifications = definitions.map(({ value, category, family }) => ({
-    value,
-    category,
-    family,
-  }));
-  // 导航只需要有定义引用的 category。同名 family 可以位于不同 category，因此用两者组合去重。
-  const usedCategories = new Set(classifications.map((row) => row.category));
-  const families = new Map(
-    classifications.map(({ category, family }) => [
-      JSON.stringify([category, family]),
-      { category, family },
-    ]),
-  );
+    resolveResourceNavigation(classification);
+  const definitions: CatalogEntryWithRawFields[] = [];
+  const classifications: Pick<
+    CatalogEntryWithRawFields,
+    "value" | "category" | "family"
+  >[] = [];
+  const usedCategories = new Set<string>();
+  const families = new Map<string, CatalogFamily>();
+
+  /** 将新建的 definition 同时加入目录、分类摘要输入和导航分组。 */
+  function addDefinition(entry: CatalogEntryWithRawFields): void {
+    const { value, category, family } = entry;
+    definitions.push(entry);
+    classifications.push({ value, category, family });
+    usedCategories.add(category);
+    // 同名 family 可以位于不同 category，因此用两者组合去重。
+    families.set(JSON.stringify([category, family]), { category, family });
+  }
+
+  // 先处理 Application，再处理 Delegated，各自保留源顺序。
+  for (const raw of data.appRoles) {
+    if (raw.allowedMemberTypes.includes("Application"))
+      addDefinition(applicationEntry(raw, classify));
+  }
+  for (const raw of data.oauth2PermissionScopes) {
+    addDefinition(delegatedEntry(raw, classify));
+  }
   return {
     resource: {
       resourceId: data.appId,

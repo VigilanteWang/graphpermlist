@@ -25,7 +25,8 @@ export function useExplorerCatalog(
     (signal: AbortSignal) => client.resources(signal),
     [client],
   );
-  const resources = useCatalogRequest(resourcesLoad);
+  // 刷新快照后的重查期间保留 Home 和刷新按钮，也就保留了键盘焦点。
+  const resources = useCatalogRequest(resourcesLoad, true);
   // Home 和侧栏来自同一份列表。切换 resource 以后，三路浏览查询都用新的 Resource App ID。
   const items = resources.data?.items;
   const resource = items?.find((item) => item.resourceId === resourceId);

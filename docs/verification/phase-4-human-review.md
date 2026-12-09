@@ -1,9 +1,14 @@
 # Stage #6 human-review checklist
 
+This is the [historical checklist at c6310f3](https://github.com/VigilanteWang/graphpermlist/blob/c6310f38e138138901966a219b94b2f3948f2f1f/docs/verification/phase-4-human-review.md).
+Use that commit to reproduce the commands and expected results below. Pending items
+reflect the stage handoff.
+
 Read [parent #2](https://github.com/VigilanteWang/graphpermlist/issues/2),
 [stage #5 updates](https://github.com/VigilanteWang/graphpermlist/issues/5),
 [stage #6](https://github.com/VigilanteWang/graphpermlist/issues/6),
-[acceptance/evidence](phase-4.md), README and the stage #6 PR linked in the plan.
+[acceptance/evidence](https://github.com/VigilanteWang/graphpermlist/blob/c6310f38e138138901966a219b94b2f3948f2f1f/docs/verification/phase-4.md),
+README from that commit and [PR #10](https://github.com/VigilanteWang/graphpermlist/pull/10).
 Record **pass / change needed / blocked** and sanitized reproducible evidence.
 Do not publish tenant IDs, local paths, credentials or grants.
 
@@ -43,7 +48,7 @@ Do not publish tenant IDs, local paths, credentials or grants.
       minimum prerequisite is an accessible test SharePoint page, permission to upload/
       install this package, and a browser-trusted reachable HTTPS API with exact page
       origin in CORS. No such deployment is authorized by this handoff. After authorization,
-      follow [HTTPS setup](../ui-development.md), load the package on an actual page,
+      follow [HTTPS setup](https://github.com/VigilanteWang/graphpermlist/blob/c6310f38e138138901966a219b94b2f3948f2f1f/docs/ui-development.md), load the package on an actual page,
       configure its API base URL and point Vite to the same snapshot/API. Check TLS and
       actual GET/OPTIONS in DevTools, without bypassing browser security.
 - [ ] **Actual cross-host comparison — pending.** In Vite and SharePoint, compare

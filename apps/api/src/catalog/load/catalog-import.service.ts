@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import { DataSource, type EntityManager } from "typeorm";
 import { buildCatalogModel } from "@graph/catalog-ingest";
 import { loadPermissionsSources } from "@graph/catalog-source";
+import type { CatalogModel } from "@graph/contracts";
 import {
   CatalogCategory,
   CatalogDefinition,
@@ -84,7 +85,7 @@ export class CatalogImportService {
   /** 写入同一事务中的一个 resource。历史版本保留，让已经选定该版本的读请求可以继续查询。 */
   private async writeVersion(
     manager: EntityManager,
-    model: ReturnType<typeof buildCatalogModel>,
+    model: CatalogModel,
     fileName: string,
     sha256: string,
   ): Promise<ImportedVersion> {

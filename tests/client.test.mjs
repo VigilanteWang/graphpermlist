@@ -20,7 +20,6 @@ const definition = {
   title: "Read",
   description: "Read example",
   adminConsentRequired: true,
-  adminConsentRule: "application-always-required",
 };
 const row = {
   resourceId: "example",

@@ -4,11 +4,12 @@
 
 ## 前端入口
 
-| 入口                                                                                            | 数据来源                                               | 接入状态                                                                                                    |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [独立 Web](../../apps/web/src/main.tsx)                                                         | NestJS HTTP API                                        | 已接入                                                                                                      |
-| [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | NestJS HTTP API                                        | 已接入                                                                                                      |
-| SPFx Web Part 的 SharePoint JSON 模式                                                           | SharePoint 文档库中的版本化 JSON，下载后在浏览器中查询 | JSON client 已有，宿主配置和文件访问由 [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) 接入 |
+| 宿主                                                                                            | 选源方式                                                    |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [独立网站](../../apps/web/src/main.tsx)                                                         | 构建时选择 HTTP API 或同源静态 JSON。                       |
+| [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | 通过实例属性指定 SharePoint 选源文件，或沿用已有 API 地址。 |
+
+[配置、快照刷新和回退](../../docs/catalog-hosts.md)由宿主与 client 处理。共享首页在 client 提供刷新能力时显示 **Refresh snapshot**。
 
 ## 界面功能
 
@@ -127,3 +128,7 @@ import { ExplorerShell } from "@graph/ui";
 
 <ExplorerShell client={client} hostLabel="Standalone website" viewportLayout />;
 ```
+
+开发约束见[共享 UI 规则](AGENTS.md)。按[目录操作手册](../../docs/catalog-operations.md#local-verification)运行本地检查。修改交互时，重点验证键盘可达、详情关闭及分类返回后的焦点恢复、窄容器和减少动画。修改 JSON 刷新时，验证失败后仍可浏览原快照，以及刷新成功后焦点和来源详情的展开状态。
+
+Chromium 中的 SharePoint 测试使用生产 AMD bundle 和模拟宿主，真实租户结果按[宿主验收清单](../../docs/verification/spfx-json-4-human-review.md)单独记录。SharePoint 的本地 HTTPS 调试见[宿主手册](../../docs/catalog-hosts.md#本地-https-调试)。

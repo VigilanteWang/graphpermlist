@@ -49,7 +49,7 @@ horizontal overflow. API failure remains an error and Retry recovers to not-impo
 
 ## Data preservation and review
 
-`shasum -a 256 commercial-graph-permlist.json data/commercial-graph-permlist.json`
+`shasum -a 256 commercial-graph-permlist.json data/commercial/commercial-graph-permlist.json`
 confirmed original `1e9fddd84ef533e9cd9e8a97fd9d2cd304620c8686305f2b2418d6dad9e55bf1`
 and safe `d566bed3c4d7a4cf09ec54d35c25aee7b232df5b46c765af7a377dd9fe0b96a0`.
 All three permission arrays were deep-compared to the original and are equal.
