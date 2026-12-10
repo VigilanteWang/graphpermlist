@@ -177,7 +177,6 @@ export function SharePointCatalogHost(
     <ExplorerShell
       client={client}
       themeMode={props.themeMode}
-      hostLabel="SharePoint Web Part"
       permissionsOutputName={PERMISSIONS_OUTPUT_NAME}
     />
   );

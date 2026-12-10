@@ -23,6 +23,7 @@ export const useResourceCardsStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow2,
   },
+  cardIntro: { display: "flex", flexDirection: "column", gap: "6px" },
   // resource 卡片保持 240–340px；容器更窄时允许收缩，避免横向滚动。
   resourceCards: {
     display: "grid",

@@ -96,7 +96,7 @@ curl -fsS "$graph_url/permissions/Mail.Read"
 
 1. 先按[数据准备指南](../data/README.md#6-导出并校验-json)生成并校验新版，再上传版本化快照，保留原快照的读取权限。
 2. 用目标用户权限读回新快照。将下载的文件和候选指针（命名为 `current.json`）放入独立目录，例如 `./release/readback`。用 `npm run verify:json -- --output ./release/readback` 校验实际读回的字节。
-3. 校验通过后，替换文档库里的 `current.json`。首次发布时，等指针和快照可读后再上传选源文件。在 Home 执行 **Refresh snapshot**，核对来源详情的生成时间和源文件摘要，再用 `current.json` 核对快照版本及摘要。
+3. 校验通过后，替换文档库里的 `current.json`。首次发布时，等指针和快照可读后再上传选源文件。在 Home 执行 **Refresh snapshot**，通过浏览器的 Network 面板核对实际请求的快照路径是否与 `current.json` 的 `snapshot` 一致。用读回的 `current.json` 和快照核对版本、生成时间与摘要，再检查页面上的资源列表或变更的 permission。
 4. 回退时，校验保留的指针及对应快照，把旧指针恢复为 `current.json`，刷新并确认目标版本。
 
 日常更新和回退使用校验通过的 schema 3 指针与快照。跨 schema 回退需要配对恢复支持目标 schema 的读取端、对应的 manifest 和版本化快照。切换前用对应版本的校验器读回确认，尽量保留独立发布路径和各自的选源配置，避免已打开的页面读取另一种 schema。协调切换并重新打开页面，再核对版本、详情与权限。[宿主配置与回退说明](catalog-hosts.md#更新与回退)

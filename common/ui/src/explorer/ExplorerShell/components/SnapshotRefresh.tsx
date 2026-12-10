@@ -1,4 +1,4 @@
-/** 首页的快照刷新按钮。更新成功后让首页重新查询，失败时保留可浏览的目录。 */
+/** JSON 首页侧栏的快照刷新按钮。更新成功后重新读取目录，失败时保留可浏览的快照。 */
 import * as React from "react";
 import { Button } from "@fluentui/react-components";
 import type { CatalogClient } from "@graph/contracts";

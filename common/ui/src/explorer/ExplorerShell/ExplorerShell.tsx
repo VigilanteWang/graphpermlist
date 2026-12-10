@@ -22,10 +22,9 @@ import { CatalogContent } from "./components/CatalogContent.js";
 import { useExplorerController } from "./hooks/useExplorerController.js";
 import { useExplorerStyles } from "./ExplorerShell.styles.js";
 
-/** 共享外壳接收的前端配置，包括目录客户端、前端名称、目录输出名称、主题和布局选项。 */
+/** 共享外壳接收的前端配置，包括目录客户端、构建时的云标签、主题和布局选项。 */
 export interface ExplorerShellProps {
   client: CatalogClient;
-  hostLabel: string;
   permissionsOutputName?: string;
   theme?: Theme;
   themeMode?: "light" | "dark";
@@ -35,7 +34,6 @@ export interface ExplorerShellProps {
 /** 目录页面的入口。外壳记住当前页面、筛选条件和打开的详情，再把数据和点击操作传给各个区块。 */
 export function ExplorerShell({
   client,
-  hostLabel,
   permissionsOutputName,
   theme,
   themeMode = "light",
@@ -66,11 +64,17 @@ export function ExplorerShell({
         <ResourceNavigation
           resourceId={model.resourceId}
           resources={resources.data?.items ?? []}
-          hostLabel={hostLabel}
-          permissionsOutputName={permissionsOutputName}
           narrow={model.narrow}
           viewportLayout={viewportLayout}
           onNavigate={model.navigate}
+          permissionsOutputName={permissionsOutputName}
+          snapshotRefresh={
+            resources.data?.dataState === "ready" &&
+            model.resourceId === undefined &&
+            client.refresh ? (
+              <SnapshotRefresh client={client} onRefreshed={resources.retry} />
+            ) : undefined
+          }
         />
         <main
           ref={model.main}
@@ -80,11 +84,6 @@ export function ExplorerShell({
             model.narrow && styles.narrowMain,
           )}
         >
-          {resources.data?.dataState === "ready" &&
-            model.resourceId === undefined &&
-            client.refresh && (
-              <SnapshotRefresh client={client} onRefreshed={resources.retry} />
-            )}
           {resources.loading && <Spinner label="Loading catalog" />}
           {resources.error && (
             <RequestError error={resources.error} retry={resources.retry} />

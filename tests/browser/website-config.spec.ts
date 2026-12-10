@@ -5,6 +5,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import type { CatalogApiResourceListResponse } from "../../common/contracts/src/index.js";
+import { expectHomeContent } from "./home-assertions.js";
+
+test.use({ timezoneId: "Asia/Shanghai" });
 
 const run = promisify(execFile);
 const catalogDirectory = "/catalog/权限 目录/";
@@ -151,21 +155,6 @@ test.afterAll(async () => {
 });
 
 async function browse(page: Page) {
-  await expect(
-    page.getByRole("button", { name: "Browse Microsoft Graph", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", {
-      name: "Microsoft Graph catalog data details",
-      exact: true,
-    })
-    .click();
-  const source = await page
-    .getByRole("table", {
-      name: "Microsoft Graph catalog data details",
-      exact: true,
-    })
-    .textContent();
   await page
     .getByRole("button", { name: "Browse Microsoft Graph", exact: true })
     .click();
@@ -194,13 +183,40 @@ async function browse(page: Page) {
     exact: true,
   });
   await expect(detail).toContainText("570282fd-fa5c-430d-a7fd-fc8dc98a9dca");
-  return { counts, detail: await detail.textContent(), source };
+  const detailText = await detail.textContent();
+  await page.keyboard.press("Escape");
+  await expect(detail).toHaveCount(0);
+  return { counts, detail: detailText };
 }
 
-test("production API and JSON websites share filtering, details, sources and scoped family queries", async ({
+test("production API and JSON websites share Home content, filtering, details, and scoped family queries", async ({
   page,
+  request,
 }) => {
   test.setTimeout(60_000);
+  const response = await request.get(`${apiOrigin}/api/v1/resources`);
+  expect(response.ok()).toBeTruthy();
+  const resources: CatalogApiResourceListResponse = await response.json();
+  expect(resources.dataState).toBe("ready");
+  const importTimes = [
+    "2026-11-18T04:09:00.000Z",
+    "2026-11-20T19:05:00.000Z",
+    "2026-11-20T03:12:00.000Z",
+  ];
+  await page.route("**/api/v1/resources", (route) =>
+    route.fulfill({
+      json: {
+        ...resources,
+        items: resources.items.map((item, index) => ({
+          ...item,
+          source: { ...item.source, importedAt: importTimes[index] },
+        })),
+      },
+    }),
+  );
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const lastUpdate = nav.getByText(/^Updated:/);
+  const refresh = nav.getByRole("button", { name: "Refresh snapshot" });
   const calls: string[] = [];
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
@@ -208,7 +224,11 @@ test("production API and JSON websites share filtering, details, sources and sco
       calls.push(request.url());
   });
   await page.goto(`${origin}/api/`);
+  await expectHomeContent(page, resources.items);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-21 03:05");
+  await expect(refresh).toHaveCount(0);
   const apiResult = await browse(page);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-21 03:05");
   const apiPaths = calls.splice(0).map((url) => new URL(url));
   expect(
     apiPaths
@@ -225,24 +245,49 @@ test("production API and JSON websites share filtering, details, sources and sco
   ).toBeTruthy();
 
   await page.route("**/api/v1/**", (route) => route.abort());
+  await page.setViewportSize({ width: 1081, height: 1057 });
   await page.goto(`${origin}/json/`);
-  await expect(
-    page.getByRole("button", { name: "Browse SharePoint Online", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Browse Power BI Service", exact: true }),
-  ).toBeVisible();
+  await expectHomeContent(page, resources.items);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
+  await expect(refresh).toBeVisible();
+  const refreshTop = await refresh.evaluate(
+    (el) => el.getBoundingClientRect().y,
+  );
+  const lastUpdateBounds = await lastUpdate.evaluate((el) => {
+    const { y, height } = el.getBoundingClientRect();
+    return {
+      y,
+      height,
+      lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+    };
+  });
+  expect(refreshTop).toBeGreaterThan(900);
+  expect(lastUpdateBounds.y).toBeGreaterThan(refreshTop);
+  expect(lastUpdateBounds.height).toBeLessThanOrEqual(
+    lastUpdateBounds.lineHeight,
+  );
+  const cloud = nav.getByText(/^Current cloud:/);
+  if (await cloud.count()) {
+    await expect(cloud).toHaveCSS(
+      "font-size",
+      await lastUpdate.evaluate((el) => getComputedStyle(el).fontSize),
+    );
+    expect(
+      await cloud.evaluate((el) => el.getBoundingClientRect().y),
+    ).toBeGreaterThan(lastUpdateBounds.y);
+  }
+  await page.setViewportSize({ width: 320, height: 1057 });
+  const footer = lastUpdate.locator("..");
+  await expect(footer).toHaveCSS("grid-column", "1 / -1");
+  expect(
+    await nav.evaluate((element) => element.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1081, height: 1057 });
   const jsonResult = await browse(page);
+  await expect(refresh).toHaveCount(0);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
   expect(jsonResult.counts).toEqual(apiResult.counts);
   expect(jsonResult.detail).toEqual(apiResult.detail);
-  // API 的 importedAt 与 JSON 的 generatedAt/artifact 不同；定义、来源文件及摘要应一致。
-  for (const source of [
-    "commercial-graph-permlist.json",
-    "d566bed3c4d7a4cf09ec54d35c25aee7b232df5b46c765af7a377dd9fe0b96a0",
-  ]) {
-    expect(apiResult.source).toContain(source);
-    expect(jsonResult.source).toContain(source);
-  }
   expect(calls.splice(0).map((url) => new URL(url).pathname)).toEqual([
     `${encodeURI(catalogDirectory)}current.json`,
     `${encodeURI(catalogDirectory)}${manifest.snapshot}`,
@@ -261,7 +306,7 @@ test("production API and JSON websites share filtering, details, sources and sco
       }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
+      page.getByRole("heading", { name: "Select an API", exact: true }),
     ).toBeVisible();
     expect((await browse(page)).counts).toEqual(apiResult.counts);
     expect(calls).toHaveLength(2);

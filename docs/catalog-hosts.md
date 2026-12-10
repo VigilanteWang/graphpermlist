@@ -2,7 +2,9 @@
 
 独立网站和 SharePoint Web Part 共用 `ExplorerShell`。网站通过 Vite 环境变量选源，SharePoint 按 Web Part 实例选源。API 模式读取 NestJS 提供的目录，JSON 模式读取已校验的 schema 3 发布物。
 
-在仓库根目录的 `.env` 或进程环境设置 `PERMISSIONS_OUTPUT_NAME`，可在两个宿主的导航页脚显示此构建标签，例如 `Standalone website · 21v · Read-only`。空值会省略标签。修改后须重启 Vite 开发服务器或重新构建对应宿主。
+两个宿主在导航栏底部显示 **Updated**，按浏览器本地时区格式化。JSON 模式显示当前快照的生成时间，API 模式显示 SQLite 各 resource 的活动版本中最晚的导入时间。JSON 首页在时间上方提供 **Refresh snapshot**。
+
+在仓库根目录的 `.env` 或进程环境设置 `PERMISSIONS_OUTPUT_NAME`，可在时间下方显示云标签，例如 `Current cloud: 21v`。空值时隐藏。修改后须重启 Vite 开发服务器或重新构建对应宿主。
 
 ## 独立网站
 

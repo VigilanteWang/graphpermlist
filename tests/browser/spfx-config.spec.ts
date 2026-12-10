@@ -1,9 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import type { CatalogApiResourceListResponse } from "../../common/contracts/src/index.js";
+import { expectHomeContent } from "./home-assertions.js";
+
+test.use({ timezoneId: "Asia/Shanghai" });
 
 const api =
   "http://127.0.0.1:" + (process.env.CATALOG_TEST_API_PORT ?? 3000) + "/api/v1";
@@ -30,11 +34,22 @@ test.beforeAll(async () => {
       .path,
   );
   temp = await mkdtemp(join(tmpdir(), "catalog-spfx-config-"));
+  const commercial = resolve("data/commercial");
+  const manifest = JSON.parse(
+    await readFile(join(commercial, "catalog-resources.json"), "utf8"),
+  );
+  const graph = manifest.resources[0];
+  const singleConfig = join(temp, "graph-only.json");
+  await cp(join(commercial, graph.fileName), join(temp, graph.fileName));
+  await writeFile(singleConfig, JSON.stringify({ resources: [graph] }));
   releases = [];
   for (const [i, date] of ["2026-11-19", "2026-11-20"].entries()) {
     const dir = join(temp, String(i));
     const args = ["catalog/etl/src/export/run-publication.mjs"];
-    const env = { ...process.env, PERMISSIONS_CONFIG: "" };
+    const env = {
+      ...process.env,
+      PERMISSIONS_CONFIG: i === 0 ? singleConfig : "",
+    };
     await run(
       process.execPath,
       [
@@ -75,6 +90,47 @@ const home = (page: Page, id: string) =>
     .locator("#" + id)
     .getByRole("button", { name: "Browse Microsoft Graph" });
 const reads = (page: Page) => page.evaluate(() => window.spfx.reads());
+
+test("packaged Web Part shows Home content and supports keyboard navigation in a narrow container", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get(api + "/resources");
+  expect(response.ok()).toBeTruthy();
+  const resources: CatalogApiResourceListResponse = await response.json();
+  expect(resources.dataState).toBe("ready");
+
+  await openHost(page);
+  await mount(page, "narrow");
+  const part = page.locator("#narrow");
+  await part.evaluate((el) => {
+    el.style.width = "320px";
+  });
+  await expectHomeContent(part, resources.items);
+  await expect.poll(() => part.evaluate((el) => el.scrollWidth)).toBe(320);
+
+  const nav = part.getByRole("navigation", { name: "Resources" });
+  await expect(nav.locator("time")).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: "Refresh snapshot" }),
+  ).toHaveCount(0);
+  const cards = part.getByRole("group", { name: "API resources" });
+  for (const { displayName } of resources.items) {
+    await cards
+      .getByRole("button", { name: `Browse ${displayName}`, exact: true })
+      .press("Enter");
+    await expect(
+      part.getByRole("heading", { name: displayName, exact: true }),
+    ).toBeFocused();
+    await expect(
+      nav.getByRole("button", { name: displayName, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await nav.getByRole("button", { name: "Home", exact: true }).press("Space");
+  }
+  await expect(
+    part.getByRole("heading", { name: "Select an API", exact: true }),
+  ).toBeVisible();
+});
 
 test("packaged Web Part isolates direct API and configured clients, rereads config on page reload", async ({
   page,
@@ -217,22 +273,22 @@ test("SharePoint snapshot refresh retains valid data on failure and rolls back t
   });
   await openHost(page);
   await mount(page, "json", other + "/source.json");
-  const details = page.getByRole("button", {
-    name: "Microsoft Graph catalog data details",
-  });
-  const table = page.getByRole("table", {
-    name: "Microsoft Graph catalog data details",
-  });
-  await details.click();
-  await expect(table).toContainText("2026-11-20");
+  const cards = page
+    .getByRole("group", { name: "API resources" })
+    .getByRole("button");
+  await expect(cards).toHaveCount(3);
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const lastUpdate = nav.getByText(/^Updated:/);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
   oldSchema = true;
-  const refresh = page.getByRole("button", { name: "Refresh snapshot" });
+  const refresh = nav.getByRole("button", { name: "Refresh snapshot" });
   await refresh.click();
   await expect(page.getByRole("alert")).toContainText(
     "schema version is not supported",
   );
   await expect(home(page, "json")).toBeVisible();
-  await expect(table).toContainText("2026-11-20");
+  await expect(cards).toHaveCount(3);
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
   oldSchema = false;
   active = 0;
   await refresh.focus();
@@ -242,7 +298,9 @@ test("SharePoint snapshot refresh retains valid data on failure and rolls back t
     .poll(async () => (await reads(page)).at(-1)?.path)
     .toContain(releases[0].snapshot);
   // A successful refresh updates Home and preserves the keyboard focus.
-  await expect(table).toContainText("2026-11-19");
+  await expect(cards).toHaveCount(1);
+  await expect(home(page, "json")).toBeVisible();
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-19 08:00");
   await expect(refresh).toBeFocused();
   expect((await reads(page)).map((row) => row.path.split("/").at(-1))).toEqual([
     "source.json",
