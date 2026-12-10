@@ -16,6 +16,9 @@ const definition = {
   title: "Read",
   description: "Read example",
   adminConsentRequired: true,
+  DPApprovalRequired: false,
+  securityApprovalRequired: true,
+  OwnerApprovalRequired: null,
 };
 const row = {
   resourceId: "example",
@@ -194,6 +197,25 @@ test("client checks success bodies for every query and nested definition", async
     ).detail("example", "Example.Read"),
     /Invalid catalog API response/,
   );
+  for (const [field, wrongCase] of [
+    ["DPApprovalRequired", "dpApprovalRequired"],
+    ["securityApprovalRequired", "SecurityApprovalRequired"],
+    ["OwnerApprovalRequired", "ownerApprovalRequired"],
+  ]) {
+    for (const value of [undefined, 0, "false"]) {
+      const payload = structuredClone(responses[3]);
+      const [entry] = payload.allDefinitions;
+      if (value === undefined) entry[wrongCase] = entry[field];
+      entry[field] = value;
+      const client = createApiCatalogClient("/api/v1", async () =>
+        Response.json(payload),
+      );
+      await assert.rejects(
+        client.detail("example", "Example.Read"),
+        /Invalid catalog API response/,
+      );
+    }
+  }
   const empty = { dataState: "not-imported", source: null, items: [] };
   assert.deepEqual(
     await createApiCatalogClient("/api/v1", async () =>

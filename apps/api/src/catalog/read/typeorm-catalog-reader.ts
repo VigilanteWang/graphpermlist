@@ -7,6 +7,7 @@ import type {
   CatalogCategoryMetadata,
   CatalogEntry,
   CatalogFamily as FamilyMetadata,
+  PermissionApprovals,
   PermissionCounts,
   PermissionDefinition,
   PermissionQueryOptions,
@@ -26,13 +27,20 @@ import type {
 /** SQLite 窄投影返回的普通 definition。simple-json 列在 raw 查询中仍是 JSON 文本。 */
 type StoredDefinition = Omit<CatalogEntry, "definition"> & {
   definition: string;
-};
+} & Record<keyof PermissionApprovals, unknown>;
+
+/** SQLite raw 查询中的审批列，布尔值保存为 0 或 1，迁移前的记录读取为 NULL。 */
+function parseStoredApproval(value: unknown): boolean | null {
+  if (value === null) return null;
+  if (value === 0 || value === 1) return value === 1;
+  throw new Error("Invalid stored permission approval.");
+}
 
 /** SQLite JSON 列中的普通 definition。只恢复查询需要的规范化字段，并拒绝损坏的已存数据。 */
-function parseStoredDefinition(text: string): PermissionDefinition {
+function parseStoredDefinition(row: StoredDefinition): PermissionDefinition {
   let value: unknown;
   try {
-    value = JSON.parse(text);
+    value = JSON.parse(row.definition);
   } catch {
     throw new Error("Invalid stored permission definition.");
   }
@@ -59,6 +67,9 @@ function parseStoredDefinition(text: string): PermissionDefinition {
     title: value.title,
     description: value.description,
     adminConsentRequired: value.adminConsentRequired,
+    DPApprovalRequired: parseStoredApproval(row.DPApprovalRequired),
+    securityApprovalRequired: parseStoredApproval(row.securityApprovalRequired),
+    OwnerApprovalRequired: parseStoredApproval(row.OwnerApprovalRequired),
   };
   if (
     "permissionType" in value &&
@@ -320,7 +331,7 @@ export class TypeOrmCatalogReader implements CatalogReader {
     return query;
   }
 
-  /** 查询核心所需的四列；列表和详情使用 rowid 排序以保留同类型 definition 的导入顺序。 */
+  /** 查询核心所需的字段。列表和详情的上游查询用 rowid 保留导入顺序。 */
   private async readDefinitions(
     query: SelectQueryBuilder<CatalogDefinition>,
   ): Promise<CatalogEntry[]> {
@@ -329,11 +340,16 @@ export class TypeOrmCatalogReader implements CatalogReader {
       .addSelect("entry.category", "category")
       .addSelect("entry.family", "family")
       .addSelect("entry.definition", "definition")
+      .addSelect("entry.DPApprovalRequired", "DPApprovalRequired")
+      .addSelect("entry.securityApprovalRequired", "securityApprovalRequired")
+      .addSelect("entry.OwnerApprovalRequired", "OwnerApprovalRequired")
       .getRawMany<StoredDefinition>();
-    // rawDefinition 只供源数据追溯，读侧只解析规范化后的 definition。
-    return rows.map(({ definition, ...entry }) => ({
-      ...entry,
-      definition: parseStoredDefinition(definition),
+    // 规范化字段与审批列合并为 API 模型。rawDefinition 只供源数据追溯。
+    return rows.map((row) => ({
+      value: row.value,
+      category: row.category,
+      family: row.family,
+      definition: parseStoredDefinition(row),
     }));
   }
 }

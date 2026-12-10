@@ -17,7 +17,7 @@
   "scripts": {
     "build:catalog-core": "npm run build -w @graph/contracts && npm run build -w @graph/catalog-core && npm run build -w @graph/catalog-ingest && npm run build -w @graph/catalog-json && npm run build -w @graph/json-client",
     "build:shared": "npm run build:catalog-core && npm run build -w @graph/api-client && npm run build -w @graph/ui",
-    "prepare:data": "node --env-file-if-exists=.env scripts/prepare-data.mjs",
+    "prepare:data": "npm run build -w @graph/contracts && npm run build -w @graph/catalog-ingest && node --env-file-if-exists=.env scripts/prepare-data.mjs",
     "export:json": "npm run build:catalog-core && node scripts/check-boundaries.mjs --shared-only && node --env-file-if-exists=.env catalog/etl/src/export/run-publication.mjs export",
     "verify:json": "npm run build:catalog-core && node catalog/etl/src/export/run-publication.mjs verify",
     "build:api": "npm run build -w @graph/api",

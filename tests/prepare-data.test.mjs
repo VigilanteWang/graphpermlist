@@ -47,6 +47,7 @@ function run(cwd, variables = {}) {
   const env = { ...process.env };
   for (const key of [
     "PERMISSIONS_CONFIG",
+    "PERMISSIONS_APPROVALS_CSV",
     "PERMISSIONS_RAW_DIR",
     "PERMISSIONS_OUTPUT_NAME",
   ]) {
@@ -121,6 +122,36 @@ test("prepares default and custom inputs and selects each new catalog", async (t
     (await loadPermissionsSources({ configPath: firstManifest })).length,
     1,
   );
+});
+
+test("rejects malformed approvals CSV before publishing a prepared catalog", async (t) => {
+  const directory = await workspace(t);
+  const csv = join(directory, "approvals.csv");
+  await writeFile(
+    join(directory, "temp", "graph.json"),
+    JSON.stringify(raw[0]),
+  );
+  const header =
+    "permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated";
+  await writeFile(csv, `${header}\n"Mail.Read,Application,YES,,YES,\n`);
+  const variables = {
+    PERMISSIONS_OUTPUT_NAME: "21v",
+    PERMISSIONS_APPROVALS_CSV: csv,
+  };
+  await assert.rejects(run(directory, variables), /Invalid approval CSV/);
+  assert.equal(
+    await readFile(join(directory, ".env"), "utf8"),
+    initialEnvironment,
+  );
+  assert.deepEqual(await readdir(join(directory, "data")), []);
+
+  await writeFile(
+    csv,
+    `${header}\nMail.Read,Application,MAYBE,,YES,\nUser.Read,Delegated,,,PRE-APPROVED,\n`,
+  );
+  const prepared = await run(directory, variables);
+  assert.match(prepared.stderr, /Warning: Invalid approval values.*Mail\.Read/);
+  assert.match(prepared.stdout, /data\/21v\/catalog-resources\.json/);
 });
 
 test("rejects invalid batches while retaining the selected catalog", async (t) => {

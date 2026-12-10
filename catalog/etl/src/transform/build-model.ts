@@ -1,5 +1,6 @@
 /** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
+  CatalogApprovalCsvRow,
   CatalogClassification,
   CatalogEntryWithRawFields,
   CatalogFamily,
@@ -9,6 +10,10 @@ import type {
   RawScopeFields,
 } from "@graph/contracts";
 import { resolveResourceNavigation } from "./resource-classification.js";
+import {
+  applyPermissionApprovals,
+  UNKNOWN_APPROVALS,
+} from "./permission-approvals.js";
 
 /** 将 permission value 映射到一个 category 和 family 的分类函数。 */
 type Classify = (value: string) => { category: string; family: string };
@@ -28,6 +33,7 @@ function applicationEntry(
       description: raw.description,
       permissionType: "Application",
       adminConsentRequired: true,
+      ...UNKNOWN_APPROVALS,
     },
     rawDefinition: { ...raw, allowedMemberTypes: [...raw.allowedMemberTypes] },
   };
@@ -51,9 +57,34 @@ function delegatedEntry(
       consentType: raw.type,
       userConsentTitle: raw.userConsentDisplayName,
       userConsentDescription: raw.userConsentDescription,
+      ...UNKNOWN_APPROVALS,
     },
     rawDefinition: { ...raw },
   };
+}
+
+/** 已校验的 resource 输入，携带建模所需的清单元数据。 */
+interface CatalogModelInput extends CatalogModelOptions {
+  data: PermissionsSource;
+}
+
+/** 数据准备及发布共用的建模入口。先建立完整目录，才能判定跨 resource 的匹配歧义。 */
+export function buildCatalogBatch<T extends CatalogModelInput>(
+  inputs: readonly T[],
+  approvalRows?: readonly CatalogApprovalCsvRow[],
+) {
+  const batch = inputs.map((input) => ({
+    input,
+    model: buildCatalogModel(input.data, input),
+  }));
+  if (approvalRows) {
+    applyPermissionApprovals(
+      batch.map(({ model }) => model),
+      approvalRows,
+      (message) => console.warn(message),
+    );
+  }
+  return batch;
 }
 
 /** resource 的可选显示名称及分类。未设置 classification 的清单条目直接按 family 浏览。 */

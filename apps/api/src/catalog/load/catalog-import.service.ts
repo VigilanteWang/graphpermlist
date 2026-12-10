@@ -3,8 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, type EntityManager } from "typeorm";
-import { buildCatalogModel } from "@graph/catalog-ingest";
-import { loadPermissionsSources } from "@graph/catalog-source";
+import { buildCatalogBatch } from "@graph/catalog-ingest";
+import { loadApprovalCsv, loadPermissionsSources } from "@graph/catalog-source";
 import type { CatalogModel } from "@graph/contracts";
 import {
   CatalogCategory,
@@ -52,17 +52,19 @@ export class CatalogImportService {
     const inputs = await loadPermissionsSources({
       configPath: this.config.get<string>("PERMISSIONS_CONFIG"),
     });
-    const models = inputs.map(
-      ({ data, classification, displayName, fileName, sha256 }) => ({
-        model: buildCatalogModel(data, { classification, displayName }),
-        fileName,
-        sha256,
-      }),
+    const batch = buildCatalogBatch(
+      inputs,
+      await loadApprovalCsv(
+        this.config.get<string>("PERMISSIONS_APPROVALS_CSV"),
+      ),
     );
 
     return this.database.transaction(async (manager) => {
       const resources: ImportedBatch["resources"] = [];
-      for (const { model, fileName, sha256 } of models) {
+      for (const {
+        model,
+        input: { fileName, sha256 },
+      } of batch) {
         const imported = await this.writeVersion(
           manager,
           model,
@@ -101,14 +103,39 @@ export class CatalogImportService {
     const classificationHash = createHash("sha256")
       .update(classificationInput)
       .digest("hex");
+    const approvalRows = definitions.flatMap(({ definition }) => {
+      const {
+        permissionType,
+        id,
+        DPApprovalRequired,
+        securityApprovalRequired,
+        OwnerApprovalRequired,
+      } = definition;
+      const approvals = [
+        DPApprovalRequired,
+        securityApprovalRequired,
+        OwnerApprovalRequired,
+      ];
+      return approvals.every((approval) => approval === null)
+        ? []
+        : [[permissionType, id, ...approvals]];
+    });
+    // 定义排列沿用源文件。全部未知时使用 NULL，旧版本迁移后可直接复用。
+    const approvalHash =
+      approvalRows.length === 0
+        ? null
+        : createHash("sha256")
+            .update(JSON.stringify(approvalRows))
+            .digest("hex");
     const active = await manager.findOneBy(CatalogImport, {
       resourceId,
       active: true,
     });
-    // 源文件字节和分类输入的摘要都与当前版本相同时，沿用已有快照 ID。
+    // 复用基于源文件、分类和有效审批。只更改被忽略的 CSV 列不会生成新快照。
     if (
       active?.source.sha256 === sha256 &&
       active.classificationHash === classificationHash &&
+      active.approvalHash === approvalHash &&
       active.displayName === displayName &&
       active.browseMode === browseMode &&
       active.source.fileName === fileName
@@ -128,6 +155,7 @@ export class CatalogImportService {
       active: false,
       browseMode,
       classificationHash,
+      approvalHash,
       source: {
         // 对外仅返回稳定的逻辑文件名，避免泄露操作者的源文件名或本地路径。
         fileName,
@@ -149,12 +177,26 @@ export class CatalogImportService {
     for (let offset = 0; offset < definitions.length; offset += 50) {
       await manager.insert(
         CatalogDefinition,
-        definitions.slice(offset, offset + 50).map((entry) => ({
-          versionId,
-          permissionType: entry.definition.permissionType,
-          id: entry.definition.id,
-          ...entry,
-        })),
+        definitions
+          .slice(offset, offset + 50)
+          .map(({ definition, ...entry }) => {
+            const {
+              DPApprovalRequired,
+              securityApprovalRequired,
+              OwnerApprovalRequired,
+              ...fields
+            } = definition;
+            return {
+              ...entry,
+              versionId,
+              permissionType: fields.permissionType,
+              id: fields.id,
+              definition: fields,
+              DPApprovalRequired,
+              securityApprovalRequired,
+              OwnerApprovalRequired,
+            };
+          }),
       );
     }
     // 完整写入后再切换活动快照，避免查询读到尚未完成的导入。

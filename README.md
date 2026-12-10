@@ -15,6 +15,8 @@ npm run build:shared
 
 任选一种数据来源。两种模式默认都使用网站端口 `5173`，切换前请停止当前 Vite 进程。
 
+默认目录的三项审批字段均为 `null`。可设置 `PERMISSIONS_APPROVALS_CSV`，在导入 SQLite 或导出 JSON 时读取正式审批 CSV 或显式选用模拟示例。[CSV 格式与示例](data/README.md#permission-approvals-csv)
+
 ### API 模式（默认）
 
 网站通过 NestJS HTTP API 查询 SQLite 目录。启动 API 前，先编译代码、迁移数据库并导入数据。
@@ -30,7 +32,7 @@ npm run start:api
 
 ### JSON 模式
 
-网站直接读取静态快照，只需启动 Vite。以下命令依次生成和校验 schema 3 快照，再以 `vscode-json` 模式启动网站。
+网站直接读取静态快照，只需启动 Vite。以下命令依次生成和校验 schema 6 快照，再以 `vscode-json` 模式启动网站。
 
 ```sh
 npm run export:json

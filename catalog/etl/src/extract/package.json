@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@graph/contracts": "0.1.0"
+    "@graph/contracts": "0.1.0",
+    "csv-parse": "6.2.1"
   }
 }

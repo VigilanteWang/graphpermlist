@@ -7,8 +7,19 @@ export interface CatalogCategoryMetadata {
   displayName: string;
   description: string;
 }
+/** 公司的三类审批要求。true 需要审批、false 无需审批、null 表示信息不可用。 */
+export interface PermissionApprovals {
+  DPApprovalRequired: boolean | null;
+  securityApprovalRequired: boolean | null;
+  OwnerApprovalRequired: boolean | null;
+}
+/** ETL 中一条已解析的审批输入，保留实际 CSV 行号用于报告无效值或重复键。 */
+export interface CatalogApprovalCsvRow {
+  line: number;
+  fields: readonly string[];
+}
 /** 单条 permission 定义的公共字段结构，供 Application 和 Delegated 定义继承。 */
-export interface PermissionDefinitionBase {
+export interface PermissionDefinitionBase extends PermissionApprovals {
   id: string;
   isEnabled: boolean;
   title: string; // 官方显示标题，不生成额外摘要

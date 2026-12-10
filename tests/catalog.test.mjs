@@ -41,6 +41,9 @@ const source = JSON.parse(
 
 function wire(raw, permissionType) {
   const base = {
+    DPApprovalRequired: null,
+    securityApprovalRequired: null,
+    OwnerApprovalRequired: null,
     id: raw.id.toLowerCase(),
     isEnabled: raw.isEnabled,
     title:

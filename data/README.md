@@ -42,6 +42,8 @@ PERMISSIONS_OUTPUT_NAME=commercial-local
 
 `PERMISSIONS_RAW_DIR` 可填写绝对路径或相对于仓库根目录的路径。`PERMISSIONS_OUTPUT_NAME` 必填，允许英文字母、数字、连字符和下划线，用于命名准备好的数据目录。
 
+如需补充审批信息，准备、导入及导出时使用同一个 `PERMISSIONS_APPROVALS_CSV`。[审批 CSV 格式](#permission-approvals-csv)
+
 ## 3. 运行 `prepare:data`
 
 使用 `.nvmrc` 指定的 Node 版本及 npm 10.9.2。首次安装后即可从仓库根目录执行准备命令。
@@ -114,14 +116,14 @@ npm run prepare:data
 
 ## 6. 导出并校验 JSON
 
-确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单。若 shell 仍设置旧清单路径，可取消该变量，让命令使用 `.env`。从仓库根目录执行以下命令即可离线生成并校验发布物。
+确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单，并检查可选的 `PERMISSIONS_APPROVALS_CSV`。若 shell 仍设置旧路径，可取消相应变量，让命令使用 `.env`。从仓库根目录执行以下命令即可离线生成并校验发布物。
 
 ```sh
 npm run export:json
 npm run verify:json -- --output ./release/permissions/catalog
 ```
 
-默认发布目录 `release/permissions/catalog/` 中有 `current.json` 和 `catalog-<version>.json`。前者是 schema 3 版本指针，记录快照文件名及文件字节摘要，后者存放已分类的目录数据。上一级的 `release/permissions/source.json` 可作为 SharePoint 的选源配置。校验通过时，命令会输出文件名、大小、SHA-256 和定义数量。
+默认发布目录 `release/permissions/catalog/` 中有 schema 6 的 `current.json` 和 `catalog-<version>.json`。前者记录快照文件名及文件字节摘要，后者存放已分类的目录数据和每条 definition 的三项审批值。上一级的 `release/permissions/source.json` 可作为 SharePoint 的选源配置。校验通过时，命令会输出文件名、大小、SHA-256 和定义数量。
 
 要生成独立的发布目录，给导出和校验传入同一个 `--output`。显式输出目录只生成指针和快照。
 
@@ -131,3 +133,37 @@ npm run verify:json -- --output ./release/commercial-local
 ```
 
 [JSON 发布规则与限制](../docs/catalog-operations.md#offline-json-publication)
+
+<a name="permission-approvals-csv"></a>
+
+## 审批 CSV
+
+在仓库根目录的 `.env` 或 shell 设置 `PERMISSIONS_APPROVALS_CSV`。支持绝对路径及相对于仓库根目录的路径，shell 优先。省略设置时，所有 definitions 的三项审批值均为 `null`。`prepare:data`、`import:data` 和 `export:json` 都会校验选用的 CSV。文件无法读取或结构无效时，命令失败。JSON 源决定目录的定义、原文和启用状态，CSV 只补充审批字段。
+
+UTF-8 CSV 使用以下表头。
+
+```csv
+permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
+```
+
+| 列 | 匹配与取值 |
+| -- | ---------- |
+| `permValue`、`permLevel` | 按区分大小写的组合键精确匹配。Application 对应目录收录的 `appRoles`，Delegated 对应 `oauth2PermissionScopes`。在所选清单的全部 resource 间匹配，含已禁用的普通 definitions。 |
+| `dpApproval`、`securityApproval` | `YES` 映射为 `true`，空白映射为 `false`。 |
+| `ownerApproval` | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 让三项均为 `null`。 |
+| `depreciated` | 保留输入拼写，匹配和审批计算均忽略该列。 |
+
+匹配键和审批值两端的空白字符会被移除，大小写保留。CSV 缺行时，三项审批值均为 `null`。CSV 组合键重复、同一组合键命中多条源 definition 或审批取值未定义时，受影响 definitions 的三项均为 `null`，命令输出英文 warning 并继续处理其他 definitions。
+
+用以下配置配合默认商业云清单，可测试基于官方标题、描述和访问范围产生的[模拟审批示例](commercial/permission-approvals.example.csv)。正式导入请配置实际审批 CSV。
+
+```dotenv
+PERMISSIONS_APPROVALS_CSV=./data/commercial/permission-approvals.example.csv
+```
+
+默认三份源数据更新后，可用下列命令重新生成示例。生成器按固定种子抽取少量唯一匹配的定义标为 `DEPRECATED`，另选一条保留有效 owner 审批值并填写 `depreciated=TRUE`，用来验证该列不影响审批结果。
+
+```sh
+npm run build:catalog-core
+node scripts/generate-permission-approvals-example.mjs
+```

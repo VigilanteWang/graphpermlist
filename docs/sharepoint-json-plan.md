@@ -9,7 +9,7 @@
 | [#12](https://github.com/VigilanteWang/graphpermlist/issues/12) | 中立契约、纯查询与两个 HTTP 宿主的回归，已由 [PR #16](https://github.com/VigilanteWang/graphpermlist/pull/16) 合入 | [阶段 1 证据](#stage-1-baseline-and-verification--2026-11-17) |
 | [#13](https://github.com/VigilanteWang/graphpermlist/issues/13) | 离线发布与 JSON client，已由 [PR #17](https://github.com/VigilanteWang/graphpermlist/pull/17) 合入 | [阶段 2 证据](#stage-2-delivery-and-verification) |
 | [#18](https://github.com/VigilanteWang/graphpermlist/issues/18) | 模块边界、按需读库、三资源及 schema 2 历史交付，[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) 已合入，默认输入已在阶段 5 复验 | [阶段 3 证据](#stage-3-delivery-and-verification--18) |
-| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、当前 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 已合入 | [当前包及本地证据](#stage-4-host-configuration--14) |
+| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、该阶段使用 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 已合入 | [当前包及本地证据](#stage-4-host-configuration--14) |
 | [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) | 最终回归和真实 SharePoint 验收 | [阶段 5 证据](#stage-5-final-acceptance--15) |
 
 ## Main baseline and stage gates
@@ -26,7 +26,7 @@ HTTP 保留显式迁移、活动版本和按请求读取路径。JSON 用免 API
 
 ## JSON publication contract
 
-当前 manifest 与快照使用 schema 3。API 和 JSON definition 都使用 `adminConsentRequired` 表示 admin consent 的判定结果。[API 查询结果](../apps/api/README.md#fields-and-counts)
+当前 manifest 与快照使用 schema 6。API 和 JSON definition 都使用 `adminConsentRequired` 表示 admin consent，并提供三项独立的审批值。[API 查询结果](../apps/api/README.md#fields-and-counts) · [读取端和快照的配对切换](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)
 
 `current.json` 存储版本、同目录快照文件名和快照原始字节 SHA-256。各 resource 记录源摘要、分类及排除的 RSC 数量。生成时间与数据库导入时间各自记录。校验包括字段和引用、文件路径、版本和摘要。JSON client 在会话内复用完全校验过的快照，刷新失败时保留上一份。发布物与独立选源文件的操作详见[离线生成、校验与回退](catalog-operations.md#offline-json-publication)。
 

@@ -214,7 +214,13 @@ for (const [pkg, allowed] of Object.entries(allowedDependencies)) {
 // 分别检查供 import 和 require 使用的构建产物。浏览器里的 JSON client 只需要查询与校验代码。
 const dualModules = [
   ["catalog/query", "index", ".", []],
-  [transformPackage, "build-model", ".", ["./resource-classification.js"]],
+  [
+    transformPackage,
+    "build-model",
+    ".",
+    ["./permission-approvals.js", "./resource-classification.js"],
+  ],
+  [transformPackage, "permission-approvals", undefined, []],
   [transformPackage, "graph-classification", undefined, []],
   [
     transformPackage,
@@ -315,6 +321,7 @@ async function checkSpfxArtifacts() {
     "@nestjs/",
     "better-sqlite3",
     "@graph/catalog-source",
+    "csv-parse",
     "typeorm",
     "node:fs",
   ])
