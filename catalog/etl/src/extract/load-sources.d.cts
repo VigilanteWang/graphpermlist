@@ -12,6 +12,7 @@ export class ApprovalCsvError extends Error {}
 /** 审批 CSV 的可选输入。未提供路径时读取环境变量，未配置则返回 undefined。 */
 export function loadApprovalCsv(
   path?: string,
+  rawMap?: string,
 ): Promise<CatalogApprovalCsvRow[] | undefined>;
 
 /** 单个 permission 集合的总数与禁用条目数。 */

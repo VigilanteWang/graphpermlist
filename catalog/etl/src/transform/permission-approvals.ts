@@ -13,12 +13,6 @@ export const UNKNOWN_APPROVALS: Readonly<PermissionApprovals> = {
   OwnerApprovalRequired: null,
 };
 
-/** 审批输入按组合键分组。一行即使含无效审批值也参与重复检查。 */
-interface ApprovalRow {
-  line: number;
-  approvals: Readonly<PermissionApprovals>;
-}
-
 /** 一条可纳入匹配的 definition 及其公开 resource App ID。 */
 interface DefinitionMatch {
   resourceId: string;
@@ -33,39 +27,47 @@ function approvalKey(value: string, type: string): string {
   return JSON.stringify([value, type]);
 }
 
-/** 归整 CSV 的各行。depreciated 控制整行审批是否可用，Owner 的 DEPRECATED 只影响 Owner 审批。 */
+/** 归整 CSV 的各行。deprecated 控制整行审批是否可用，Owner 的 DEPRECATED 只影响 Owner 审批。 */
 function indexRows(
   records: readonly CatalogApprovalCsvRow[],
   warn: Warn,
-): Map<string, ApprovalRow[]> {
-  const rows = new Map<string, ApprovalRow[]>();
-  for (const { fields, line } of records) {
-    const [value, type, dp, security, owner, depreciated] = fields.map(
-      (field) => field.trim(),
+): Map<string, Readonly<PermissionApprovals>[]> {
+  const rows = new Map<string, Readonly<PermissionApprovals>[]>();
+  for (const { fields } of records) {
+    const [value, type, dp, security, owner, deprecated] = fields.map((field) =>
+      field.trim(),
     );
     const key = approvalKey(value, type);
     if (!value || (type !== "Application" && type !== "Delegated")) {
-      warn(`Warning: Invalid approval key ${key} at CSV line ${line}.`);
+      warn(
+        `Warning: Invalid approval key ${key}. Expected a non-blank permValue and permLevel of Application or Delegated.`,
+      );
       continue;
     }
     let approvals = UNKNOWN_APPROVALS;
-    const valid =
-      (dp === "YES" || dp === "") &&
-      (security === "YES" || security === "") &&
-      (owner === "YES" || owner === "PRE-APPROVED" || owner === "DEPRECATED");
-    if (!valid) {
-      warn(`Warning: Invalid approval values for ${key} at CSV line ${line}.`);
-    } else if (depreciated !== "TRUE") {
+    const invalidFields: string[] = [];
+    if (dp !== "YES" && dp !== "") invalidFields.push("dpApproval");
+    if (security !== "YES" && security !== "") {
+      invalidFields.push("securityApproval");
+    }
+    if (owner !== "YES" && owner !== "PRE-APPROVED" && owner !== "DEPRECATED") {
+      invalidFields.push("ownerApproval");
+    }
+    if (invalidFields.length > 0) {
+      warn(
+        `Warning: Invalid approval values for ${key}: ${invalidFields.join(", ")}.`,
+      );
+    } else if (deprecated !== "TRUE") {
       approvals = {
         DPApprovalRequired: dp === "YES",
         securityApprovalRequired: security === "YES",
         OwnerApprovalRequired: owner === "DEPRECATED" ? null : owner === "YES",
       };
     }
-    const match = { line, approvals };
+    // 组合键有效时，即使审批值无效，这条记录也计入重复次数。
     const group = rows.get(key);
-    if (group) group.push(match);
-    else rows.set(key, [match]);
+    if (group) group.push(approvals);
+    else rows.set(key, [approvals]);
   }
   return rows;
 }
@@ -80,7 +82,7 @@ export function applyPermissionApprovals(
   for (const [key, matches] of rows) {
     if (matches.length > 1) {
       warn(
-        `Warning: Duplicate approval CSV key ${key} at CSV lines ${matches.map(({ line }) => line).join(", ")}.`,
+        `Warning: Duplicate approval CSV key ${key} (${matches.length} records).`,
       );
     }
   }
@@ -111,7 +113,7 @@ export function applyPermissionApprovals(
     }
     const candidates = rows.get(key);
     if (candidates?.length === 1) {
-      Object.assign(matches[0].definition, candidates[0].approvals);
+      Object.assign(matches[0].definition, candidates[0]);
     }
   }
 }

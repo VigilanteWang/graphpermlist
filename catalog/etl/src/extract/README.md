@@ -5,7 +5,7 @@
 - **resource manifest** 是一张清单，登记 resource、源文件名、用于核对文件字节的 SHA-256，以及可选的显示名称和分类配置。
 - **permission 源文件** 保存该 resource 的全部 permission 定义。以 Microsoft Graph 为例，先从 Graph 的 ServicePrincipal API 导出，再整理并脱敏，得到这份文件。
 
-- **审批 CSV** 是可选的补充材料。每条记录用权限全名和权限类型标识一项审批信息。Extract 检查文件结构，保留单元格内容和行号。
+- **审批 CSV** 是可选的补充材料。每条记录用权限全名和权限类型标识一项审批信息。Extract 检查文件结构并取出六个规定字段。
 
 ## 处理过程
 
@@ -19,8 +19,8 @@ flowchart TD
     E --> F["countPermissions() 返回统计，loadFile() 返回单个 resource 的输入"]
     F --> G["loadPermissionsSources() 附上 manifest 配置，返回数组"]
     H[/"可选审批 CSV"/] --> I["loadApprovalCsv() 读取并解析 CSV"]
-    I --> J["readRecord() 检查列数，取出字段和行号"]
-    J --> K["loadApprovalCsv() 校验表头，返回审批记录数组"]
+    I --> J["CSV parser 检查记录列数是否与表头一致"]
+    J --> K["按表头定位六个字段，返回审批记录数组"]
 ```
 
 ## 示例：一个 Graph resource，两条 `Mail.Read` definition
@@ -373,39 +373,32 @@ return inputs;
 
 ### 6. 读取可选审批 CSV
 
-[`loadApprovalCsv()`](approval-csv.cjs#L44) 接收审批 CSV 路径，省略参数时读取 `PERMISSIONS_APPROVALS_CSV`。没有路径时返回 `undefined`。本例的 CSV 只给 Application 版 `Mail.Read` 提供一条模拟审批。
+[`loadApprovalCsv()`](approval-csv.cjs#L116) 接收审批 CSV 路径和可选的列名映射 JSON，分别默认读取 `PERMISSIONS_APPROVALS_CSV` 和 `PERMISSIONS_APPROVALS_COLUMN_MAP`。没有路径时返回 `undefined`。本例给 Application 版 `Mail.Read` 提供一条模拟审批，映射使用 `{"dpApproval":"DP Approval"}`。
 
 ```csv
-permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
-Mail.Read,Application,YES,,PRE-APPROVED,
+ownerApproval,permValue,Notes,permLevel,securityApproval,deprecated,DP Approval
+PRE-APPROVED,Mail.Read,"example, ignored",Application,,,YES
 ```
 
-加载器按 UTF-8 解析 CSV。CSV parser 处理引号、分隔符和空行。随后 [`readRecord()`](approval-csv.cjs#L23) 检查每条记录是否有六列字符串，并取出 parser 记录的行号。
+加载器按 UTF-8 解析 CSV。CSV parser 处理引号、分隔符和空行，并以首条记录的完整列数检查数据行。加载器对每个规定字段定位唯一的实际表头，再按规定顺序从数据行取值。
 
 ```js
 // approval-csv.cjs 中的 loadApprovalCsv()，节选。
-// 第一条记录是表头，其余记录是交给建模的审批输入。
-const [header, ...rows] = parsed.map(readRecord);
-if (
-  !header ||
-  !HEADER.every((field, index) => header.fields[index] === field)
-) {
-  throw new ApprovalCsvError(
-    `Invalid approval CSV header. Expected ${HEADER.join(",")}.`,
-  );
-}
-return rows;
+const indexes = selectColumns(readRecord(header), columnNames);
+return rows.map((row) => {
+  const fields = readRecord(row);
+  return { fields: indexes.map((index) => fields[index]) };
+});
 ```
 
-表头的列名和顺序必须一致。文件无法读取、编码无效或 CSV 结构不符时，加载器会抛错。校验通过后，本例返回以下数组。
+文件无法读取、编码无效、映射无效或 CSV 结构不符时，加载器会抛错。校验通过后，本例返回以下数组。
 
 ```json
 [
   {
-    "fields": ["Mail.Read", "Application", "YES", "", "PRE-APPROVED", ""],
-    "line": 2
+    "fields": ["Mail.Read", "Application", "YES", "", "PRE-APPROVED", ""]
   }
 ]
 ```
 
-空的 Security 和 `depreciated` 单元格仍是空字符串，行号指向这条记录在文件中的位置。这份数组独立于第 5 步的 resource 数组。两个结果在 [Transform 的批次建模](../transform/README.md#5-匹配审批并写入-definition)中汇合。
+空的 Security 和 `deprecated` 单元格仍是空字符串，`Notes` 未进入数组。CSV parser 仍将引号内的换行视为单元格内容。这份数组与第 5 步的 resource 数组在 [Transform 的批次建模](../transform/README.md#5-匹配审批并写入-definition)中汇合。

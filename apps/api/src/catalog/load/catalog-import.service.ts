@@ -56,6 +56,7 @@ export class CatalogImportService {
       inputs,
       await loadApprovalCsv(
         this.config.get<string>("PERMISSIONS_APPROVALS_CSV"),
+        this.config.get<string>("PERMISSIONS_APPROVALS_COLUMN_MAP"),
       ),
     );
 

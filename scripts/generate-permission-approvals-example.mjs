@@ -19,7 +19,7 @@ const headers = [
   "dpApproval",
   "securityApproval",
   "ownerApproval",
-  "depreciated",
+  "deprecated",
 ];
 
 /** 字符串比较函数。按字符编码排序，保证不同地区设置下输出一致。 */
@@ -108,9 +108,9 @@ if (sampleKeys.length !== 9) {
     "Expected at least nine unique enabled commercial permissions.",
   );
 }
-// 前八条仅将 Owner 审批标为不可用。第九条保留正常 Owner 值，用 depreciated 停用整行审批。
-const depreciatedKey = sampleKeys.pop();
-const deprecatedKeys = new Set(sampleKeys);
+// 前八条仅将 Owner 审批标为不可用。第九条保留正常 Owner 值，用 deprecated 停用整行审批。
+const deprecatedKey = sampleKeys.pop();
+const ownerDeprecatedKeys = new Set(sampleKeys);
 const rows = unique
   .sort(
     ([, first], [, second]) =>
@@ -127,8 +127,8 @@ const rows = unique
       definition.permissionType,
       dp,
       security,
-      deprecatedKeys.has(key) ? "DEPRECATED" : owner,
-      depreciatedKey === key ? "TRUE" : "",
+      ownerDeprecatedKeys.has(key) ? "DEPRECATED" : owner,
+      deprecatedKey === key ? "TRUE" : "",
     ];
   });
 const csv = [headers, ...rows]

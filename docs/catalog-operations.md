@@ -11,7 +11,7 @@
 
 SQLite 导入和 JSON 导出共用一份资源清单。体验项目可直接用[默认清单](../data/commercial/catalog-resources.json)。使用自己的数据时，按[核对生成的资源清单](../data/README.md#4-核对生成的资源清单)确认 `PERMISSIONS_CONFIG` 指向所需文件。
 
-可选的 `PERMISSIONS_APPROVALS_CSV` 指向 UTF-8 审批文件，支持绝对路径或仓库根目录相对路径。用同一设置准备数据、导入和导出，两种数据模式才会使用同一套规则。省略该设置会导入或发布全为 `null` 的审批值。[输入规则和模拟示例](../data/README.md#permission-approvals-csv)
+可选的 `PERMISSIONS_APPROVALS_CSV` 指向 UTF-8 审批文件，支持绝对路径或仓库根目录相对路径。实际表头与规定列名不同时，用可选的 `PERMISSIONS_APPROVALS_COLUMN_MAP` 指定对应关系。准备数据、导入和导出时使用相同的路径与映射。省略 CSV 路径时，三项审批值均为 `null`。[输入规则和模拟示例](../data/README.md#permission-approvals-csv)
 
 运行 API 时可参照根目录的 [`.env.example`](../.env.example)设置以下环境变量。使用默认值即可开始。
 

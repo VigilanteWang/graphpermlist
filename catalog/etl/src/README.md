@@ -32,9 +32,9 @@ flowchart TD
 
 2. **校验 permission JSON。** 加载时核对数据结构和 SHA-256，确保参与建模的是清单登记的数据。
 
-3. **读取可选审批 CSV。** [`loadApprovalCsv()`](extract/approval-csv.cjs#L44) 将 CSV 读成带行号的记录，供匹配时指出具体问题行。
+3. **读取可选审批 CSV。** [`loadApprovalCsv()`](extract/approval-csv.cjs#L116) 从配置的 CSV 读取审批记录。匹配时用 `permValue` 和 `permLevel` 标识记录。
 
-4. **校验审批 CSV。** 加载时检查表头和每行的列数，确保后续能从固定的列取得匹配键和审批值。
+4. **校验审批 CSV。** 加载时根据实际表头和可选映射定位六个必需字段，校验每行列数，再按规定顺序交给 Transform。
 
 ## 2. 建立各 resource 的目录模型
 
@@ -50,11 +50,11 @@ flowchart TD
 
 ## 3. 匹配 CSV 审批并写入 definition
 
-1. **确定匹配键。** [`applyPermissionApprovals()`](transform/permission-approvals.ts#L74) 用 CSV 的 `permValue`、`permLevel` 对应模型里的权限全名 `value`、`definition.permissionType`。同名的 Application 和 Delegated 因此可以分别匹配。
+1. **确定匹配键。** [`applyPermissionApprovals()`](transform/permission-approvals.ts#L76) 用 CSV 的 `permValue`、`permLevel` 对应模型里的权限全名 `value`、`definition.permissionType`。同名的 Application 和 Delegated 因此可以分别匹配。
 
 2. **确认匹配唯一。** 在整批模型中确认同一键只对应一条 definition，同时确认 CSV 里只有一行使用该键。CSV 缺少 resource 或 GUID 列，所以要等全部 resource 建模完成，才能识别同一个键是否指向同一或不同 resource 的多条 definitions。
 
-3. **转换审批值。** 三个字段用 `true` 表示需要审批、`false` 表示无需审批、`null` 表示信息不可用。DP 和 Security 的 `YES` 转为 `true`，空白转为 `false`。Owner 的 `YES`、`PRE-APPROVED`、`DEPRECATED` 分别转为 `true`、`false`、`null`。整行停用（`depreciated=TRUE`）或审批值无效时，三项均为 `null`。
+3. **转换审批值。** 三个字段用 `true` 表示需要审批、`false` 表示无需审批、`null` 表示信息不可用。DP 和 Security 的 `YES` 转为 `true`，空白转为 `false`。Owner 的 `YES`、`PRE-APPROVED`、`DEPRECATED` 分别转为 `true`、`false`、`null`。整行停用（`deprecated=TRUE`）或审批值无效时，三项均为 `null`。
 
 4. **写入 definition。** 假设 `User.Read.All` 的 Application 记录填了 DP `YES`、Security 空白、Owner `PRE-APPROVED`，唯一匹配后会在该条 definition 上写入以下字段。
 

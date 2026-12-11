@@ -1,4 +1,4 @@
-permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
+permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated
 APIConnectors.Read.All,Application,,YES,YES,
 APIConnectors.Read.All,Delegated,,,YES,
 APIConnectors.ReadWrite.All,Application,,YES,YES,

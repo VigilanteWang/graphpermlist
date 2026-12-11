@@ -13,9 +13,8 @@ export interface PermissionApprovals {
   securityApprovalRequired: boolean | null;
   OwnerApprovalRequired: boolean | null;
 }
-/** ETL 中一条已解析的审批输入，保留实际 CSV 行号用于报告无效值或重复键。 */
+/** ETL 中一条已解析的审批输入，按规定顺序保存六个字段。 */
 export interface CatalogApprovalCsvRow {
-  line: number;
   fields: readonly string[];
 }
 /** 单条 permission 定义的公共字段结构，供 Application 和 Delegated 定义继承。 */

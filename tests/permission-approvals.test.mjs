@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { parseEnv, promisify } from "node:util";
 import { createApiCatalogClient } from "@graph/api-client";
 import { JsonCatalogClient } from "@graph/json-client";
+import { ApprovalCsvError, loadApprovalCsv } from "@graph/catalog-source";
 import { sourceDigest } from "./fixtures/add-verification-resource.mjs";
 
 const require = createRequire(import.meta.url);
@@ -34,7 +42,10 @@ const fields = [
 ];
 const unknown = [null, null, null];
 const header =
-  "permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated";
+  "permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated";
+const columnMapSetting = "PERMISSIONS_APPROVALS_COLUMN_MAP";
+const fieldCountError =
+  "Invalid approval CSV. Each data record must have the same number of fields as the CSV header.";
 const firstResource = "aaaaaaaa-0000-4000-8000-000000000001";
 const secondResource = "aaaaaaaa-0000-4000-8000-000000000002";
 
@@ -69,8 +80,8 @@ async function workspace(t) {
   return dir;
 }
 
-function command(args, env) {
-  return exec(process.execPath, args, { cwd: root, env, timeout: 15_000 });
+function command(args, env, cwd = root) {
+  return exec(process.execPath, args, { cwd, env, timeout: 15_000 });
 }
 
 function catalogCommands(dir, { config = "", csv = "" } = {}) {
@@ -81,6 +92,7 @@ function catalogCommands(dir, { config = "", csv = "" } = {}) {
     SQLITE_PATH: db,
     PERMISSIONS_CONFIG: config,
     PERMISSIONS_APPROVALS_CSV: csv,
+    [columnMapSetting]: "{}",
   };
   return {
     db,
@@ -220,14 +232,14 @@ async function approvalFixture(dir) {
 function assertWarnings(stderr) {
   const lines = stderr.split("\n");
   for (const [prefix, key, evidence] of [
-    ["Duplicate approval CSV key", "Repeat.Read", ["5", "6"]],
+    ["Duplicate approval CSV key", "Repeat.Read", ["2 records"]],
     ["Ambiguous permission definition key", "Local.Read", [firstResource]],
     [
       "Ambiguous permission definition key",
       "Shared.Read",
       [firstResource, secondResource],
     ],
-    ["Invalid approval values", "Invalid.Read", ["9"]],
+    ["Invalid approval values", "Invalid.Read", ["dpApproval"]],
   ]) {
     const warning = lines.find(
       (line) => line.includes(prefix) && line.includes(key),
@@ -244,6 +256,295 @@ function byResource(batch) {
     batch.resources.map(({ resourceId, ...version }) => [resourceId, version]),
   );
 }
+
+test("approval extraction uses named columns and preserves CSV whitespace handling", async (t) => {
+  const csv = join(await workspace(t), "approvals.csv");
+  await writeFile(
+    csv,
+    "\uFEFFsecurityApproval,unused, permLevel ,deprecated,permValue,dpApproval,ownerApproval,unused\r\n" +
+      ',discard,Application,,Mail.Read,YES,YES,"备注, ignored"\r\n',
+  );
+  const expected = [
+    { fields: ["Mail.Read", "Application", "YES", "", "YES", ""] },
+  ];
+  assert.deepEqual(await loadApprovalCsv(csv, "{}"), expected);
+
+  const original = await readFile(csv, "utf8");
+  await writeFile(csv, original.replace("dpApproval", '" DP Approval "'));
+  await assert.rejects(
+    loadApprovalCsv(csv, '{"dpApproval":"DP Approval"}'),
+    /Missing approval CSV header for "dpApproval"/,
+  );
+  assert.deepEqual(
+    await loadApprovalCsv(csv, '{"dpApproval":" DP Approval "}'),
+    expected,
+  );
+});
+
+test("approval extraction rejects invalid mappings and ambiguous or malformed CSV", async (t) => {
+  const csv = join(await workspace(t), "private-input.csv");
+  for (const [input, map, message] of [
+    ["", "{}", /Empty approval CSV/],
+    [header, "{private-config", /Use valid JSON/],
+    [header, "null", /Use a JSON object/],
+    [header, "[]", /Use a JSON object/],
+    [header, '"dpApproval"', /Use a JSON object/],
+    [header, '{"private-config":"dpApproval"}', /Unknown field.*entry 1/],
+    [header, '{"depreciated":"deprecated"}', /Unknown field/],
+    [header, '{"dpApproval":42}', /value for "dpApproval".*non-blank/],
+    [header, '{"dpApproval":"  "}', /value for "dpApproval".*non-blank/],
+    [
+      header,
+      '{"dpApproval":"securityApproval"}',
+      /"dpApproval" and "securityApproval".*same CSV header/,
+    ],
+    [
+      header.replace(",dpApproval", ""),
+      "{}",
+      /Missing approval CSV header for "dpApproval"/,
+    ],
+    [
+      header.replace("dpApproval", "DpApproval"),
+      "{}",
+      /Missing approval CSV header for "dpApproval"/,
+    ],
+    [
+      `${header},dpApproval`,
+      "{}",
+      /Duplicate approval CSV header for "dpApproval"/,
+    ],
+    [
+      `${header},DP Approval,DP Approval`,
+      '{"dpApproval":"DP Approval"}',
+      /Duplicate approval CSV header for "dpApproval"/,
+    ],
+    [
+      header,
+      '{"dpApproval":"DP Approval"}',
+      /Missing approval CSV header for "dpApproval"/,
+    ],
+    [
+      header.replace("deprecated", "depreciated"),
+      "{}",
+      /Missing approval CSV header for "deprecated"/,
+    ],
+    [
+      `${header},notes\n\nprivate-row,Application,YES,,YES,\n`,
+      "{}",
+      fieldCountError,
+    ],
+    [
+      `${header}\nprivate-row,Application,YES,,YES,,extra\n`,
+      "{}",
+      fieldCountError,
+    ],
+    [
+      `${header},notes\r\nMail.Read,Application,YES,,YES,,"第一行\r\n第二行"\r\nprivate-row`,
+      "{}",
+      fieldCountError,
+    ],
+    [
+      `${header}\n"private-row`,
+      "{}",
+      "Invalid approval CSV. Check the quoting and delimiters.",
+    ],
+  ]) {
+    await writeFile(csv, input);
+    await assert.rejects(loadApprovalCsv(csv, map), (error) => {
+      assert.ok(error instanceof ApprovalCsvError);
+      if (typeof message === "string") assert.equal(error.message, message);
+      else assert.match(error.message, message);
+      assert.doesNotMatch(
+        error.message,
+        /private-input|private-config|private-row/,
+      );
+      return true;
+    });
+  }
+  await writeFile(csv, Buffer.from([0xff]));
+  await assert.rejects(
+    loadApprovalCsv(csv, "{}"),
+    /Invalid approval CSV encoding/,
+  );
+});
+
+test("the same mapped CSV prepares, imports and exports through .env and can be overridden by the shell", async (t) => {
+  const dir = await workspace(t);
+  const raw = join(dir, "raw");
+  const db = join(dir, "catalog.sqlite");
+  const release = join(dir, "release");
+  const dotenv = join(dir, ".env");
+  const names = [
+    "Data.Read",
+    "Security.Read",
+    "Stopped.Read",
+    "Repeat.Read",
+    "Invalid.Read",
+  ];
+  const map = JSON.stringify({
+    dpApproval: "DP Approval",
+    permLevel: "Permission Type",
+    deprecated: "depreciated",
+  });
+  await mkdir(raw);
+  await Promise.all([
+    writeFile(
+      join(raw, "source.json"),
+      JSON.stringify({
+        appId: firstResource,
+        displayName: "Approval mapping test",
+        appDisplayName: "Approval mapping test",
+        appRoles: names.map((name, index) => role(name, index)),
+        oauth2PermissionScopes: [],
+        resourceSpecificApplicationPermissions: [],
+      }),
+    ),
+    writeFile(
+      join(dir, "mapped.csv"),
+      [
+        "Notes,securityApproval,Permission Type,deprecated,permValue,DP Approval,ownerApproval,depreciated,dpApproval,Notes",
+        '"line one\r\nline two",,Application,TRUE,Data.Read,YES,YES,,MAYBE,ignored',
+        "note,YES,Application,,Security.Read,,PRE-APPROVED,,YES,ignored",
+        "note,YES,Application,,Stopped.Read,YES,YES,TRUE,,ignored",
+        "",
+        "note,BAD,Application,,Repeat.Read,YES,YES,,,ignored",
+        "note,,Application,,Repeat.Read,YES,YES,,,ignored",
+        "note,,Application,,Invalid.Read,BAD,BAD,,,ignored",
+        "note,,Application,,,YES,YES,,,ignored",
+        "note,,,,,YES,YES,,,ignored",
+        "",
+      ].join("\r\n"),
+    ),
+    writeFile(
+      join(dir, "canonical.csv"),
+      [
+        header,
+        "Data.Read,Application,YES,,YES,",
+        "Security.Read,Application,,YES,PRE-APPROVED,",
+        "Stopped.Read,Application,YES,YES,YES,TRUE",
+        "Repeat.Read,Application,YES,BAD,YES,",
+        "Repeat.Read,Application,YES,,YES,",
+        "Invalid.Read,Application,BAD,,BAD,",
+        ",Application,YES,,YES,",
+        ",,YES,,YES,",
+        "",
+      ].join("\r\n"),
+    ),
+    writeFile(
+      dotenv,
+      [
+        "PERMISSIONS_RAW_DIR=./raw",
+        "PERMISSIONS_OUTPUT_NAME=mapped",
+        "PERMISSIONS_APPROVALS_CSV=./mapped.csv",
+        `${columnMapSetting}='${map}'`,
+        "SQLITE_PATH=./catalog.sqlite",
+        "",
+      ].join("\n"),
+    ),
+  ]);
+
+  const env = { ...process.env };
+  for (const key of [
+    "PERMISSIONS_RAW_DIR",
+    "PERMISSIONS_OUTPUT_NAME",
+    "PERMISSIONS_CONFIG",
+    "PERMISSIONS_APPROVALS_CSV",
+    columnMapSetting,
+    "SQLITE_PATH",
+  ]) {
+    delete env[key];
+  }
+  const prepare = [
+    "--env-file-if-exists=.env",
+    join(root, "scripts/prepare-data.mjs"),
+  ];
+  const cli = join(root, "apps/api/dist/catalog-cli.js");
+  const publish = join(root, "catalog/etl/src/export/run-publication.mjs");
+  const exportArgs = [
+    "--env-file-if-exists=.env",
+    publish,
+    "export",
+    "--output",
+    release,
+    "--generated-at",
+    generatedAt,
+  ];
+  const run = (args, overrides) => command(args, { ...env, ...overrides }, dir);
+
+  const diagnostics = [
+    'Warning: Invalid approval values for ["Repeat.Read","Application"]: securityApproval.',
+    'Warning: Invalid approval values for ["Invalid.Read","Application"]: dpApproval, ownerApproval.',
+    'Warning: Invalid approval key ["","Application"]. Expected a non-blank permValue and permLevel of Application or Delegated.',
+    'Warning: Invalid approval key ["",""]. Expected a non-blank permValue and permLevel of Application or Delegated.',
+    'Warning: Duplicate approval CSV key ["Repeat.Read","Application"] (2 records).',
+  ].join("\n");
+  assert.equal((await run(prepare)).stderr.trim(), diagnostics);
+  assert.equal(parseEnv(await readFile(dotenv, "utf8"))[columnMapSetting], map);
+  await run([cli, "migrate"]);
+  const imported = await run([cli, "import"]);
+  assert.equal(imported.stderr.trim(), diagnostics);
+  assert.equal(JSON.parse(imported.stdout).definitionCount, names.length);
+  assert.equal((await run(exportArgs)).stderr.trim(), diagnostics);
+  await run([publish, "verify", "--output", release]);
+
+  const { http, database } = await openApi(t, db);
+  const json = jsonReader(release);
+  const apiPermissions = await http.permissions(firstResource);
+  assertReaderParity(apiPermissions, await json.permissions(firstResource));
+  assert.deepEqual(
+    new Map(
+      apiPermissions.items.map(({ value, definitions }) => [
+        value,
+        approvals(definitions[0]),
+      ]),
+    ),
+    new Map([
+      ["Data.Read", [true, false, true]],
+      ["Security.Read", [false, true, false]],
+      ["Stopped.Read", unknown],
+      ["Repeat.Read", unknown],
+      ["Invalid.Read", unknown],
+    ]),
+  );
+
+  const pointer = join(release, "current.json");
+  const mappedPointer = await readFile(pointer);
+  const shell = {
+    PERMISSIONS_APPROVALS_CSV: "./canonical.csv",
+    [columnMapSetting]: "{}",
+  };
+  assert.equal((await run(prepare, shell)).stderr.trim(), diagnostics);
+  assert.equal(
+    JSON.parse((await run([cli, "import"], shell)).stdout).reused,
+    true,
+  );
+  await run(exportArgs, shell);
+  assert.deepEqual(await readFile(pointer), mappedPointer);
+
+  const activeVersions = () =>
+    database.query(
+      "SELECT id, resourceId FROM catalog_import WHERE active = 1",
+    );
+  const before = await activeVersions();
+  const selectedEnv = await readFile(dotenv);
+  const prepared = (await readdir(join(dir, "data"))).sort();
+  const mappedCsv = join(dir, "mapped.csv");
+  await writeFile(
+    mappedCsv,
+    (await readFile(mappedCsv, "utf8")) + "private-row\r\n",
+  );
+  for (const args of [prepare, [cli, "import"], exportArgs]) {
+    await assert.rejects(run(args), (error) => {
+      assert.equal(error.code, 1);
+      assert.equal(error.stderr.trim(), fieldCountError);
+      return true;
+    });
+  }
+  assert.deepEqual(await readFile(dotenv), selectedEnv);
+  assert.deepEqual((await readdir(join(dir, "data"))).sort(), prepared);
+  assert.deepEqual(await activeVersions(), before);
+  assert.deepEqual(await readFile(pointer), mappedPointer);
+});
 
 test("approval CSV matches exact typed keys and preserves definitions across persistent import and export", async (t) => {
   const dir = await workspace(t);

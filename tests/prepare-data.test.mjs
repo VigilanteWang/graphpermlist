@@ -48,6 +48,7 @@ function run(cwd, variables = {}) {
   for (const key of [
     "PERMISSIONS_CONFIG",
     "PERMISSIONS_APPROVALS_CSV",
+    "PERMISSIONS_APPROVALS_COLUMN_MAP",
     "PERMISSIONS_RAW_DIR",
     "PERMISSIONS_OUTPUT_NAME",
   ]) {
@@ -132,13 +133,16 @@ test("rejects malformed approvals CSV before publishing a prepared catalog", asy
     JSON.stringify(raw[0]),
   );
   const header =
-    "permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated";
+    "permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated";
   await writeFile(csv, `${header}\n"Mail.Read,Application,YES,,YES,\n`);
   const variables = {
     PERMISSIONS_OUTPUT_NAME: "21v",
     PERMISSIONS_APPROVALS_CSV: csv,
   };
-  await assert.rejects(run(directory, variables), /Invalid approval CSV/);
+  await assert.rejects(run(directory, variables), {
+    code: 1,
+    stderr: "Invalid approval CSV. Check the quoting and delimiters.\n",
+  });
   assert.equal(
     await readFile(join(directory, ".env"), "utf8"),
     initialEnvironment,
@@ -150,7 +154,10 @@ test("rejects malformed approvals CSV before publishing a prepared catalog", asy
     `${header}\nMail.Read,Application,MAYBE,,YES,\nUser.Read,Delegated,,,PRE-APPROVED,\n`,
   );
   const prepared = await run(directory, variables);
-  assert.match(prepared.stderr, /Warning: Invalid approval values.*Mail\.Read/);
+  assert.match(
+    prepared.stderr,
+    /Warning: Invalid approval values for \["Mail\.Read","Application"\]: dpApproval\./,
+  );
   assert.match(prepared.stdout, /data\/21v\/catalog-resources\.json/);
 });
 

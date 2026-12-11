@@ -300,24 +300,24 @@ return {
 
 ### 5. 匹配审批并写入 definition
 
-[`buildCatalogBatch()`](build-model.ts#L72) 收齐所有 resource 的模型后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L74)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。
+[`buildCatalogBatch()`](build-model.ts#L72) 收齐所有 resource 的模型后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L76)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。
 
 #### 整理 CSV 记录
 
 本例的 CSV 只给 `User.Read.All` 的 Application definition 提供一条模拟审批。
 
 ```csv
-permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
+permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated
 User.Read.All,Application,YES,,PRE-APPROVED,
 ```
 
-[`indexRows()`](permission-approvals.ts#L37) 去掉单元格两端的空白，按 `permValue` 和 `permLevel` 分组。它也把审批值转成模型里的 `true`、`false` 或 `null`，分别表示需要审批、无需审批和信息不可用。
+[`indexRows()`](permission-approvals.ts#L31) 去掉单元格两端的空白，按 `permValue` 和 `permLevel` 分组。它也把审批值转成模型里的 `true`、`false` 或 `null`，分别表示需要审批、无需审批和信息不可用。无效匹配键的 warning 显示键值，无效审批值的 warning 显示键值及无效字段名，重复键的 warning 显示键值和记录数。
 
 - DP、Security 的 `YES` 表示需要审批，空白表示无需审批。
 
 - Owner 的 `YES` 表示需要审批，`PRE-APPROVED` 表示无需审批，`DEPRECATED` 只让 Owner 审批为 `null`。
 
-- `depreciated=TRUE` 停用整行审批，三项都是 `null`。审批值无效时同样使用三个 `null`，并输出 warning。
+- `deprecated=TRUE` 停用整行审批，三项都是 `null`。审批值无效时同样使用三个 `null`，并输出 warning。
 
 #### 确认整批模型里只有一个匹配
 
