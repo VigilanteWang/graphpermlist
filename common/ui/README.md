@@ -9,11 +9,11 @@
 | [独立网站](../../apps/web/src/main.tsx)                                                         | 构建时选择 HTTP API 或同源静态 JSON。                       |
 | [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | 通过实例属性指定 SharePoint 选源文件，或沿用已有 API 地址。 |
 
-[配置、快照刷新和回退](../../docs/catalog-hosts.md)由宿主与 client 处理。共享首页在 client 提供刷新能力时显示 **Refresh snapshot**。
+[配置、快照刷新和回退](../../docs/catalog-hosts.md)由宿主与 client 处理。共享首页在 client 提供刷新能力时，于导航栏底部显示 **Refresh snapshot**。
 
 ## 界面功能
 
-- **Home** 和侧栏共用 `CatalogClient.resources()` 返回的目录。Home 为各 resource 显示计数、数据来源和浏览卡片。
+- **Home** 和侧栏共用 `CatalogClient.resources()` 返回的目录。Home 为各 resource 显示浏览卡片、permission 数和包含禁用项的 definition 总数。侧栏显示目录更新时间和已配置的云标签。
 - Microsoft Graph 先显示 category 卡片，进入 category 后按 family 分组。Power BI Service 和 SharePoint Online 直接按 family 浏览。新增 resource 由目录返回的浏览方式决定如何展示。
 - **筛选框** 在 category 卡片页和 permission 列表页共用一份条件。进入 category 会缩小查询范围。切换 resource 时保留搜索词、permission 类型、admin consent 和 Show disabled，清除 family 筛选、当前 category 和打开的详情。普通浏览的 family 展开记录按 resource 和 category 保存。
 - **permission 列表与 details**分别展示匹配当前筛选的定义和该 permission 的全部定义。details 面板支持复制名称和 GUID。
@@ -57,7 +57,7 @@ flowchart LR
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`ExplorerShell`](src/explorer/ExplorerShell/ExplorerShell.tsx)                                                                                                                                                                       | 共享 UI 的入口，组合导航、首页和资源浏览页面。                                                                                                                                                                  |
 | [`ResourceNavigation`](src/explorer/ExplorerShell/components/ResourceNavigation.tsx)                                                                                                                                                  | 在 Home 和各 API 资源入口之间导航。                                                                                                                                                                             |
-| [`HomePage`](src/explorer/HomePage/HomePage.tsx)                                                                                                                                                                                      | 显示统计、资源卡片、使用说明和数据来源。                                                                                                                                                                        |
+| [`HomePage`](src/explorer/HomePage/HomePage.tsx)                                                                                                                                                                                      | 显示资源卡片、统计和目录介绍。                                                                                                                                                                        |
 | [`CatalogToolbar`](src/explorer/components/CatalogToolbar.tsx)                                                                                                                                                                        | 显示当前筛选条件，并把用户修改交给 `updateCriteria`。                                                                                                                                                           |
 | [`CatalogContent`](src/explorer/ExplorerShell/components/CatalogContent.tsx)                                                                                                                                                          | 根据 resource 的浏览方式和当前 category 显示 [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx) 或 [`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)。 |
 | [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx)、[`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)、[`PermissionGrid`](src/permissions/PermissionGrid/PermissionGrid.tsx) | 分别显示 category 卡片、可展开的 family 分组和 permission 表格。                                                                                                                                                |
@@ -117,7 +117,7 @@ flowchart TD
 | `rows`         | 当前 resource 或 category 中符合查询条件的 permission 行，用于 family 分组和表格。                                 |
 | `familySource` | 当前 resource 的 family 元数据，包含仅由禁用定义引用的配对。选项独立于搜索和筛选，进入 category 后在本地限定范围。 |
 
-Home 直接使用每个 resource 概览的计数和来源。单项和多项资源清单使用相同的查询和页面结构。
+Home 直接使用每个 resource 概览的 `permissionCount` 和 `totalDefinitionCount`。单项和多项资源清单使用相同的查询和页面结构。
 
 ## 接入与验证
 
@@ -126,9 +126,9 @@ Home 直接使用每个 resource 概览的计数和来源。单项和多项资�
 ```tsx
 import { ExplorerShell } from "@graph/ui";
 
-<ExplorerShell client={client} hostLabel="Standalone website" viewportLayout />;
+<ExplorerShell client={client} permissionsOutputName="Commercial" viewportLayout />;
 ```
 
-开发约束见[共享 UI 规则](AGENTS.md)。按[目录操作手册](../../docs/catalog-operations.md#local-verification)运行本地检查。修改交互时，重点验证键盘可达、详情关闭及分类返回后的焦点恢复、窄容器和减少动画。修改 JSON 刷新时，验证失败后仍可浏览原快照，以及刷新成功后焦点和来源详情的展开状态。
+开发约束见[共享 UI 规则](AGENTS.md)。按[目录操作手册](../../docs/catalog-operations.md#local-verification)运行本地检查。修改交互时，重点验证键盘可达、详情关闭及分类返回后的焦点恢复、窄容器和减少动画。修改 JSON 刷新时，验证失败后仍可浏览原快照，以及刷新成功后是否加载目标快照并保留刷新按钮焦点。
 
-Chromium 中的 SharePoint 测试使用生产 AMD bundle 和模拟宿主，真实租户结果按[宿主验收清单](../../docs/verification/spfx-json-4-human-review.md)单独记录。SharePoint 的本地 HTTPS 调试见[宿主手册](../../docs/catalog-hosts.md#本地-https-调试)。
+Chromium 中的 SharePoint 测试使用生产 AMD bundle 和模拟宿主，真实租户结果按[宿主验收清单](../../docs/verification/spfx-json-5-human-review.md)单独记录。SharePoint 的本地 HTTPS 调试见[宿主手册](../../docs/catalog-hosts.md#本地-https-调试)。

@@ -42,6 +42,8 @@ PERMISSIONS_OUTPUT_NAME=commercial-local
 
 `PERMISSIONS_RAW_DIR` 可填写绝对路径或相对于仓库根目录的路径。`PERMISSIONS_OUTPUT_NAME` 必填，允许英文字母、数字、连字符和下划线，用于命名准备好的数据目录。
 
+如需补充审批信息，准备、导入及导出时使用相同的 `PERMISSIONS_APPROVALS_CSV` 和可选的 `PERMISSIONS_APPROVALS_COLUMN_MAP`。[审批 CSV 格式](#permission-approvals-csv)
+
 ## 3. 运行 `prepare:data`
 
 使用 `.nvmrc` 指定的 Node 版本及 npm 10.9.2。首次安装后即可从仓库根目录执行准备命令。
@@ -114,14 +116,14 @@ npm run prepare:data
 
 ## 6. 导出并校验 JSON
 
-确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单。若 shell 仍设置旧清单路径，可取消该变量，让命令使用 `.env`。从仓库根目录执行以下命令即可离线生成并校验发布物。
+确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单，并检查可选的审批 CSV 路径及列名映射。若 shell 仍设置旧值，可取消相应变量，让命令使用 `.env`。首次运行或修改目录源码后，先在仓库根目录执行 `npm run build:catalog-core`，再离线生成并校验发布物。
 
 ```sh
 npm run export:json
-npm run verify:json -- --output ./release/permissions/catalog
+npm run verify:json
 ```
 
-默认发布目录 `release/permissions/catalog/` 中有 `current.json` 和 `catalog-<version>.json`。前者是 schema 3 版本指针，记录快照文件名及文件字节摘要，后者存放已分类的目录数据。上一级的 `release/permissions/source.json` 可作为 SharePoint 的选源配置。校验通过时，命令会输出文件名、大小、SHA-256 和定义数量。
+默认发布目录 `release/permissions/catalog/` 中有 schema 6 的 `current.json` 和 `catalog-<version>.json`。前者记录快照文件名及文件字节摘要，后者存放已分类的目录数据和每条 definition 的三项审批值。上一级的 `release/permissions/source.json` 可作为 SharePoint 的选源配置。校验通过时，命令会输出文件名、大小、SHA-256 和定义数量。
 
 要生成独立的发布目录，给导出和校验传入同一个 `--output`。显式输出目录只生成指针和快照。
 
@@ -131,3 +133,60 @@ npm run verify:json -- --output ./release/commercial-local
 ```
 
 [JSON 发布规则与限制](../docs/catalog-operations.md#offline-json-publication)
+
+<a name="permission-approvals-csv"></a>
+
+## 审批 CSV
+
+在仓库根目录的 `.env` 或 shell 设置 `PERMISSIONS_APPROVALS_CSV`，支持绝对路径及相对于仓库根目录的路径。省略路径时，所有 definitions 的三项审批值均为 `null`。JSON 源决定目录的定义、原文和启用状态，CSV 只补充审批字段。
+
+UTF-8 CSV 必须提供以下六个字段。列可以重排，也可以附加其他列。每条数据行的列数必须与完整表头一致，只有这六个字段进入审批建模。
+
+```csv
+permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated
+```
+
+当实际表头与规定列名不同时，用可选的 `PERMISSIONS_APPROVALS_COLUMN_MAP` 指定 JSON 对象。键为规定列名，值为实际表头。以下 `.env` 示例同时处理两个别名及旧表头 `depreciated`。
+
+```dotenv
+PERMISSIONS_APPROVALS_CSV=./temp/permission-approvals.csv
+PERMISSIONS_APPROVALS_COLUMN_MAP='{"deprecated":"depreciated","dpApproval":"DP Approval","permLevel":"Permission Type"}'
+```
+
+也可在 shell 中设置相同的值。shell 对两个变量均优先于 `.env`。
+
+```sh
+export PERMISSIONS_APPROVALS_CSV=./temp/permission-approvals.csv
+export PERMISSIONS_APPROVALS_COLUMN_MAP='{"deprecated":"depreciated","dpApproval":"DP Approval","permLevel":"Permission Type"}'
+```
+
+未配置的字段按规定列名查找。即使 CSV 同时存在 `dpApproval` 和 `DP Approval`，上例也只读取 `DP Approval`。若该列缺失，命令会报错。表头匹配区分大小写，CSV parser 会去掉未加引号字段两端的空白，并保留引号内的空白。
+
+`prepare:data`、`import:data` 和 `export:json` 使用同一套校验。文件为空、缺必需列、所选表头重复、数据行列数不符或映射无效时，命令失败。映射值必须是非空白字符串，每个规定字段须使用不同的源列。省略映射或使用 `{}` 时，六列均按规定列名查找。
+
+| 列 | 匹配与取值 |
+| -- | ---------- |
+| `permValue`、`permLevel` | 按区分大小写的组合键精确匹配。Application 对应目录收录的 `appRoles`，Delegated 对应 `oauth2PermissionScopes`。在所选清单的全部 resource 间匹配，含已禁用的普通 definitions。 |
+| `dpApproval`、`securityApproval` | `YES` 映射为 `true`，空白映射为 `false`。 |
+| `ownerApproval` | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 仅将 Owner 审批设为 `null`。 |
+| `deprecated` | 仅 `TRUE` 停用该行审批，三项均为 `null`。definition 的启用状态仍以源 JSON 为准。 |
+
+匹配键和审批值两端的空白字符会被移除，大小写保留。CSV 缺行时，三项审批值均为 `null`。CSV 组合键重复、同一组合键命中多条源 definition 或审批取值未定义时，受影响 definitions 的三项均为 `null`，命令输出英文 warning 并继续处理其他 definitions。
+
+warning 中的组合键依次显示 `permValue` 和 `permLevel`。在 Excel 中搜索 `permValue`，再按 `permLevel` 筛选。重复键的 warning 显示记录数，无效审批值的 warning 显示需检查的字段名。匹配键中的 `""` 对应空值，可在相应列筛选空白单元格。使用列名映射时，请在 Excel 中查看对应的实际表头。
+
+CSV 格式错误会终止命令。列数错误提示检查数据记录与完整表头的字段数，引号或分隔符损坏时提示检查 CSV 导出格式，编码错误时提示使用 UTF-8。这些诊断会说明错误类别，省略源行号、原始记录和本地路径。
+
+用以下配置配合默认商业云清单，可测试基于官方标题、描述和访问范围产生的[模拟审批示例](commercial/permission-approvals.example.csv)。样例使用规定列名。
+
+```dotenv
+PERMISSIONS_APPROVALS_CSV=./data/commercial/permission-approvals.example.csv
+PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+```
+
+默认三份源数据更新后，可用下列命令重新生成示例。生成器按固定种子抽取少量唯一匹配的定义，把 Owner 审批标为 `DEPRECATED`，另选一条保留有效 Owner 审批值并设置 `deprecated=TRUE`，用于验证两种标记的作用范围。
+
+```sh
+npm run build:catalog-core
+node scripts/generate-permission-approvals-example.mjs
+```

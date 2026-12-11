@@ -89,7 +89,7 @@ async function publish(output, configPath) {
   );
   const manifestBytes = await readFile(join(output, "current.json"));
   const manifest = JSON.parse(manifestBytes);
-  assert.equal(manifest.schemaVersion, 3);
+  assert.equal(manifest.schemaVersion, 6);
   assert.match(manifest.snapshot, /^catalog-[a-zA-Z0-9_-]+\.json$/);
   assert.equal(manifest.snapshot, `catalog-${manifest.version}.json`);
   const snapshotBytes = await readFile(join(output, manifest.snapshot));
@@ -278,10 +278,35 @@ test("versioned offline export matches the source, SQLite rows and all four HTTP
   assert.deepEqual(
     exported,
     new Map(
-      definitions.map(({ id, permissionType, versionId, ...entry }) => [
-        identity(permissionType, id),
-        entry,
-      ]),
+      definitions.map(
+        ({
+          id,
+          permissionType,
+          versionId,
+          value,
+          category,
+          family,
+          definition,
+          rawDefinition,
+          DPApprovalRequired,
+          securityApprovalRequired,
+          OwnerApprovalRequired,
+        }) => [
+          identity(permissionType, id),
+          {
+            value,
+            category,
+            family,
+            rawDefinition,
+            definition: {
+              ...definition,
+              DPApprovalRequired,
+              securityApprovalRequired,
+              OwnerApprovalRequired,
+            },
+          },
+        ],
+      ),
     ),
   );
   assert.deepEqual(

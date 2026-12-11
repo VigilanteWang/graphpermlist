@@ -1,14 +1,16 @@
 # 读取和校验 permission 源文件
 
-`extract` 模块先读 resource manifest，再读其中登记的 permission 源文件。校验通过后，返回数据供后续建模使用。
+`extract` 模块先读 resource manifest，再读其中登记的 permission 源文件。配置了审批 CSV 时，调用方还会单独读取这份文件。两种加载结果分别交给后续建模。
 
 - **resource manifest** 是一张清单，登记 resource、源文件名、用于核对文件字节的 SHA-256，以及可选的显示名称和分类配置。
 - **permission 源文件** 保存该 resource 的全部 permission 定义。以 Microsoft Graph 为例，先从 Graph 的 ServicePrincipal API 导出，再整理并脱敏，得到这份文件。
 
+- **审批 CSV** 是可选的补充材料。每条记录用权限全名和权限类型标识一项审批信息。Extract 检查文件结构并取出六个规定字段。
+
 ## 处理过程
 
 ```mermaid
-%% 涉及文件：extract-tools.cjs、load-sources.cjs
+%% 涉及文件：extract-tools.cjs、load-sources.cjs、approval-csv.cjs
 flowchart TD
     A["loadPermissionsSources() 接收 resource manifest 路径"] --> B["loadResourceConfig() 校验 manifest 和分类配置，补上源文件路径"]
     B --> C["loadFile() 逐个处理 manifest 条目"]
@@ -16,14 +18,18 @@ flowchart TD
     D --> E["parse() 得到源对象，assertPermissionsSource() 校验内容"]
     E --> F["countPermissions() 返回统计，loadFile() 返回单个 resource 的输入"]
     F --> G["loadPermissionsSources() 附上 manifest 配置，返回数组"]
+    H[/"可选审批 CSV"/] --> I["loadApprovalCsv() 读取并解析 CSV"]
+    I --> J["CSV parser 检查记录列数是否与表头一致"]
+    J --> K["按表头定位六个字段，返回审批记录数组"]
 ```
 
 ## 示例：一个 Graph resource，两条 `Mail.Read` definition
 
-这里的 resource 指一组 permission 所属的 API，本例是 Microsoft Graph。假设 `/example/catalog/` 下有两份 JSON 文件。
+这里的 resource 指一组 permission 所属的 API，本例是 Microsoft Graph。假设 `/example/catalog/` 下有以下文件。
 
 - `catalog-resources.json`
 - `exchange-example.json`
+- `permission-approvals.csv`（可选，第 6 步使用）
 
 ### 1. 两份输入 JSON
 
@@ -92,9 +98,9 @@ flowchart TD
 
 ### 2. `loadResourceConfig()` 给 manifest 条目补上文件路径
 
-整个加载过程从 [`load-sources.cjs`](load-sources.cjs) 的 `loadPermissionsSources()` 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
+permission JSON 的加载从 [`loadPermissionsSources()`](load-sources.cjs#L214) 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
 
-`loadPermissionsSources()` 先调用 [`loadResourceConfig()`](extract-tools.cjs) 读取 manifest。源文件在第 3 步才打开。代码中的 `requireCondition()` 会在规则验证失败时抛出错误。
+[`loadPermissionsSources()`](load-sources.cjs#L214) 先调用 [`loadResourceConfig()`](extract-tools.cjs#L193) 读取 manifest。源文件在第 3 步才打开。代码中的 [`requireCondition()`](extract-tools.cjs#L20) 会在规则验证失败时抛出错误。
 
 ```js
 // extract-tools.cjs 中的 loadResourceConfig()，节选。
@@ -158,7 +164,7 @@ return resourceEntries.map((entry) => {
 
 ### 3. `readJsonInput()` 读字节，`loadFile()` 核对摘要后解析
 
-[`loadPermissionsSources()`](load-sources.cjs) 遍历上一步的数组，把路径、App ID、摘要和文件名传给 `loadFile()`。其中 `sourcePath` 就是刚算出来的 `/example/catalog/exchange-example.json`。
+[`loadPermissionsSources()`](load-sources.cjs#L214) 遍历上一步的数组，把路径、App ID、摘要和文件名传给 [`loadFile()`](load-sources.cjs#L191)。其中 `sourcePath` 就是刚算出来的 `/example/catalog/exchange-example.json`。
 
 ```js
 // load-sources.cjs 中的 loadFile()，节选。
@@ -175,7 +181,7 @@ requireCondition(
 const data = parse();
 ```
 
-这次 `readJsonInput()` 读的是 `exchange-example.json`。它先读取字节，再把解析函数和字节一起交回调用方。
+这次 [`readJsonInput()`](extract-tools.cjs#L163) 读的是 `exchange-example.json`。它先读取字节，再把 [`parse()`](extract-tools.cjs#L178) 和字节一起交回调用方。
 
 ```js
 // extract-tools.cjs 中的 readJsonInput()，节选，省略异常处理。
@@ -198,7 +204,7 @@ bytes: <Buffer 7b 0a 20 20 22 61 70 70 49 64 ...>
 parse: [Function: parse]
 ```
 
-字节示例只列出文件开头。`7b` 对应文本里的 `{`，`0a` 对应换行。在实际调用 `parse()` 前，调用方手里已有文件内容的字节，可以直接拿它算摘要。
+字节示例只列出文件开头。`7b` 对应文本里的 `{`，`0a` 对应换行。在实际调用 [`parse()`](extract-tools.cjs#L178) 前，调用方手里已有文件内容的字节，可以直接拿它算摘要。
 
 如果文件只改了空格或换行，字节也会改变，原来登记的摘要就可能对不上。
 
@@ -242,7 +248,7 @@ for (const collection of COLLECTIONS) {
 }
 ```
 
-本例两个 App ID 一致，三个数组也都存在。校验通过后，`assertPermissionsSource()` 正常结束，调用方继续使用原来的 `data`。接下来用同一个对象执行 `countPermissions(data)`。
+本例两个 App ID 一致，三个数组也都存在。[`assertPermissionsSource()`](load-sources.cjs#L54) 校验通过后，调用方继续使用原来的 `data`。接下来用 [`countPermissions(data)`](load-sources.cjs#L160) 统计条数。
 
 ```js
 // load-sources.cjs 中的 countPermissions()，节选。
@@ -283,7 +289,7 @@ return {
 
 ### 5. `loadFile()` 返回单份结果，`loadPermissionsSources()` 返回数组
 
-`loadFile()` 把源对象、文件信息和统计组装成一个对象。外层用变量 `input` 接住这个对象。
+[`loadFile()`](load-sources.cjs#L191) 把源对象、文件信息和统计组装成一个对象。外层用变量 `input` 接住这个对象。
 
 ```js
 // load-sources.cjs 中的 loadFile()，节选。
@@ -317,7 +323,7 @@ return {
 }
 ```
 
-外层的 `loadPermissionsSources()` 每读取一个文件，就向 `inputs` 加入一项。
+外层的 [`loadPermissionsSources()`](load-sources.cjs#L214) 每读取一个文件，就向 `inputs` 加入一项。
 
 ```js
 // load-sources.cjs 中的 loadPermissionsSources()，节选。
@@ -364,3 +370,35 @@ return inputs;
 ```
 
 如果 manifest 有多项，外层会按登记顺序逐个加入结果。任何一项校验失败，调用方都会收到错误。
+
+### 6. 读取可选审批 CSV
+
+[`loadApprovalCsv()`](approval-csv.cjs#L116) 接收审批 CSV 路径和可选的列名映射 JSON，分别默认读取 `PERMISSIONS_APPROVALS_CSV` 和 `PERMISSIONS_APPROVALS_COLUMN_MAP`。没有路径时返回 `undefined`。本例给 Application 版 `Mail.Read` 提供一条模拟审批，映射使用 `{"dpApproval":"DP Approval"}`。
+
+```csv
+ownerApproval,permValue,Notes,permLevel,securityApproval,deprecated,DP Approval
+PRE-APPROVED,Mail.Read,"example, ignored",Application,,,YES
+```
+
+加载器按 UTF-8 解析 CSV。CSV parser 处理引号、分隔符和空行，并以首条记录的完整列数检查数据行。加载器对每个规定字段定位唯一的实际表头，再按规定顺序从数据行取值。
+
+```js
+// approval-csv.cjs 中的 loadApprovalCsv()，节选。
+const indexes = selectColumns(readRecord(header), columnNames);
+return rows.map((row) => {
+  const fields = readRecord(row);
+  return { fields: indexes.map((index) => fields[index]) };
+});
+```
+
+文件无法读取、编码无效、映射无效或 CSV 结构不符时，加载器会抛错。校验通过后，本例返回以下数组。
+
+```json
+[
+  {
+    "fields": ["Mail.Read", "Application", "YES", "", "PRE-APPROVED", ""]
+  }
+]
+```
+
+空的 Security 和 `deprecated` 单元格仍是空字符串，`Notes` 未进入数组。CSV parser 仍将引号内的换行视为单元格内容。这份数组与第 5 步的 resource 数组在 [Transform 的批次建模](../transform/README.md#5-匹配审批并写入-definition)中汇合。

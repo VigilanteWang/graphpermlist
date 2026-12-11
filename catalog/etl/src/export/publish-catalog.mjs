@@ -11,16 +11,21 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import { buildCatalogModel } from "@graph/catalog-ingest";
+import { buildCatalogBatch } from "@graph/catalog-ingest";
 import {
   JSON_MANIFEST_FILE,
   JSON_MANIFEST_MAX_BYTES,
+  JSON_SCHEMA_VERSION,
   JSON_SNAPSHOT_MAX_BYTES,
   JsonCatalogError,
   readJsonManifest,
   readJsonSnapshot,
 } from "@graph/catalog-json/validation";
-import { loadPermissionsSources } from "@graph/catalog-source";
+import {
+  ApprovalCsvError,
+  loadApprovalCsv,
+  loadPermissionsSources,
+} from "@graph/catalog-source";
 
 /** SHA-256 摘要函数。对传入的内容计算摘要，返回十六进制字符串。 */
 function sha256(bytes) {
@@ -139,11 +144,15 @@ async function publish(directory, manifest, bytes, sourceConfigPath) {
   }
 }
 
-/** 快照输入的加载入口。JSON 发布使用清单，可以用只含一项的清单发布单个 resource。 */
-async function loadSource() {
+/** 快照的建模入口。JSON 发布允许使用只含一个 resource 的清单。 */
+async function loadCatalogBatch() {
   try {
-    return await loadPermissionsSources();
+    const inputs = await loadPermissionsSources();
+    return buildCatalogBatch(inputs, await loadApprovalCsv());
   } catch (error) {
+    if (error instanceof ApprovalCsvError) {
+      throw new JsonCatalogError("load-failed", error.message);
+    }
     if (error.cause?.code) {
       throw new JsonCatalogError(
         "load-failed",
@@ -164,16 +173,16 @@ async function loadSource() {
  * @param {string} [sourceConfigPath] SharePoint 选源文件的路径，其所在目录包含 catalog/。
  */
 export async function generate(directory, generatedAt, sourceConfigPath) {
-  const inputs = await loadSource();
-  const resources = inputs.map(
-    ({ data, sha256: sourceSha256, classification, displayName, fileName }) => {
+  const batch = await loadCatalogBatch();
+  const resources = batch.map(
+    ({ input: { sha256: sourceSha256, fileName }, model }) => {
       const {
         resource,
         browseMode,
         classificationInput,
         classificationVersion,
         excludedRscCount,
-      } = buildCatalogModel(data, { classification, displayName });
+      } = model;
       const source = {
         fileName,
         sha256: sourceSha256,
@@ -189,7 +198,7 @@ export async function generate(directory, generatedAt, sourceConfigPath) {
     },
   );
 
-  const schemaVersion = 3;
+  const schemaVersion = JSON_SCHEMA_VERSION;
   const content = { schemaVersion, generatedAt, resources };
   // version 用来命名快照，取自加入 version 字段前的 JSON。
   // artifactSha256 按最终文件字节计算，供读取方检查文件是否完整。

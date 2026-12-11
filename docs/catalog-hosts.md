@@ -1,8 +1,10 @@
 # 网站与 SharePoint 的目录配置
 
-独立网站和 SharePoint Web Part 共用 `ExplorerShell`。网站通过 Vite 环境变量选源，SharePoint 按 Web Part 实例选源。API 模式读取 NestJS 提供的目录，JSON 模式读取已校验的 schema 3 发布物。
+独立网站和 SharePoint Web Part 共用 `ExplorerShell`。网站通过 Vite 环境变量选源，SharePoint 按 Web Part 实例选源。API 模式读取 NestJS 提供的目录，JSON 模式读取已校验的 schema 6 发布物。
 
-在仓库根目录的 `.env` 或进程环境设置 `PERMISSIONS_OUTPUT_NAME`，可在两个宿主的导航页脚显示此构建标签，例如 `Standalone website · 21v · Read-only`。空值会省略标签。修改后须重启 Vite 开发服务器或重新构建对应宿主。
+两个宿主在导航栏底部显示 **Updated**，按浏览器本地时区格式化。JSON 模式显示当前快照的生成时间，API 模式显示 SQLite 各 resource 的活动版本中最晚的导入时间。JSON 首页在时间上方提供 **Refresh snapshot**。
+
+在仓库根目录的 `.env` 或进程环境设置 `PERMISSIONS_OUTPUT_NAME`，可在时间下方显示云标签，例如 `Current cloud: 21v`。空值时隐藏。修改后须重启 Vite 开发服务器或重新构建对应宿主。
 
 ## 独立网站
 
@@ -115,6 +117,8 @@ LOCAL_HTTPS_KEY="$TLS_KEY" LOCAL_HTTPS_CERT="$TLS_CERT" npm run dev:api:https
 ### 4. 检查、切换或回退数据来源
 
 保存并重新打开页面，检查每个实例的 Home 和详情。API 模式请求配置的 API，JSON 模式从文档库读取指针和快照。同一页面上的实例各自使用自己的配置。真实页面的文件权限、主题和焦点等项目见[宿主验收清单](verification/spfx-json-5-human-review.md)。
+
+从 schema 3 升级或回退时，网站构建或 SPFx 包须与所读取的指针和快照使用同一 schema。为新版快照使用独立发布路径，在同一次发布中启用相应读取端和选源配置。跨 schema 回退时一并恢复旧版读取端、选源设置和目录发布物，再重新打开页面验证。[跨 schema 切换步骤](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)
 
 | 操作             | 步骤                                                                                                                                                                                          |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

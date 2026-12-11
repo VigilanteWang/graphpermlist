@@ -1,4 +1,4 @@
-/** 校验 current.json 和它指向的 schema 3 快照，供离线工具与浏览器共用。 */
+/** 校验 current.json 和它指向的 schema 6 快照，供离线工具与浏览器共用。 */
 import type {
   CatalogJsonError,
   CatalogJsonErrorCode,
@@ -8,6 +8,9 @@ import type {
 
 /** current.json 的固定文件名，loader 从前端配置的同一目录读取此文件和它指向的快照。 */
 export const JSON_MANIFEST_FILE = "current.json";
+
+/** JSON 发布工具及读取端唯一支持的 schema 版本。 */
+export const JSON_SCHEMA_VERSION = 6;
 
 /** 浏览器和离线校验共同使用的文件读取上限，单位为字节。 */
 export const JSON_MANIFEST_MAX_BYTES = 4096;
@@ -26,6 +29,11 @@ const VERSION = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
 const LOGICAL_FILENAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,122}\.json$/;
 const CLASSIFICATION_VERSION = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 const CATEGORY = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const APPROVAL_FIELDS = [
+  "DPApprovalRequired",
+  "securityApprovalRequired",
+  "OwnerApprovalRequired",
+];
 const DEFINITION_FIELDS = [
   "id",
   "isEnabled",
@@ -33,6 +41,7 @@ const DEFINITION_FIELDS = [
   "description",
   "permissionType",
   "adminConsentRequired",
+  ...APPROVAL_FIELDS,
 ];
 const RAW_FIELDS = ["id", "value", "isEnabled"];
 
@@ -89,11 +98,11 @@ function decode(bytes: Uint8Array, maxBytes: number): string {
   return text;
 }
 
-/** 发布文件的顶层解析函数，只接受 schema 3 和对应的字段。 */
+/** 发布文件的顶层解析函数，只接受当前 schema 和对应的字段。 */
 function parseDocument(
   text: string,
   fields: readonly string[],
-): Record<string, unknown> & { schemaVersion: 3 } {
+): Record<string, unknown> & { schemaVersion: typeof JSON_SCHEMA_VERSION } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -107,14 +116,14 @@ function parseDocument(
     value && typeof value === "object" && "schemaVersion" in value
       ? value.schemaVersion
       : undefined;
-  if (Number.isInteger(schema) && schema !== 3) {
+  if (Number.isInteger(schema) && schema !== JSON_SCHEMA_VERSION) {
     throw new JsonCatalogError(
       "unsupported-schema",
       "Catalog schema version is not supported.",
     );
   }
   const document = record(value, fields);
-  expect(schema === 3, "Invalid catalog schema version.");
+  expect(schema === JSON_SCHEMA_VERSION, "Invalid catalog schema version.");
   return { ...document, schemaVersion: schema };
 }
 
@@ -263,6 +272,13 @@ function validateDefinition(
           "userConsentDescription",
         ]
       : DEFINITION_FIELDS,
+  );
+  expect(
+    APPROVAL_FIELDS.every(
+      (field) =>
+        definition[field] === null || typeof definition[field] === "boolean",
+    ),
+    "Invalid permission approval field.",
   );
   const raw = record(
     entry.rawDefinition,

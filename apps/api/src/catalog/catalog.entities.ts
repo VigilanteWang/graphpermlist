@@ -1,12 +1,19 @@
 /** 目录的 TypeORM 实体。每个类对应一张 SQLite 表，供导入服务写入、查询服务读取。 */
 import { Column, Entity, PrimaryColumn } from "typeorm";
 import type {
+  ApplicationPermissionDefinition,
   CatalogBrowseMode,
   CatalogImportSource,
   CatalogEntryWithRawFields,
-  PermissionDefinition,
+  DelegatedPermissionDefinition,
+  PermissionApprovals,
   PermissionType,
 } from "@graph/contracts";
+
+/** definition 的 JSON 列结构。审批有单独的可空列，旧 JSON 对象可原样读取。 */
+type DefinitionFields =
+  | Omit<ApplicationPermissionDefinition, keyof PermissionApprovals>
+  | Omit<DelegatedPermissionDefinition, keyof PermissionApprovals>;
 
 /** 目录 resource 的记录。每个 resource 保存一条记录，可关联多次导入的快照。 */
 @Entity("catalog_resource")
@@ -23,6 +30,7 @@ export class CatalogImport {
   @Column("boolean") active!: boolean;
   @Column("text", { default: "category" }) browseMode!: CatalogBrowseMode;
   @Column("text") classificationHash!: string;
+  @Column("text", { nullable: true }) approvalHash!: string | null;
   @Column("simple-json") source!: CatalogImportSource;
 }
 /** 一版快照中某个 category 的记录，保存界面显示用的名称和描述。versionId 和 category 共同标识这一行。 */
@@ -50,7 +58,11 @@ export class CatalogDefinition {
   @Column("text") category!: string;
   @Column("text") family!: string;
   // TypeORM 把对象转成 JSON 文本存入一列，查询时再读成对象供列表和详情使用。
-  @Column("simple-json") definition!: PermissionDefinition;
+  @Column("simple-json") definition!: DefinitionFields;
+  @Column("boolean", { nullable: true }) DPApprovalRequired!: boolean | null;
+  @Column("boolean", { nullable: true }) securityApprovalRequired!:
+    boolean | null;
+  @Column("boolean", { nullable: true }) OwnerApprovalRequired!: boolean | null;
   // 保存源定义中允许保留的字段，例如 appRole 的 origin 和 allowedMemberTypes。
   @Column("simple-json")
   rawDefinition!: CatalogEntryWithRawFields["rawDefinition"];

@@ -38,6 +38,9 @@ function application(id, enabled = true) {
       title: rawDefinition.displayName,
       description: rawDefinition.description,
       adminConsentRequired: true,
+      DPApprovalRequired: true,
+      securityApprovalRequired: false,
+      OwnerApprovalRequired: true,
     },
   };
 }
@@ -66,13 +69,16 @@ function delegated() {
       userConsentTitle: rawDefinition.userConsentDisplayName,
       userConsentDescription: rawDefinition.userConsentDescription,
       adminConsentRequired: false,
+      DPApprovalRequired: null,
+      securityApprovalRequired: null,
+      OwnerApprovalRequired: null,
     },
   };
 }
 
 function snapshot(version = "test-v1") {
   return {
-    schemaVersion: 3,
+    schemaVersion: 6,
     version,
     generatedAt: "2026-11-17T00:00:00.000Z",
     resources: [
@@ -103,7 +109,7 @@ function snapshot(version = "test-v1") {
 function publication(data = snapshot()) {
   const bytes = JSON.stringify(data, null, 2) + "\n";
   const manifest = {
-    schemaVersion: 3,
+    schemaVersion: 6,
     version: data.version,
     snapshot: `catalog-${data.version}.json`,
     artifactSha256: createHash("sha256").update(bytes).digest("hex"),
@@ -140,7 +146,7 @@ test("JSON client pins a verified publication and serves directory queries from 
     dataState: "ready",
     source,
     artifact: {
-      schemaVersion: 3,
+      schemaVersion: 6,
       version: data.version,
       sha256: files.manifest.artifactSha256,
     },
@@ -366,8 +372,13 @@ test("JSON client rejects invalid and out-of-directory manifest references befor
       "unsupported-schema",
     ],
     [
+      "previous schema 3",
+      (manifest) => ({ ...manifest, schemaVersion: 3 }),
+      "unsupported-schema",
+    ],
+    [
       "invalid schema type",
-      (manifest) => ({ ...manifest, schemaVersion: "3" }),
+      (manifest) => ({ ...manifest, schemaVersion: "6" }),
     ],
     [
       "oversize version",
@@ -469,6 +480,42 @@ test("JSON client rejects invalid snapshot structures even when their digest mat
       },
       "unsupported-schema",
     ],
+    [
+      "previous schema 3",
+      (data) => {
+        data.schemaVersion = 3;
+      },
+      "unsupported-schema",
+    ],
+    ...[
+      "DPApprovalRequired",
+      "securityApprovalRequired",
+      "OwnerApprovalRequired",
+    ].flatMap((field) => [
+      [
+        `missing ${field}`,
+        (_, __, entry) => {
+          delete entry.definition[field];
+        },
+      ],
+      [
+        `invalid ${field}`,
+        (_, __, entry) => {
+          entry.definition[field] = "false";
+        },
+      ],
+      [
+        `incorrect casing for ${field}`,
+        (_, __, entry) => {
+          const wrongCase =
+            field === "securityApprovalRequired"
+              ? "SecurityApprovalRequired"
+              : field.toLowerCase();
+          entry.definition[wrongCase] = entry.definition[field];
+          delete entry.definition[field];
+        },
+      ],
+    ]),
     [
       "classification digest",
       (_, resource) => {

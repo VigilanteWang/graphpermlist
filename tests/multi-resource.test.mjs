@@ -116,14 +116,14 @@ function neutralSource(source) {
 
 function assertParity(http, json) {
   const { artifact, ...result } = json;
-  assert.equal(artifact.schemaVersion, 3);
+  assert.equal(artifact.schemaVersion, 6);
   assert.deepEqual(
     { ...result, source: neutralSource(result.source) },
     { ...http, source: neutralSource(http.source) },
   );
 }
 
-test("default SQLite and schema 3 preserve all three sources, identity, metadata and official fields", async (t) => {
+test("default SQLite and schema 6 preserve all three sources, identity, metadata and official fields", async (t) => {
   const dir = await directory(t);
   const release = join(dir, "release");
   await cli("export", release);
@@ -143,7 +143,7 @@ test("default SQLite and schema 3 preserve all three sources, identity, metadata
   await assert.rejects(http.categories(graph), { status: 404 });
   await assert.rejects(http.families(graph), { status: 404 });
 
-  // Reapply the additive migration over an existing Graph-only database.
+  // Reapply both additive migrations over an existing Graph-only database.
   config.set(
     "PERMISSIONS_CONFIG",
     await writeGraphManifest(join(dir, "graph")),
@@ -151,6 +151,7 @@ test("default SQLite and schema 3 preserve all three sources, identity, metadata
   const {
     resources: [existingGraph],
   } = await importer.importFile();
+  await database.undoLastMigration();
   await database.undoLastMigration();
   assert.ok(
     !(await database.query("PRAGMA table_info(catalog_import)")).some(
@@ -179,7 +180,7 @@ test("default SQLite and schema 3 preserve all three sources, identity, metadata
   ]);
   assert.equal(fromHttp.source, null);
   assert.equal(fromJson.source, null);
-  assert.equal(fromJson.artifact.schemaVersion, 3);
+  assert.equal(fromJson.artifact.schemaVersion, 6);
   assert.equal(fromHttp.items.length, 3);
   assert.deepEqual(
     fromHttp.items.map((item) => ({
@@ -440,8 +441,8 @@ test("fourth resource uses files and config only; failed batches and publication
     await http.detail(verificationId, "Tenant.Read.All"),
     await json.detail(verificationId, "Tenant.Read.All"),
   );
-  const schema3 = await published(release);
-  assert.equal(schema3.manifest.schemaVersion, 3);
+  const schema6 = await published(release);
+  assert.equal(schema6.manifest.schemaVersion, 6);
   for (const alter of [
     (candidate) => {
       candidate.resources[1].source.unexpected = "synthetic";
@@ -453,11 +454,11 @@ test("fourth resource uses files and config only; failed batches and publication
       candidate.resources[1].resourceId = candidate.resources[0].resourceId;
     },
   ]) {
-    const candidate = structuredClone(schema3.snapshot);
+    const candidate = structuredClone(schema6.snapshot);
     alter(candidate);
     const bytes = Buffer.from(JSON.stringify(candidate));
     const manifest = {
-      ...schema3.manifest,
+      ...schema6.manifest,
       artifactSha256: sourceDigest(bytes),
     };
     const malformed = new JsonCatalogClient(
@@ -472,16 +473,16 @@ test("fourth resource uses files and config only; failed batches and publication
   await cli("verify", release);
   await json.refresh();
   const rolledBack = await json.detail(verificationId, "Tenant.Read.All");
-  assert.equal(rolledBack.artifact.schemaVersion, 3);
+  assert.equal(rolledBack.artifact.schemaVersion, 6);
   assert.equal(rolledBack.artifact.version, publishedFour.manifest.version);
   assert.equal(rolledBack.item.category, "all-permissions");
 
   // A failed refresh keeps the preceding, verified publication pinned.
   await writeFile(
-    join(release, schema3.manifest.snapshot),
-    Buffer.concat([schema3.bytes, Buffer.from(" ")]),
+    join(release, schema6.manifest.snapshot),
+    Buffer.concat([schema6.bytes, Buffer.from(" ")]),
   );
-  await writeFile(join(release, "current.json"), schema3.manifestBytes);
+  await writeFile(join(release, "current.json"), schema6.manifestBytes);
   await assert.rejects(json.refresh(), { code: "invalid-snapshot" });
   assert.equal(
     (await json.resources()).artifact.version,

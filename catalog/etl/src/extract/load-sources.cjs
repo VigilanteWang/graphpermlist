@@ -1,5 +1,6 @@
-/** 本地 permission 源模块，提供脱敏函数，并为 SQLite 导入和 JSON 导出读取和校验已脱敏的源。 */
+/** 本地目录输入模块，提供源 JSON 脱敏、加载及审批 CSV 读取。 */
 const { createHash } = require("node:crypto");
+const { ApprovalCsvError, loadApprovalCsv } = require("./approval-csv.cjs");
 const {
   UUID,
   isLabel,
@@ -270,6 +271,8 @@ function sanitizePermissionsData(data, appId) {
 }
 
 module.exports = {
+  ApprovalCsvError,
+  loadApprovalCsv,
   loadPermissionsSources,
   sanitizePermissionsData,
 };

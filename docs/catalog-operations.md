@@ -11,6 +11,8 @@
 
 SQLite 导入和 JSON 导出共用一份资源清单。体验项目可直接用[默认清单](../data/commercial/catalog-resources.json)。使用自己的数据时，按[核对生成的资源清单](../data/README.md#4-核对生成的资源清单)确认 `PERMISSIONS_CONFIG` 指向所需文件。
 
+可选的 `PERMISSIONS_APPROVALS_CSV` 指向 UTF-8 审批文件，支持绝对路径或仓库根目录相对路径。实际表头与规定列名不同时，用可选的 `PERMISSIONS_APPROVALS_COLUMN_MAP` 指定对应关系。准备数据、导入和导出时使用相同的路径与映射。省略 CSV 路径时，三项审批值均为 `null`。[输入规则和模拟示例](../data/README.md#permission-approvals-csv)
+
 运行 API 时可参照根目录的 [`.env.example`](../.env.example)设置以下环境变量。使用默认值即可开始。
 
 | 设置           | 默认值                  | 用途                                                                           |
@@ -33,9 +35,9 @@ npm run db:migrate
 npm run import:data
 ```
 
-`db:migrate` 只执行待应用的迁移，在 `migrations` 中报告本次执行的迁移。`import:data` 先校验清单中的全部输入，再在同一事务中导入。导入失败时，原活动版本继续可查。
+`db:migrate` 只执行待应用的迁移，在 `migrations` 中报告本次执行的迁移。升级 SQLite 数据库时，先迁移再运行新版 API。迁移新增三项可空审批列，原有 definitions 和活动版本继续可查，旧记录的审批列初始值为 SQL `NULL`。`import:data` 先校验清单引用的源和配置的审批 CSV，再在同一事务中导入。导入失败时，原活动版本继续可查。
 
-成功时，`resources` 会列出各 resource 的 `versionId`、`definitionCount` 和 `reused`。输入与目录元数据相同的 resource 会复用活动版本及导入时间。导入单项清单时，数据库里其他 resource 的活动版本继续可查。若只想浏览清单里的 resource，使用新的 SQLite 文件。
+成功时，`resources` 会列出各 resource 的 `versionId`、`definitionCount` 和 `reused`。输入、目录元数据和有效审批结果均相同的 resource 会复用活动版本及导入时间。审批 CSV 改变某个 resource 的有效审批结果后，重新导入为该 resource 启用新版本。导入单项清单时，数据库里其他 resource 的活动版本继续可查。若只想浏览清单里的 resource，使用新的 SQLite 文件。
 
 ## 3. 启动 API 和网站
 
@@ -74,9 +76,9 @@ curl -fsS "$graph_url/permissions/Mail.Read"
 
 ## 5. 确认 JSON 发布物
 
-生成命令、`--output` 用法和输出位置见[数据准备指南的导出与校验步骤](../data/README.md#6-导出并校验-json)。要重复生成同一版本，保持输入和分类规则一致，并在导出时固定 `--generated-at` 的 UTC 生成时间。
+生成命令、`--output` 用法和输出位置见[数据准备指南的导出与校验步骤](../data/README.md#6-导出并校验-json)。要重复生成同一版本，保持源数据、分类规则和有效审批结果一致，并在导出时固定 `--generated-at` 的 UTC 生成时间。
 
-发布命令先在暂存目录校验整个 schema 3 版本，再写入快照和默认布局的选源文件，最后替换 `current.json`。同名快照仅在字节一致时复用。快照或选源文件写入失败时，原指针继续可用。
+发布命令先在暂存目录校验整个 schema 6 版本，再写入快照和默认布局的选源文件，最后替换 `current.json`。schema 6 的指针和快照必须配对，每条 definition 必须包含三项类型为 `boolean | null` 的审批字段。同名快照仅在字节一致时复用。快照或选源文件写入失败时，原指针继续可用。
 
 | 校验对象              | 当前上限                                         |
 | --------------------- | ------------------------------------------------ |
@@ -96,10 +98,10 @@ curl -fsS "$graph_url/permissions/Mail.Read"
 
 1. 先按[数据准备指南](../data/README.md#6-导出并校验-json)生成并校验新版，再上传版本化快照，保留原快照的读取权限。
 2. 用目标用户权限读回新快照。将下载的文件和候选指针（命名为 `current.json`）放入独立目录，例如 `./release/readback`。用 `npm run verify:json -- --output ./release/readback` 校验实际读回的字节。
-3. 校验通过后，替换文档库里的 `current.json`。首次发布时，等指针和快照可读后再上传选源文件。在 Home 执行 **Refresh snapshot**，核对来源详情的生成时间和源文件摘要，再用 `current.json` 核对快照版本及摘要。
+3. 校验通过后，替换文档库里的 `current.json`。首次发布时，等指针和快照可读后再上传选源文件。在 Home 执行 **Refresh snapshot**，通过浏览器的 Network 面板核对实际请求的快照路径是否与 `current.json` 的 `snapshot` 一致。用读回的 `current.json` 和快照核对版本、生成时间与摘要，再检查页面上的资源列表或变更的 permission。
 4. 回退时，校验保留的指针及对应快照，把旧指针恢复为 `current.json`，刷新并确认目标版本。
 
-日常更新和回退使用校验通过的 schema 3 指针与快照。跨 schema 回退需要配对恢复支持目标 schema 的读取端、对应的 manifest 和版本化快照。切换前用对应版本的校验器读回确认，尽量保留独立发布路径和各自的选源配置，避免已打开的页面读取另一种 schema。协调切换并重新打开页面，再核对版本、详情与权限。[宿主配置与回退说明](catalog-hosts.md#更新与回退)
+以上步骤适用于 schema 6 内的更新和回退。当前 JSON 读取端只接受 schema 6。由 schema 3 升级时，把 schema 6 的指针、快照和选源文件发布到独立路径，用新版校验器读回后，同步启用新版网站或 SPFx 读取端及其 schema 6 选源配置。保留 schema 3 读取端构建、选源配置、指针和快照，供配对回退。回退时用上一版校验器核对旧发布物，同时恢复对应的读取端和选源。切换完成后重新打开页面，核对版本、permission 详情与文件读取权限。[宿主配置与回退说明](catalog-hosts.md#更新与回退)
 
 <a name="local-verification"></a>
 <a name="本地验证"></a>

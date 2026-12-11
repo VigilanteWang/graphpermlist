@@ -1,6 +1,19 @@
 /** 本地 permission 源的类型声明，供 TypeScript 调用加载、校验和脱敏函数。 */
 
-import type { CatalogClassification, PermissionsSource } from "@graph/contracts";
+import type {
+  CatalogApprovalCsvRow,
+  CatalogClassification,
+  PermissionsSource,
+} from "@graph/contracts";
+
+/** 可显示给 CLI 操作者的审批 CSV 读取或格式错误。 */
+export class ApprovalCsvError extends Error {}
+
+/** 审批 CSV 的可选输入。未提供路径时读取环境变量，未配置则返回 undefined。 */
+export function loadApprovalCsv(
+  path?: string,
+  rawMap?: string,
+): Promise<CatalogApprovalCsvRow[] | undefined>;
 
 /** 单个 permission 集合的总数与禁用条目数。 */
 interface CollectionCounts {

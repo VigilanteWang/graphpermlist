@@ -33,6 +33,7 @@ category 列表、permission 列表和详情可用 `q` 搜索，按 `category`�
 - **先筛选，再合并。** 每条 definition 独立满足筛选条件。同一 resource 下同名 permission 合并成一行，便于一起浏览 Application 和 Delegated。详情里的 `item` 对应当前筛选结果，`allDefinitions` 保留同名条目的全部 definitions，可查看各自的 GUID、官方文案和启用状态。
 - **区分两种计数。** `permissionCount` 统计合并后的行，`definitionCount` 统计命中的 definitions。来源信息记录数据文件、导入时间、分类版本和排除的 RSC 数量。
 - **查看 admin consent。** `adminConsentRequired` 表示是否需要 admin consent。Application 固定为 `true`，Delegated 根据源 scope 的 `type` 判断，`Admin` 为 `true`、`User` 为 `false`。
+- **查看审批要求。** 列表和详情中的每条 definition 都包含 `DPApprovalRequired`、`securityApprovalRequired` 和 `OwnerApprovalRequired`。每个字段的 `true` 表示需要审批，`false` 表示无需审批，`null` 表示信息不可用。迁移后的旧记录三项均为 `null`，重新导入可用所选 CSV 更新审批结果。[审批输入格式](../../data/README.md#permission-approvals-csv)
 
 <a name="errors"></a>
 

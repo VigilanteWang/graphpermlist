@@ -7,7 +7,7 @@
     {
       "label": "Rebuild Catalog",
       "type": "shell",
-      "command": "npm run export:json && npm run build:api && npm run db:migrate && npm run import:data",
+      "command": "npm run build:catalog-core && npm run export:json && npm run build:api && npm run db:migrate && npm run import:data",
       "options": {
         "env": {
           "SQLITE_PATH": "./var/vscode-catalog.sqlite"

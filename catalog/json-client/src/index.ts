@@ -207,7 +207,7 @@ function indexReferencedFamilies(
   );
 }
 
-/** schema 3 的 resource 来源。快照生成时间对整批 resource 一致。 */
+/** 离线快照的 resource 来源。快照生成时间对整批 resource 一致。 */
 function resourceSource(
   resource: CatalogJsonResource,
   generatedAt: string,

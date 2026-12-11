@@ -37,6 +37,11 @@ function boolean(value: unknown): boolean {
   return value;
 }
 
+/** 审批字段允许 null，使用 false 表示明确无需审批。 */
+function approval(value: unknown): boolean | null {
+  return value === null ? null : boolean(value);
+}
+
 /** 数量字段必须是非负安全整数。 */
 function count(value: unknown): number {
   requireValue(
@@ -82,7 +87,7 @@ function metadata(item: Record<string, unknown>): CatalogQueryMetadata {
   };
   if (item.artifact !== undefined) {
     const artifact = record(item.artifact);
-    requireValue(artifact.schemaVersion === 3);
+    requireValue(artifact.schemaVersion === 6);
     result.artifact = {
       schemaVersion: artifact.schemaVersion,
       version: text(artifact.version),
@@ -109,6 +114,9 @@ function definition(value: unknown): PermissionDefinition {
     title: text(item.title),
     description: text(item.description),
     adminConsentRequired: boolean(item.adminConsentRequired),
+    DPApprovalRequired: approval(item.DPApprovalRequired),
+    securityApprovalRequired: approval(item.securityApprovalRequired),
+    OwnerApprovalRequired: approval(item.OwnerApprovalRequired),
   };
   if (permissionType(item.permissionType) === "Application") {
     requireValue(base.adminConsentRequired);

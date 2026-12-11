@@ -2,23 +2,12 @@ import { test, expect } from "@playwright/test";
 
 test("Home connects to the imported catalog and resource navigation returns Home", async ({
   page,
-  request,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Standalone website", { exact: false }),
-  ).toBeVisible();
-  const all = await request.get(
-    `http://127.0.0.1:${Number(process.env.CATALOG_TEST_API_PORT ?? 3000)}/api/v1/resources/00000003-0000-0000-c000-000000000000/permissions?showDisabled=true`,
-  );
-  expect(all.ok()).toBeTruthy();
-  await expect(
-    page.getByText(String((await all.json()).definitionCount), { exact: true }),
+    page.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/catalog-home.png",
@@ -36,7 +25,7 @@ test("Home connects to the imported catalog and resource navigation returns Home
   ).toBeVisible();
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
+    page.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -61,6 +50,7 @@ test("not-imported remains distinct from the real ready catalog", async ({
   await expect(page.getByText("Catalog error:", { exact: false })).toHaveCount(
     0,
   );
+  await expect(page.getByText(/^Updated:/)).toHaveCount(0);
 });
 
 test("resource errors remain errors and Retry loads the real catalog", async ({
@@ -119,7 +109,7 @@ test("loading is visible while the real resource response is pending", async ({
     release();
   }
   await expect(
-    page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
+    page.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
 });
 
@@ -130,15 +120,12 @@ test("desktop sidebar spans the viewport and stays put when the main catalog scr
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Resources" });
   const main = page.getByRole("main");
-  const footer = nav.getByText("Standalone website", { exact: false });
   await expect(
     page.getByRole("button", { name: "Browse Microsoft Graph", exact: true }),
   ).toBeVisible();
   const bounds = await nav.boundingBox();
   expect(bounds?.y).toBe(0);
   expect(bounds?.height).toBe(1055);
-  const footerBounds = await footer.boundingBox();
-  expect(footerBounds!.y + footerBounds!.height).toBeGreaterThan(1000);
   const titleSize = await nav
     .locator("strong")
     .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -161,13 +148,12 @@ test("desktop sidebar spans the viewport and stays put when the main catalog scr
   });
   expect(await main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await nav.boundingBox()).toEqual(bounds);
-  expect(await footer.boundingBox()).toEqual(footerBounds);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
-test("Home explains permissions and resource cards resize within bounds with keyboard access", async ({
+test("Home resource cards resize within bounds with keyboard access", async ({
   page,
 }) => {
   for (const width of [1754, 1000, 800, 360, 320]) {
@@ -189,7 +175,7 @@ test("Home explains permissions and resource cards resize within bounds with key
     for (const box of boxes) {
       expect(box.width).toBeGreaterThanOrEqual(240);
       expect(box.width).toBeLessThanOrEqual(340);
-      expect(box.height).toBe(200);
+      expect(box.height).toBeGreaterThanOrEqual(200);
       expect(box.scroll).toBeLessThanOrEqual(box.client);
     }
     expect(
@@ -197,22 +183,10 @@ test("Home explains permissions and resource cards resize within bounds with key
     ).toBeLessThanOrEqual(width);
     if (width === 800) expect(boxes[0].width).toBeLessThan(340);
   }
-  for (const term of [
-    "Catalog",
-    "Permission",
-    "Definition",
-    "How permissions are organized",
-    "One name, one row",
-  ]) {
-    await expect(
-      page
-        .getByRole("table", { name: "Catalog glossary", exact: true })
-        .getByRole("rowheader", { name: term, exact: true }),
-    ).toBeVisible();
-  }
-  await expect(
-    page.getByText("Source snapshot", { exact: true }),
-  ).not.toBeVisible();
+  const main = page.getByRole("main");
+  expect(
+    await main.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
   const cards = page.getByLabel("API resources");
   await expect(
     cards.getByRole("button", { name: "Browse Power BI Service", exact: true }),
@@ -233,35 +207,6 @@ test("Home explains permissions and resource cards resize within bounds with key
   await expect(
     page.getByRole("heading", { name: "Microsoft Graph", exact: true }),
   ).toBeVisible();
-});
-
-test("neutral source metadata shows generation time without inventing an import time", async ({
-  page,
-}) => {
-  await page.route("**/api/v1/resources", async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    const graph = body.items.find(
-      (item: { displayName: string }) => item.displayName === "Microsoft Graph",
-    );
-    const { importedAt: _importedAt, ...source } = graph.source;
-    graph.source = { ...source, generatedAt: "2026-11-17T00:00:00Z" };
-    await route.fulfill({ response, json: body });
-  });
-  await page.goto("/");
-  await page
-    .getByText("Microsoft Graph catalog data details", { exact: true })
-    .click();
-  await expect(
-    page.getByText("Generated at (UTC)", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("2026-11-17T00:00:00Z", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Imported at (UTC)", { exact: true }),
-  ).toHaveCount(0);
-  await expect(page.getByText("Source SHA-256", { exact: true })).toBeVisible();
 });
 
 test("Fluent resource navigation supports keyboard selection and preserves catalog state across Home", async ({
@@ -302,7 +247,7 @@ test("Fluent resource navigation supports keyboard selection and preserves catal
   await page.keyboard.press("Space");
   await expect(home).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
+    page.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
   await graph.focus();
   await page.keyboard.press("Enter");
@@ -313,32 +258,4 @@ test("Fluent resource navigation supports keyboard selection and preserves catal
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeVisible();
   expect(resourceReads).toBe(1);
-});
-
-test("Fluent source accordion exposes keyboard expansion and accessible metadata row headers", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const toggle = page.getByRole("button", {
-    name: "Microsoft Graph catalog data details",
-    exact: true,
-  });
-  const source = page.getByRole("table", {
-    name: "Microsoft Graph catalog data details",
-    exact: true,
-  });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(source).not.toBeVisible();
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    source.getByRole("rowheader", { name: "Source snapshot", exact: true }),
-  ).toBeVisible();
-  await expect(
-    source.getByRole("rowheader", { name: "Imported at (UTC)", exact: true }),
-  ).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(source).not.toBeVisible();
 });

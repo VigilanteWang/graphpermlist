@@ -55,7 +55,7 @@ test("modern HTTP sends one family metadata request per resource and keeps filte
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: "Browse Microsoft Graph", exact: true }),
-  ).toHaveAccessibleDescription(/1664 definitions including disabled/);
+  ).toHaveAccessibleDescription(/1664 definitions/);
   expect(calls.splice(0)).toEqual([resourcesPath]);
 
   for (const [name, resourcePath, firstFamily] of [
@@ -178,7 +178,7 @@ test("a single-entry manifest uses the same Home and family queries", async ({
   const calls = trackCatalogRequests(page);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Permissions Explorer", exact: true }),
+    page.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("group", { name: "API resources" }).getByRole("button"),
@@ -187,14 +187,7 @@ test("a single-entry manifest uses the same Home and family queries", async ({
     name: "Browse Microsoft Graph",
     exact: true,
   });
-  await expect(graphCard).toHaveAccessibleDescription(
-    /1660 enabled definitions 1664 definitions including disabled/,
-  );
-  const detailsLabel = "Microsoft Graph catalog data details";
-  await page.getByRole("button", { name: detailsLabel, exact: true }).click();
-  await expect(
-    page.getByRole("table", { name: detailsLabel, exact: true }),
-  ).toContainText(resources[0].source.sha256);
+  await expect(graphCard).toHaveAccessibleDescription(/1664 definitions/);
   expect(calls.splice(0)).toEqual([resourcesPath]);
 
   await graphCard.click();
@@ -209,7 +202,7 @@ test("a single-entry manifest uses the same Home and family queries", async ({
   ]);
 });
 
-test("Home and navigation discover real API resources with their own counts and sources", async ({
+test("Home and navigation discover real API resources with their own definition totals and card destinations", async ({
   page,
   request,
 }) => {
@@ -228,55 +221,37 @@ test("Home and navigation discover real API resources with their own counts and 
     page.getByRole("navigation", { name: "Resources" }).getByRole("button"),
   ).toHaveCount(resources.length + 1);
 
-  for (const resource of resources) {
-    const {
-      displayName,
-      source,
-      permissionCount,
-      definitionCount,
-      totalDefinitionCount,
-    } = resource;
+  for (const {
+    displayName,
+    permissionCount,
+    totalDefinitionCount,
+  } of resources) {
     const browseCard = cards.getByRole("button", {
       name: `Browse ${displayName}`,
       exact: true,
     });
     await expect(browseCard).toBeEnabled();
     await expect(browseCard).toHaveAccessibleDescription(
-      `${permissionCount} permissions · ${definitionCount} enabled definitions ${totalDefinitionCount} definitions including disabled`,
+      new RegExp(
+        `${permissionCount} permissions · ${totalDefinitionCount} definitions$`,
+      ),
     );
     await expect(resourceNav(page, displayName)).toBeEnabled();
 
-    expect(source).toBeDefined();
-    if (!source) throw new Error(`Missing source for ${displayName}`);
-    const detailsLabel = `${displayName} catalog data details`;
-    const metadata = page.getByRole("table", {
-      name: detailsLabel,
-      exact: true,
-    });
-    await page
-      .getByRole("button", { name: detailsLabel, exact: true })
-      .press("Enter");
+    await browseCard.press("Enter");
     await expect(
-      metadata.getByText(source.fileName, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      metadata.getByText(source.sha256, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      metadata.getByRole("row").filter({ hasText: "RSC definitions excluded" }),
-    ).toContainText(String(source.excludedRscCount));
+      page.getByRole("heading", { name: displayName, exact: true }),
+    ).toBeFocused();
+    await expect(resourceNav(page, displayName)).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await resourceNav(page, "Home").press("Space");
   }
 
-  await page
+  await cards
     .getByRole("button", { name: "Browse Power BI Service", exact: true })
     .press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Power BI Service", exact: true }),
-  ).toBeFocused();
-  await expect(resourceNav(page, "Power BI Service")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
   await expect(page.getByRole("button", { name: /^Tenant \(/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(0);
   await expect(
@@ -404,12 +379,14 @@ test("a configured fourth resource keeps expansion separate for the same family"
     browseMode: "family",
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("button", {
-      name: "Browse Verification Resource",
-      exact: true,
-    }),
-  ).toBeEnabled();
+  const extraCard = page.getByRole("button", {
+    name: "Browse Verification Resource",
+    exact: true,
+  });
+  await expect(extraCard).toBeEnabled();
+  await expect(extraCard).toHaveAccessibleDescription(
+    /^\d+ permissions · \d+ definitions$/,
+  );
 
   const tenantFamily = page.getByRole("button", { name: /^Tenant \(/ });
   const tenantRead = page.getByRole("button", {

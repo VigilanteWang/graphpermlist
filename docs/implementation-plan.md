@@ -8,6 +8,41 @@
 
 分类清单调整后，`npm run typecheck` 和 113 项 Node 测试通过。隔离清单检查确认支持 `custom-categories`，未知模式返回分类规则校验错误。
 
+## Permission approval increment
+
+[父需求 #23](https://github.com/VigilanteWang/graphpermlist/issues/23) 按 #24、#25、#26 的顺序，在同一分支及 PR 中每阶段提交一次。
+
+### 第一步 · 首页与导航
+
+[#24](https://github.com/VigilanteWang/graphpermlist/issues/24) 基于已核对的 `main` `bc061c2`，使用 Node 22.16.0、npm 10.9.2 和 Playwright 1.56.1 的 Chromium。在 `codex/permission-approvals` 上验收共享首页，两个宿主沿用各自的选源及构建配置。
+
+- **数据与构建**。`npm ci`、`npm run typecheck`、`npm test` 和 `PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 通过。默认商业云清单在隔离 SQLite 上完成 `db:migrate` 和 `import:data`，导入 Graph 1,664、SharePoint Online 49、Power BI Service 204 条 definitions。独立目录中的 JSON 导出和校验通过，共 1,917 条 definitions，其中 4 条禁用，另排除 60 条 RSC。
+- **Chromium**。`PERMISSIONS_OUTPUT_NAME=Commercial npm run test:browser` 通过 42 项。默认清单跳过的单 resource 和第四个 resource 用例各自以隔离清单运行通过。Vite 生产 API / JSON 与本地 SPFx 生产 AMD 宿主核对首页文案、实际统计、键盘与 320px 布局。SPFx 测试使用两个已验证的快照，检查刷新失败保留原目录、回退后显示正确目录并保留刷新按钮焦点。
+- **显式空值与包检查**。用 `PERMISSIONS_OUTPUT_NAME= npm run build:spfx` 重建，再运行 `PERMISSIONS_OUTPUT_NAME= npm run test:browser -- --grep 'Home content|Home resource cards resize'`，3 项通过。两种构建均通过包和浏览器依赖边界检查。`unzip -tq` 与包内 XML 核对通过，包名为 `graph-permissions-explorer.sppkg`，solution 版本为 `1.3.0.0`，仅包含一个既有 Web Part，solution 与组件 ID 保持基线。
+- **交接**。新增和修改的程序源码已检查文件头、TSDoc、关键逻辑说明及英文领域术语。真实 SharePoint 页面验收待授权，在租户中按[宿主验收清单](verification/spfx-json-5-human-review.md)复核。
+
+#### 本地复调预览
+
+- 在主工作树按批注调整共享首页。浏览器内核对 1081×1057 和 320px 布局，`Updated` 和 `Current cloud` 均为 12px，更新时间保持单行。移除首页分隔线，标题与卡片之间留 32px、卡片与介绍之间留 56px。更新时间使用浏览器本地时区，卡片的 definitions 总数包含禁用项。
+- `npm run typecheck`、生产构建及 SPFx 包检查通过。Chromium 默认套件有 37 项通过，修正侧栏断言的查询范围和详情关闭顺序后，生产网站的 5 项定向复验通过。另以隔离清单复验单 resource 与第四个 resource，并以显式空值重建 SPFx 后通过 3 项定向检查。固定 `Asia/Shanghai` 时区验证了 JSON 生成时间、多 resource 最晚的 SQLite 导入时间、快照失败及回退后的时间与焦点。
+- 缩短标签并调整留白后，`npm run build -w @graph/ui`、`npm run build:spfx` 和首页、窄布局及快照回退相关的 5 项 Chromium 复验通过。
+
+### 第二步 · 审批数据链路
+
+[#25](https://github.com/VigilanteWang/graphpermlist/issues/25) 接续 `codex/permission-approvals` 的 `91f6f19`，使用 Node 22.16.0 和 npm 10.9.2。可选 `PERMISSIONS_APPROVALS_CSV` 由数据准备、SQLite 导入和 JSON 导出共同使用。JSON 读取端和发布物统一使用 schema 6，升级及回退需要配对切换。[审批 CSV](../data/README.md#permission-approvals-csv) · [切换与回退](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)
+
+- **隔离数据与契约**。对默认商业云清单显式选用模拟 CSV，在隔离 SQLite 执行 `npm run db:migrate` 和两次 `npm run import:data`，第二次复用三个 resource 的活动版本。用 `npm run export:json` 固定 `--generated-at 2026-12-10T00:00:00.000Z` 导出，并通过 `npm run verify:json` 校验，共 1,917 条 definitions、4 条禁用、60 条 RSC 排除。1,865 条具有模拟结果，52 条三项均为 `null`，其中 8 条为 CSV 标记的 `DEPRECATED`，其余 44 条对应 22 个跨 resource 冲突键。快照为 2,172,472 字节，SHA-256 为 `8138893cf7d3a4249b2256219d17f0d6adab0f2f4503ad345bcc34763a56c6bc`。
+- **Node 回归**。`npm ci`、`npm run typecheck`、`npm test` 通过，共 128 项。比对 HTTP、API client 和 JSON reader 的列表及详情，验证旧库迁移为 SQL `NULL`、同名异类型、两类歧义、无效值、版本复用和按 resource 更新。错误 CSV 保留原 `.env`、SQLite 活动版本和 JSON 指针。新版读取端拒绝旧 schema，以及审批字段缺失或类型错误的 schema 6。
+- **Chromium**。放行本地 Chromium 进程后，`PERMISSIONS_OUTPUT_NAME=Commercial npm run test:browser` 通过默认清单的 42 项，另以隔离清单分别通过单 resource 和第四个 resource 用例。验证 Vite 和本地 SPFx 宿主、旧 schema 拒绝及 schema 6 回退。筛选测试曾因返回后焦点恢复与清空搜索重叠而超时，加入焦点断言后定向复跑 5 次及完整回归均通过。
+- **本地包**。`PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 和产物依赖检查通过。`unzip -tq` 与包内 XML 检查通过，`graph-permissions-explorer.sppkg` 版本为 `1.3.0.0`，含一个 Web Part。solution 与组件 ID 沿用第一步，CSV parser 留在 Node 输入模块。
+- **交接**。新增和修改的程序源码已核对文件头、TSDoc/JSDoc、关键逻辑、术语和说明准确性。正式 CSV 的格式及覆盖率待取得文件后核验，真实 SharePoint 页面运行待授权。#26 可在同一分支使用本阶段的三项审批字段。
+- **JSON 命令复调**。`export:json` 和 `verify:json` 复用已编译的目录包，首次运行或修改目录源码后执行 `npm run build:catalog-core`。VS Code 的 `Rebuild Catalog` 在导出前执行该编译。无参数 `npm run verify:json` 已通过默认发布目录的校验。隔离目录使用 `--output` 导出和校验也通过，两次均读到 1,917 条 definitions。显式传入空目录参数仍返回用法错误。
+- **审批规则复调**。当时 CSV 中控制整行审批的旧表头为 `depreciated`，仅填写 `TRUE` 时停用整行审批。`ownerApproval=DEPRECATED` 只将 Owner 审批设为 `null`。回归验证旧列从 `FALSE` 改为空白时，SQLite 复用活动版本，JSON 发布内容不变。`npm run typecheck` 和 `npm run build:api` 通过。清空继承的本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= node --test tests/*.test.mjs`，128 项通过，审批测试单独显式选用夹具和样例。用样例和隔离输出重跑 JSON 导出与校验，1,917 条 definitions 中有 8 条仅 Owner 为 `null`、45 条三项均为 `null`。禁用数和 RSC 排除数分别为 4 和 60。
+- **审批 CSV 列名映射**。基于 `ea3fab2` 增加 `PERMISSIONS_APPROVALS_COLUMN_MAP`，规定列名更正为 `deprecated`，旧表头可显式映射。Extract 按实际表头定位六列并以记录结束的字节位置计算源行号，跨行 CRLF 后的 warning 仍能定位到记录。用 Node 22.16.0、npm 10.9.2 在隔离副本运行 `npm ci --no-audit --no-fund`、`npm run prepare:data`、`npm run db:migrate`、`npm run import:data`、`npm run export:json` 和 `npm run verify:json`。使用带额外列、重排和别名的模拟 CSV，三个入口均给出第 3、1,876 行的重复键 warning，SQLite 与 JSON 的 1,917 条 definitions 的三项审批逐条一致，其中 54 条 DP 为 `true`、Security 为 `false`，1,172 条 DP 为 `false`、Security 为 `true`。用 shell 覆盖 `.env` 选用等价标准六列表头，及移除映射后再次运行，均复用三个 SQLite 版本，JSON 指针完全相同。样例生成器重跑产物逐字节一致。
+- **映射验收与交接**。`npm run typecheck` 和 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test` 通过，131 项 Node 测试通过。已确认新增和修改的程序源码维护了中文文件头、TSDoc/JSDoc、关键逻辑说明和英文领域术语。复验时可按[审批 CSV 配置](../data/README.md#permission-approvals-csv)确认标准与旧表头的写法。正式审批 CSV 和真实 SharePoint 运行待验证。
+- **审批 CSV 诊断调整**。Extract 取消源行号计算，只返回按规定顺序排列的六个字段。重复键 warning 显示组合键和记录数，无效审批值 warning 显示组合键和无效字段名。列数错误使用固定英文提示，保留严格校验。[Excel 排查步骤](../data/README.md#permission-approvals-csv)
+- **诊断验收**。使用 Node 22.16.0、npm 10.9.2，`npm run typecheck` 和 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test` 通过，131 项 Node 测试全部通过。隔离副本执行 `npm ci --no-audit --no-fund`、`npm run prepare:data`、`npm run build:catalog-core`、`npm run build:api`、`npm run db:migrate`、`npm run import:data`、`npm run export:json` 和 `npm run verify:json`。同一份带别名、重排和跨行 CRLF 备注的模拟 CSV 在三个入口产生相同的 warning。SQLite 与 JSON 的 1,917 条 definitions 三项审批逐条一致，重复键及无效审批值对应的 definitions 保留，三项均为 `null`。用 shell 选用等价六列 CSV 后复用三个 SQLite 活动版本，JSON 指针相同。追加列数错误后，三个入口均以退出码 1 返回同一诊断，保留原 `.env`、准备目录、SQLite 版本和 JSON 指针。正式审批 CSV 和真实 SharePoint 运行待验证。#25 的诊断验收说明待授权后同步。
+
 ## Stages and workflow
 
 | V1 阶段 | 合并记录 | 交付与证据 |

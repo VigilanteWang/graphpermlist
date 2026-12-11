@@ -1,18 +1,20 @@
 # 建立 permission 目录模型
 
-在目录里打开 `User.Read.All`，可以看到它所在的分组，以及 Application 和 Delegated 两条 definition。源文件把这两条记录放在不同的数组里。Transform 负责把它们整理成同一个目录模型，让 SQLite 导入和离线 JSON 发布用同一套分类和字段。 [Extract](../extract/README.md) · [建模入口](build-model.ts)
+在目录里打开 `User.Read.All`，可以看到它所在的分组，以及 Application 和 Delegated 两条 definition。源文件把这两条记录放在不同的数组里。Transform 先把它们整理成一个 resource 的目录模型，等整批 resource 建模完成后，再用可选审批 CSV 补充各条 definition 的审批要求。
 
 ## 模型
 
 同一个权限全名可以有多条 definition。以 `User.Read.All` 为例，两条 definition 各有自己的 GUID 和说明，页面需要把两条都展示出来。
 
-- **`PermissionDefinition` 说明这条权限是什么。** Application 和 Delegated 都有 GUID、标题和说明，Delegated 还保留 consent 类型和 user consent 文案。
+- **`PermissionDefinition` 说明这条权限是什么。** Application 和 Delegated 都有 GUID、标题和说明，Delegated 还保留 consent 类型和 user consent 文案。两种 definition 都包含 [`PermissionApprovals`](../../../../common/contracts/src/catalog-model.ts#L11) 的三个字段，分别记录 Data Protection、Security 和 Service Owner 的审批要求。
 - **`CatalogEntryWithRawFields` 说明这条权限放在哪里，并保留原始记录。** 用 `value`、`category` 和 `family` 定位，再用 `definition` 提供统一字段，用 `rawDefinition` 保留源字段。
 - **`CatalogModel` 把一个 resource 的结果交给调用方。** 它把权限和导航放进 `resource`，另外提供浏览方式、分类信息和排除的 RSC 数量。 [目录模型](../../../../common/contracts/src/catalog-model.ts)
 
 ```mermaid
 flowchart TD
+    Approvals["PermissionApprovals"]
     Base["PermissionDefinitionBase"]
+    Approvals -->|"由基类继承"| Base
     Base -->|"扩展：permissionType"| App["ApplicationPermissionDefinition"]
     Base -->|"扩展：permissionType、consentType<br/>userConsentTitle、userConsentDescription"| Scope["DelegatedPermissionDefinition"]
     App -->|"联合"| Def["PermissionDefinition"]
@@ -28,7 +30,7 @@ flowchart TD
 
 ## 建模过程
 
-先取一个 resource，再选它的分类规则。之后逐条整理 definition，同时收集页面要用的分组。最后把这些结果交给导入或发布流程。
+先为每个 resource 选分类规则，再逐条整理 definition 和页面要用的分组。收齐整批模型后，才能用审批 CSV 判断每条记录是否有唯一匹配。
 
 ```mermaid
 flowchart TD
@@ -39,15 +41,17 @@ flowchart TD
     Default["默认 family 浏览"] --> Choose
     Choose --> Convert["3. 共用 classify(value)，逐条建模并收集 categories 和 families"]
     Convert --> Result["4. 返回 CatalogModel"]
+    Result -->|"收齐整批模型"| Match["5. 匹配审批并写入 definition"]
+    CSV[/"可选审批 CSV 记录"/] -.-> Match
 ```
 
 ## 示例：一个 Graph resource，两条 `User.Read.All` definition
 
 ### 1. 从 Extract 结果中取出一个 resource
 
-Transform 每次从 [Extract 的结果](../extract/README.md)中取一个 resource。`data` 提供这次要整理的权限，`classification` 说明用哪套规则来分组。清单还可以提供 `displayName`，省略时沿用源文件里的显示名称。 [建模入口](build-model.ts#L66)
+[`buildCatalogBatch()`](build-model.ts#L72) 遍历 [Extract 返回的 resource 数组](../extract/README.md)，每次把一个 resource 交给 [`buildCatalogModel()`](build-model.ts#L97)。`data` 提供这次要整理的权限，`classification` 说明用哪套规则来分组。清单还可以提供 `displayName`，省略时沿用源文件里的显示名称。
 
-下面取 Microsoft Graph 中 两条 definition，GUID 分别简写为 `app-role-id` 和 `scope-id`，scope 的 consent 描述也做了简写。
+下面取 Microsoft Graph 中的两条 definition，GUID 分别简写为 `app-role-id` 和 `scope-id`，scope 的 consent 描述也做了简写。
 
 ```json
 {
@@ -86,9 +90,9 @@ Transform 每次从 [Extract 的结果](../extract/README.md)中取一个 resour
 
 ### 2. 选择分类规则
 
-Graph 的权限在源文件中统一放在同一个 resource 下。为了让读者更容易找到想看的权限，目录按产品和用途定义了 Exchange、Microsoft Teams 等 category，再在里面按 family 分组。比如想查邮件权限，可以进入 **Exchange → Mail**，找到 `Mail.Read`。分类决定浏览位置，权限说明和 consent 要求在下一步根据源记录整理。 [Graph 内置规则](graph-classification.ts)
+Graph 的权限在源文件中统一放在同一个 resource 下。为了让读者更容易找到想看的权限，目录按产品和用途定义了 Exchange、Microsoft Teams 等 category，再在里面按 family 分组。比如想查邮件权限，可以进入 **Exchange → Mail**，找到 `Mail.Read`。[`resolveResourceNavigation()`](resource-classification.ts#L90) 为当前 resource 选择分类规则，权限说明和 consent 要求在下一步根据源记录整理。 [Graph 内置规则](graph-classification.ts)
 
-- **`classification` 决定这个 resource 用哪套分组规则。** Graph 已有一套整理好的规则，清单写 `mode: "graph"` 就能使用。其他 resource 有自己的分组需求时，可以在清单里写 `custom-categories`。两种规则都用 family 列表说明常规归属（默认 family 都取权限全名按点号分开的第一段），用 `exactMatches` 单独指定个别权限的归属，并交给同一个 `createNavigation()`。 [自定义清单示例](../../../../data/README.md#登记已审查的新-resource) · [规则入口](resource-classification.ts#L90)
+- **`classification` 决定这个 resource 用哪套分组规则。** Graph 已有一套整理好的规则，清单写 `mode: "graph"` 就能使用。其他 resource 有自己的分组需求时，可以在清单里写 `custom-categories`。两种规则都用 family 列表说明常规归属（默认 family 都取权限全名按点号分开的第一段），用 `exactMatches` 单独指定个别权限的归属，并交给同一个 [`createNavigation()`](resource-classification.ts#L43)。
 
   ```ts
   // resolveResourceNavigation()，节选。省略配置时使用默认的 family 导航。
@@ -105,7 +109,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
   });
   ```
 
-- **`browseMode` 告诉页面从哪一级开始展示。** 有 category 时，页面先列出 Exchange 这类大组，读者再进入 Mail 等 family。省略 `classification` 时，页面直接列出 family，少一层导航。这个字段由程序根据清单里的分类方式得出，清单里单独填写会被拒绝。 [清单校验](../extract/extract-tools.cjs#L67) · [分类入口](resource-classification.ts#L81)
+- **`browseMode` 告诉页面从哪一级开始展示。** 有 category 时，页面先列出 Exchange 这类大组，读者再进入 Mail 等 family。省略 `classification` 时，页面直接列出 family，少一层导航。这个字段由程序根据清单里的分类方式得出，清单里单独填写会被拒绝。
 
   ```ts
   // 读取程序为三种配置选出的浏览模式。
@@ -116,7 +120,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
   resolveResourceNavigation(undefined).browseMode; // "family"
   ```
 
-- **`classify(value)` 给单条权限确定位置。** `value` 是权限全名，例如 `User.Read.All`。程序先看这条权限有没有单独指定位置，再按首段 `User` 找整个 family 所属的 category。两者都没匹配时，Graph 和自定义分类把它放进 `uncategorized`，这样仍能在页面找到它。纯 family 浏览用内部的 `all-permissions` 存放各个 family。 [统一分类函数](resource-classification.ts#L43)
+- **[`classify(value)`](resource-classification.ts#L67) 给单条权限确定位置。** `value` 是权限全名，例如 `User.Read.All`。程序先看这条权限有没有单独指定位置，再按首段 `User` 找整个 family 所属的 category。两者都没匹配时，Graph 和自定义分类把它放进 `uncategorized`，这样仍能在页面找到它。纯 family 浏览用内部的 `all-permissions` 存放各个 family。
 
   ```ts
   // classify()，节选。例如 User.Read.All 的默认 family 是 User。
@@ -133,7 +137,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
   };
   ```
 
-`User.Read.All` 走 `User` 的 family 映射，两条 definition 都得到同一个分类， 这是程序预设的 graph rules映射的。
+`User.Read.All` 通过 Graph 内置规则中的 `User` family 映射归到 `entra`。两条 definition 都在这个位置。
 
 ```json
 { "category": "entra", "family": "User" }
@@ -141,7 +145,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
 
 ### 3. 整理两种 definition，同时收集导航
 
-页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。Transform 因此先整理appRole，再整理每条 scope。 [转换顺序](build-model.ts#L89)
+页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。[`buildCatalogModel()`](build-model.ts#L97) 先整理 appRole，再整理每条 scope。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，节选。
@@ -154,7 +158,7 @@ for (const raw of data.oauth2PermissionScopes) {
 }
 ```
 
-- `applicationEntry()` 用 appRole 的名称和说明填充统一字段，目录把它标为需要 admin consent。 [Application 转换](build-model.ts#L16)
+- [`applicationEntry()`](build-model.ts#L22) 用 appRole 的名称和说明填充统一字段，目录把它标为需要 admin consent。
 
   ```ts
   // Application definition 的标题和说明来自 appRole。
@@ -163,7 +167,7 @@ for (const raw of data.oauth2PermissionScopes) {
   adminConsentRequired: true,
   ```
 
-- delegatedEntry()` 用 admin consent 文案填充统一的标题和说明，同时保留 user consent 文案。目录用 scope 的 `type` 判断是否需要 admin consent。 [Delegated 转换](build-model.ts#L36)
+- [`delegatedEntry()`](build-model.ts#L43) 用 admin consent 文案填充统一的标题和说明，同时保留 user consent 文案。目录用 scope 的 `type` 判断是否需要 admin consent。
 
   ```ts
   // scope 提供两套文案。type 为 Admin 时，目录标记为需要 admin consent。
@@ -175,7 +179,7 @@ for (const raw of data.oauth2PermissionScopes) {
   userConsentDescription: raw.userConsentDescription,
   ```
 
-两种转换都给条目附上分类，把统一字段里的 GUID 转成小写，并通过 `rawDefinition` 保留源字段。下面只列出两条结果中便于对照的字段。
+两种转换都给条目附上分类，把统一字段里的 GUID 转成小写，并通过 `rawDefinition` 保留源字段。转换时用 [`UNKNOWN_APPROVALS`](permission-approvals.ts#L10) 将三个审批字段初始化为 `null`。下面只列出两条结果中便于对照的字段。
 
 ```jsonc
 [
@@ -189,6 +193,9 @@ for (const raw of data.oauth2PermissionScopes) {
       "title": "Read all users' full profiles",
       "permissionType": "Application",
       "adminConsentRequired": true,
+      "DPApprovalRequired": null,
+      "securityApprovalRequired": null,
+      "OwnerApprovalRequired": null,
     },
     "rawDefinition": {
       "allowedMemberTypes": ["Application"],
@@ -207,6 +214,9 @@ for (const raw of data.oauth2PermissionScopes) {
       "adminConsentRequired": true,
       "consentType": "Admin",
       "userConsentTitle": "Read all users' full profiles",
+      "DPApprovalRequired": null,
+      "securityApprovalRequired": null,
+      "OwnerApprovalRequired": null,
     },
     "rawDefinition": {
       "type": "Admin",
@@ -220,7 +230,7 @@ for (const raw of data.oauth2PermissionScopes) {
 
 源文件没变，目录分类也可能变。例如把 `User.Read.All` 移到另一个 category，权限的定义还是原来的，读者却要到另一处找它。为了识别这种变化，调用方用 SHA-256 计算分类摘要 `classificationHash`。SQLite 导入会用分类摘要、源文件摘要和其他信息判断能否复用当前版本。 [SQLite 版本复用](../../../../apps/api/src/catalog/load/catalog-import.service.ts#L101)
 
-要让摘要反映每条权限的实际归属，`addDefinition()` 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。 [收集归属](build-model.ts#L80) · [摘要输入](build-model.ts#L112)
+要让摘要反映每条权限的实际归属，[`addDefinition()`](build-model.ts#L112) 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。
 
 同一轮遍历也会收集页面导航用的分组。本例两条 `User.Read.All` 都归到 `entra` 下的 `User`，因此摘要输入保留两条归属，页面导航只保留一组。
 
@@ -239,10 +249,10 @@ for (const raw of data.oauth2PermissionScopes) {
 
 ### 4. 返回 `CatalogModel`
 
-调用方拿到 `CatalogModel` 后，就能按同一套结果导入 SQLite 或生成 JSON。模型分两部分。
+[`buildCatalogModel()`](build-model.ts#L97) 把一个 resource 的结果交回批次。这个阶段的审批字段仍是初始值，等第 5 步补齐。模型分两部分。
 
 - **`resource` 是可浏览的目录内容。** `resourceId` 来自源文件的 App ID。只输出实际用到的 category 和 family，再附上全部普通 definitions。
-- **外层字段告诉调用方怎样使用这份内容。** `browseMode` 决定浏览从哪一级开始。`excludedRscCount` 记录有多少条 RSC 留在普通目录之外。本例没有 RSC，所以为 `0`。`classificationVersion` 和 `classificationInput` 用于记录分类版本和计算摘要。 [建模返回值](build-model.ts#L98)
+- **外层字段告诉调用方怎样使用这份内容。** `browseMode` 决定浏览从哪一级开始。`excludedRscCount` 记录有多少条 RSC 留在普通目录之外。本例没有 RSC，所以为 `0`。`classificationVersion` 和 `classificationInput` 用于记录分类版本和计算摘要。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，返回值的外层字段节选。
@@ -287,3 +297,59 @@ return {
   "classificationInput": "…",
 }
 ```
+
+### 5. 匹配审批并写入 definition
+
+[`buildCatalogBatch()`](build-model.ts#L72) 收齐所有 resource 的模型后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L76)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。
+
+#### 整理 CSV 记录
+
+本例的 CSV 只给 `User.Read.All` 的 Application definition 提供一条模拟审批。
+
+```csv
+permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated
+User.Read.All,Application,YES,,PRE-APPROVED,
+```
+
+[`indexRows()`](permission-approvals.ts#L31) 去掉单元格两端的空白，按 `permValue` 和 `permLevel` 分组。它也把审批值转成模型里的 `true`、`false` 或 `null`，分别表示需要审批、无需审批和信息不可用。无效匹配键的 warning 显示键值，无效审批值的 warning 显示键值及无效字段名，重复键的 warning 显示键值和记录数。
+
+- DP、Security 的 `YES` 表示需要审批，空白表示无需审批。
+
+- Owner 的 `YES` 表示需要审批，`PRE-APPROVED` 表示无需审批，`DEPRECATED` 只让 Owner 审批为 `null`。
+
+- `deprecated=TRUE` 停用整行审批，三项都是 `null`。审批值无效时同样使用三个 `null`，并输出 warning。
+
+#### 确认整批模型里只有一个匹配
+
+模型用权限全名 `value` 和 `definition.permissionType` 组成相同的键。这样 `User.Read.All` 的 Application 和 Delegated 分别匹配。CSV 没有 resource 或 GUID 列，所以同一个键必须在整批模型中只对应一条 definition，在 CSV 中也只对应一条记录。
+
+如果 CSV 里有重复键，或同一键指向多条 definition，匹配器会输出 warning，相关 definitions 保留三个初始的 `null`，其他键继续匹配。禁用的普通 definition 同样参与匹配，RSC 留在普通目录之外。
+
+#### 将审批写入匹配的 definition
+
+确认唯一匹配后，程序把三项审批写到现有条目的 `definition` 内。下面只保留两条结果中和匹配有关的字段。
+
+```json
+[
+  {
+    "value": "User.Read.All",
+    "definition": {
+      "permissionType": "Application",
+      "DPApprovalRequired": true,
+      "securityApprovalRequired": false,
+      "OwnerApprovalRequired": false
+    }
+  },
+  {
+    "value": "User.Read.All",
+    "definition": {
+      "permissionType": "Delegated",
+      "DPApprovalRequired": null,
+      "securityApprovalRequired": null,
+      "OwnerApprovalRequired": null
+    }
+  }
+]
+```
+
+Delegated 缺少对应的 CSV 记录，所以保留初始值。省略整份 CSV 时，所有 definitions 都保留初始值。权限原文和启用状态仍来自源 JSON，`rawDefinition` 也继续保留源字段。批次入口把补齐审批字段的模型交回调用方。
