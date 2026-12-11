@@ -260,8 +260,8 @@ test("approval CSV matches exact typed keys and preserves definitions across per
   const { http, database } = await openApi(t, commands.db);
   const json = jsonReader(commands.release);
   const expected = new Map([
-    ["Application/Typed.Read", [true, false, false]],
     ["Delegated/Typed.Read", [false, true, true]],
+    ["Application/Retired.Read", [true, true, null]],
     ["Application/Disabled.Read", [false, true, false]],
     ["Application/Unique.Read", [false, false, true]],
     ["Application/Other.Read", [true, true, false]],
@@ -312,7 +312,7 @@ test("approval CSV matches exact typed keys and preserves definitions across per
   assert.deepEqual(
     new Map(detail.allDefinitions.map((d) => [d.permissionType, approvals(d)])),
     new Map([
-      ["Application", [true, false, false]],
+      ["Application", unknown],
       ["Delegated", [false, true, true]],
     ]),
   );
@@ -327,9 +327,7 @@ test("approval CSV matches exact typed keys and preserves definitions across per
     });
   assertReuse(JSON.parse((await commands.import()).stdout));
   await writeCsv(
-    rows.map((row) =>
-      row.endsWith(",TRUE") ? `${row.slice(0, -4)}FALSE` : row,
-    ),
+    rows.map((row) => row.replace(/,DEPRECATED,FALSE$/, ",DEPRECATED,")),
   );
   assertReuse(JSON.parse((await commands.import()).stdout));
   await commands.export();
@@ -340,10 +338,9 @@ test("approval CSV matches exact typed keys and preserves definitions across per
   assert.deepEqual((await readdir(commands.release)).sort(), firstFiles);
 
   const editedRows = rows.map((row) =>
-    row.replace(
-      "Unique.Read,Application,,,YES",
-      "Unique.Read,Application,YES,,YES",
-    ),
+    row.startsWith('"Typed.Read",Application,')
+      ? `${row.slice(0, -4)}FALSE`
+      : row,
   );
   await writeCsv([...editedRows, '"unterminated']);
   await assert.rejects(commands.import(), { code: 1 });
@@ -358,12 +355,8 @@ test("approval CSV matches exact typed keys and preserves definitions across per
       .total,
     2,
   );
-  assert.deepEqual(
-    approvals(
-      (await http.detail(firstResource, "Unique.Read")).allDefinitions[0],
-    ),
-    [false, false, true],
-  );
+  const afterFailure = await http.detail(firstResource, "Typed.Read");
+  assert.deepEqual(afterFailure.allDefinitions, detail.allDefinitions);
 
   await writeCsv(editedRows);
   const changed = JSON.parse((await commands.import()).stdout);
@@ -378,13 +371,17 @@ test("approval CSV matches exact typed keys and preserves definitions across per
     ...before.get(secondResource),
     reused: true,
   });
-  const updated = await http.detail(firstResource, "Unique.Read");
-  assert.deepEqual(approvals(updated.allDefinitions[0]), [true, false, true]);
+  const updated = await http.detail(firstResource, "Typed.Read");
+  const application = updated.allDefinitions.find(
+    (definition) => definition.permissionType === "Application",
+  );
+  assert.equal(application.isEnabled, true);
+  assert.deepEqual(approvals(application), [true, false, false]);
   assert.equal(updated.source.sha256, resources[0].sha256);
   await commands.export();
   await commands.verify();
   await json.refresh();
-  assertReaderParity(updated, await json.detail(firstResource, "Unique.Read"));
+  assertReaderParity(updated, await json.detail(firstResource, "Typed.Read"));
 });
 
 async function seedLegacyCatalog(path) {
@@ -506,11 +503,11 @@ test("the opt-in example CSV publishes all three commercial catalogs with HTTP a
   const samples = [
     [graph, "Mail.Read", "Application", [true, true, true]],
     [graph, "Mail.Read", "Delegated", [false, false, false]],
-    [graph, "Contracts.Read.All", "Application", unknown],
+    [graph, "Contracts.Read.All", "Application", [false, true, null]],
     [graph, "Sites.Read.All", "Application", unknown],
     [sharePoint, "Sites.Read.All", "Application", unknown],
     [powerBi, "Tenant.Read.All", "Application", [true, true, true]],
-    [sharePoint, "Project.Read", "Delegated", [false, false, false]],
+    [sharePoint, "Project.Read", "Delegated", unknown],
   ];
   for (const [id, value, type, expected] of samples) {
     const detail = await http.detail(id, value);

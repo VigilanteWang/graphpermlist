@@ -36,6 +36,8 @@
 - **Chromium**。放行本地 Chromium 进程后，`PERMISSIONS_OUTPUT_NAME=Commercial npm run test:browser` 通过默认清单的 42 项，另以隔离清单分别通过单 resource 和第四个 resource 用例。验证 Vite 和本地 SPFx 宿主、旧 schema 拒绝及 schema 6 回退。筛选测试曾因返回后焦点恢复与清空搜索重叠而超时，加入焦点断言后定向复跑 5 次及完整回归均通过。
 - **本地包**。`PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 和产物依赖检查通过。`unzip -tq` 与包内 XML 检查通过，`graph-permissions-explorer.sppkg` 版本为 `1.3.0.0`，含一个 Web Part。solution 与组件 ID 沿用第一步，CSV parser 留在 Node 输入模块。
 - **交接**。新增和修改的程序源码已核对文件头、TSDoc/JSDoc、关键逻辑、术语和说明准确性。正式 CSV 的格式及覆盖率待取得文件后核验，真实 SharePoint 页面运行待授权。#26 可在同一分支使用本阶段的三项审批字段。
+- **JSON 命令复调**。`export:json` 和 `verify:json` 复用已编译的目录包，首次运行或修改目录源码后执行 `npm run build:catalog-core`。VS Code 的 `Rebuild Catalog` 在导出前执行该编译。无参数 `npm run verify:json` 已通过默认发布目录的校验。隔离目录使用 `--output` 导出和校验也通过，两次均读到 1,917 条 definitions。显式传入空目录参数仍返回用法错误。
+- **审批规则复调**。仅 `depreciated=TRUE` 停用整行审批。`ownerApproval=DEPRECATED` 只将 Owner 审批设为 `null`。回归验证 `depreciated` 从 `FALSE` 改为空白时，SQLite 复用活动版本，JSON 发布内容不变。`npm run typecheck` 和 `npm run build:api` 通过。清空继承的本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= node --test tests/*.test.mjs`，128 项通过，审批测试单独显式选用夹具和样例。用样例和隔离输出重跑 JSON 导出与校验，1,917 条 definitions 中有 8 条仅 Owner 为 `null`、45 条三项均为 `null`。禁用数和 RSC 排除数分别为 4 和 60。
 
 ## Stages and workflow
 

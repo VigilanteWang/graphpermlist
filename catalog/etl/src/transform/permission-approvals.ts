@@ -33,15 +33,15 @@ function approvalKey(value: string, type: string): string {
   return JSON.stringify([value, type]);
 }
 
-/** 归整 CSV 的各行。停用标记来自 Owner 列，最后一列不参与推导。 */
+/** 归整 CSV 的各行。depreciated 控制整行审批是否可用，Owner 的 DEPRECATED 只影响 Owner 审批。 */
 function indexRows(
   records: readonly CatalogApprovalCsvRow[],
   warn: Warn,
 ): Map<string, ApprovalRow[]> {
   const rows = new Map<string, ApprovalRow[]>();
   for (const { fields, line } of records) {
-    const [value, type, dp, security, owner] = fields.map((field) =>
-      field.trim(),
+    const [value, type, dp, security, owner, depreciated] = fields.map(
+      (field) => field.trim(),
     );
     const key = approvalKey(value, type);
     if (!value || (type !== "Application" && type !== "Delegated")) {
@@ -55,11 +55,11 @@ function indexRows(
       (owner === "YES" || owner === "PRE-APPROVED" || owner === "DEPRECATED");
     if (!valid) {
       warn(`Warning: Invalid approval values for ${key} at CSV line ${line}.`);
-    } else if (owner !== "DEPRECATED") {
+    } else if (depreciated !== "TRUE") {
       approvals = {
         DPApprovalRequired: dp === "YES",
         securityApprovalRequired: security === "YES",
-        OwnerApprovalRequired: owner === "YES",
+        OwnerApprovalRequired: owner === "DEPRECATED" ? null : owner === "YES",
       };
     }
     const match = { line, approvals };

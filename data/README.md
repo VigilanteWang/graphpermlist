@@ -116,11 +116,11 @@ npm run prepare:data
 
 ## 6. 导出并校验 JSON
 
-确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单，并检查可选的 `PERMISSIONS_APPROVALS_CSV`。若 shell 仍设置旧路径，可取消相应变量，让命令使用 `.env`。从仓库根目录执行以下命令即可离线生成并校验发布物。
+确认 `.env` 的 `PERMISSIONS_CONFIG` 指向刚核对的清单，并检查可选的 `PERMISSIONS_APPROVALS_CSV`。若 shell 仍设置旧路径，可取消相应变量，让命令使用 `.env`。首次运行或修改目录源码后，先在仓库根目录执行 `npm run build:catalog-core`，再离线生成并校验发布物。
 
 ```sh
 npm run export:json
-npm run verify:json -- --output ./release/permissions/catalog
+npm run verify:json
 ```
 
 默认发布目录 `release/permissions/catalog/` 中有 schema 6 的 `current.json` 和 `catalog-<version>.json`。前者记录快照文件名及文件字节摘要，后者存放已分类的目录数据和每条 definition 的三项审批值。上一级的 `release/permissions/source.json` 可作为 SharePoint 的选源配置。校验通过时，命令会输出文件名、大小、SHA-256 和定义数量。
@@ -150,8 +150,8 @@ permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
 | -- | ---------- |
 | `permValue`、`permLevel` | 按区分大小写的组合键精确匹配。Application 对应目录收录的 `appRoles`，Delegated 对应 `oauth2PermissionScopes`。在所选清单的全部 resource 间匹配，含已禁用的普通 definitions。 |
 | `dpApproval`、`securityApproval` | `YES` 映射为 `true`，空白映射为 `false`。 |
-| `ownerApproval` | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 让三项均为 `null`。 |
-| `depreciated` | 保留输入拼写，匹配和审批计算均忽略该列。 |
+| `ownerApproval` | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 仅将 Owner 审批设为 `null`。 |
+| `depreciated` | 保留输入拼写。仅 `TRUE` 停用该行审批，三项均为 `null`。definition 的启用状态仍以源 JSON 为准。 |
 
 匹配键和审批值两端的空白字符会被移除，大小写保留。CSV 缺行时，三项审批值均为 `null`。CSV 组合键重复、同一组合键命中多条源 definition 或审批取值未定义时，受影响 definitions 的三项均为 `null`，命令输出英文 warning 并继续处理其他 definitions。
 
@@ -161,7 +161,7 @@ permValue,permLevel,dpApproval,securityApproval,ownerApproval,depreciated
 PERMISSIONS_APPROVALS_CSV=./data/commercial/permission-approvals.example.csv
 ```
 
-默认三份源数据更新后，可用下列命令重新生成示例。生成器按固定种子抽取少量唯一匹配的定义标为 `DEPRECATED`，另选一条保留有效 owner 审批值并填写 `depreciated=TRUE`，用来验证该列不影响审批结果。
+默认三份源数据更新后，可用下列命令重新生成示例。生成器按固定种子抽取少量唯一匹配的定义，把 Owner 审批标为 `DEPRECATED`，另选一条保留有效 Owner 审批值并设置 `depreciated=TRUE`，用于验证两种标记的作用范围。
 
 ```sh
 npm run build:catalog-core

@@ -108,7 +108,7 @@ if (sampleKeys.length !== 9) {
     "Expected at least nine unique enabled commercial permissions.",
   );
 }
-// 第九条单独用于测试保留的输入列，ownerApproval 仍使用正常的模拟值。
+// 前八条仅将 Owner 审批标为不可用。第九条保留正常 Owner 值，用 depreciated 停用整行审批。
 const depreciatedKey = sampleKeys.pop();
 const deprecatedKeys = new Set(sampleKeys);
 const rows = unique

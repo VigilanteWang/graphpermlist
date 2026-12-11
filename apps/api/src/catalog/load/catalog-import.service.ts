@@ -131,7 +131,7 @@ export class CatalogImportService {
       resourceId,
       active: true,
     });
-    // 复用基于源文件、分类和有效审批。只更改被忽略的 CSV 列不会生成新快照。
+    // 复用基于源文件、分类和有效审批。CSV 修改后若结果相同，继续使用原快照。
     if (
       active?.source.sha256 === sha256 &&
       active.classificationHash === classificationHash &&

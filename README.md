@@ -32,11 +32,11 @@ npm run start:api
 
 ### JSON 模式
 
-网站直接读取静态快照，只需启动 Vite。以下命令依次生成和校验 schema 6 快照，再以 `vscode-json` 模式启动网站。
+网站直接读取静态快照，只需启动 Vite。首次运行或修改目录源码后，先执行 `npm run build:catalog-core`。以下命令依次生成和校验 schema 6 快照，再以 `vscode-json` 模式启动网站。
 
 ```sh
 npm run export:json
-npm run verify:json -- --output ./release/permissions/catalog
+npm run verify:json
 VITE_CATALOG_SOURCE=json VITE_API_BASE_URL= VITE_CATALOG_MANIFEST_PATH=/current.json \
   npm run dev -w @graph/web -- --mode vscode-json
 ```

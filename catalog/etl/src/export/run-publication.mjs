@@ -12,9 +12,9 @@ const SHAREPOINT_RELEASE_DIRECTORY = fileURLToPath(
   new URL("../../../../release/permissions/", import.meta.url),
 );
 const USAGE =
-  "Usage: catalog-json export [--output <directory>] [--generated-at <ISO UTC>] | verify --output <directory>";
+  "Usage: catalog-json export [--output <directory>] [--generated-at <ISO UTC>] | verify [--output <directory>]";
 
-/** 命令行主函数。无参数导出生成 SharePoint 发布目录，显式 --output 直接指定快照目录。 */
+/** 命令行主函数。导出和校验共用默认发布目录，显式 --output 可指定快照目录。 */
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -22,13 +22,9 @@ async function main() {
     options: { output: { type: "string" }, "generated-at": { type: "string" } },
   });
   const specifiedTime = values["generated-at"];
-  const output =
-    values.output ??
-    (command === "export"
-      ? join(SHAREPOINT_RELEASE_DIRECTORY, "catalog")
-      : undefined);
+  const output = values.output ?? join(SHAREPOINT_RELEASE_DIRECTORY, "catalog");
   if (
-    !output?.trim() ||
+    !output.trim() ||
     (command !== "export" && command !== "verify") ||
     (specifiedTime !== undefined &&
       (command !== "export" || !isIsoUtcTimestamp(specifiedTime)))
