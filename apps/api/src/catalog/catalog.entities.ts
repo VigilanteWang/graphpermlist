@@ -59,10 +59,12 @@ export class CatalogDefinition {
   @Column("text") family!: string;
   // TypeORM 把对象转成 JSON 文本存入一列，查询时再读成对象供列表和详情使用。
   @Column("simple-json") definition!: DefinitionFields;
-  @Column("boolean", { nullable: true }) DPApprovalRequired!: boolean | null;
-  @Column("boolean", { nullable: true }) securityApprovalRequired!:
-    boolean | null;
-  @Column("boolean", { nullable: true }) OwnerApprovalRequired!: boolean | null;
+  // 实体属性使用 camelCase，并映射到已迁移的 SQLite 列。
+  @Column("boolean", { name: "DPApprovalRequired", nullable: true })
+  dpApprovalRequired!: boolean | null;
+  @Column("boolean", { nullable: true }) securityApprovalRequired!: boolean | null;
+  @Column("boolean", { name: "OwnerApprovalRequired", nullable: true })
+  ownerApprovalRequired!: boolean | null;
   // 保存源定义中允许保留的字段，例如 appRole 的 origin 和 allowedMemberTypes。
   @Column("simple-json")
   rawDefinition!: CatalogEntryWithRawFields["rawDefinition"];

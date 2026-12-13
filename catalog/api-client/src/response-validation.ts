@@ -114,9 +114,9 @@ function definition(value: unknown): PermissionDefinition {
     title: text(item.title),
     description: text(item.description),
     adminConsentRequired: boolean(item.adminConsentRequired),
-    DPApprovalRequired: approval(item.DPApprovalRequired),
+    dpApprovalRequired: approval(item.dpApprovalRequired),
     securityApprovalRequired: approval(item.securityApprovalRequired),
-    OwnerApprovalRequired: approval(item.OwnerApprovalRequired),
+    ownerApprovalRequired: approval(item.ownerApprovalRequired),
   };
   if (permissionType(item.permissionType) === "Application") {
     requireValue(base.adminConsentRequired);

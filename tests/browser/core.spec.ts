@@ -23,9 +23,9 @@ test("compiled core ESM runs in Chromium without Node or host globals", async ({
           title: "Synthetic title",
           description: "Synthetic description",
           adminConsentRequired: true,
-          DPApprovalRequired: null,
+          dpApprovalRequired: null,
           securityApprovalRequired: null,
-          OwnerApprovalRequired: null,
+          ownerApprovalRequired: null,
         },
       },
     ];

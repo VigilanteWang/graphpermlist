@@ -20,7 +20,8 @@ flowchart TD
     F --> G["loadPermissionsSources() 附上 manifest 配置，返回数组"]
     H[/"可选审批 CSV"/] --> I["loadApprovalCsv() 读取并解析 CSV"]
     I --> J["CSV parser 检查记录列数是否与表头一致"]
-    J --> K["按表头定位六个字段，返回审批记录数组"]
+    J --> K["getColumnIndexes() 按给定字段顺序确定列索引"]
+    K --> L["按列索引从每行取值，返回审批记录数组"]
 ```
 
 ## 示例：一个 Graph resource，两条 `Mail.Read` definition
@@ -158,9 +159,14 @@ return resourceEntries.map((entry) => {
 
 [`validateClassification()`](extract-tools.cjs#L67) 在读取 permission 源文件之前校验规则。省略 `classification` 表示使用默认 family 浏览。`{ "mode": "graph" }` 只适用于 Microsoft Graph 的公开 Resource App ID，并且这个对象只能有 `mode` 字段。
 
-`custom-categories` 需要规则版本和 category 列表。`categories[].families` 声明 family 映射，可选的 `exactMatches` 声明完整 value 特例。特例包含 `value`、目标 `category` 和可选的输出 `family`。目标须为该 resource 声明的 category 或内置的 `uncategorized`。同一个 family 和同一个完整 value 在各自的规则表中只能配置一次。 [清单填写示例](../../../../data/README.md#登记已审查的新-resource)
+`custom-categories` 用 `categories[].families` 指定每个 category 包含哪些 family。要为某条 permission 手动指定 family，就用 `exactMatches` 按全名匹配。例如，`value` 填 `Mail.Send`，`family` 填 `Mail sending`。省略 `family` 时，本例仍用默认的 `Mail`。[清单填写示例](../../../../data/README.md#登记已审查的新-resource)
 
-只靠特例接收 permission 的 category 可以省略 `families` 或填 `[]`。校验时先把这些 category 放入 `categoriesNeedingExactMatch`，每遇到一条通过校验的特例，就移除其目标 category。遍历结束后，集合里还有 category 就拒绝清单。这个检查只判断规则是否指向 category。实际有没有 permission 命中，由 Transform 逐条建模时确定。
+`custom-categories` 的校验规则包括：
+
+- 必须有 `version` 和至少一个 category。
+- 同一个 family 只能列在一个 category 的 `families` 里，且不能重复。同一个 permission 全名在 `exactMatches` 中也只能出现一次。
+- 每条 `exactMatches` 规则都要指定目标 `category`。它必须是该 resource 已声明的 category 或 `uncategorized`。
+- category 的 `families` 为空或省略时，至少要有一条 `exactMatches` 规则指向它。
 
 ### 3. `readJsonInput()` 读字节，`loadFile()` 核对摘要后解析
 
@@ -373,32 +379,34 @@ return inputs;
 
 ### 6. 读取可选审批 CSV
 
-[`loadApprovalCsv()`](approval-csv.cjs#L116) 接收审批 CSV 路径和可选的列名映射 JSON，分别默认读取 `PERMISSIONS_APPROVALS_CSV` 和 `PERMISSIONS_APPROVALS_COLUMN_MAP`。没有路径时返回 `undefined`。本例给 Application 版 `Mail.Read` 提供一条模拟审批，映射使用 `{"dpApproval":"DP Approval"}`。
+[`loadApprovalCsv()`](approval-csv.cjs#L123) 从审批 CSV 的每一行取出六个字段，并按项目规定的顺序交给调用方。下面用 Application 版 `Mail.Read` 演示。第一张表按 CSV 文件里的顺序展示，列索引从 `0` 开始。
 
-```csv
-ownerApproval,permValue,Notes,permLevel,securityApproval,deprecated,DP Approval
-PRE-APPROVED,Mail.Read,"example, ignored",Application,,,YES
+| CSV 列索引 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CSV 表头 | ownerApproval | permValue | Notes | permLevel | securityApproval | deprecated | DP Approval |
+| 数据行 | PRE-APPROVED | Mail.Read | example, ignored | Application | 空字符串 | 空字符串 | YES |
+
+**1. 设置列名映射。** 当 CSV 表头和给定字段的名称不同时，用环境变量 `PERMISSIONS_APPROVALS_COLUMN_MAP` 指定映射。变量的值是一个 JSON 对象，键是给定字段的名称，值是 CSV 里的实际表头。本例把 `dpApproval` 映射到 `DP Approval`。
+
+```bash
+export PERMISSIONS_APPROVALS_COLUMN_MAP='{"dpApproval":"DP Approval"}'
 ```
 
-加载器按 UTF-8 解析 CSV。CSV parser 处理引号、分隔符和空行，并以首条记录的完整列数检查数据行。加载器对每个规定字段定位唯一的实际表头，再按规定顺序从数据行取值。
+**2. 确定要找的表头。** `readColumnNames()` 应用映射，其余字段用原名查找。映射全部应用后，每个给定字段都必须指向不同的表头。[列名映射代码](approval-csv.cjs#L41)
 
-```js
-// approval-csv.cjs 中的 loadApprovalCsv()，节选。
-const indexes = selectColumns(readRecord(header), columnNames);
-return rows.map((row) => {
-  const fields = readRecord(row);
-  return { fields: indexes.map((index) => fields[index]) };
-});
-```
+**3. 把表头名换成列索引。** [`getColumnIndexes()`](approval-csv.cjs#L99) 按给定字段顺序，在 CSV 表头里查找每个名称的位置。每个要找的表头都必须恰好出现一次。索引的**值**是该列在 CSV 里的位置，索引在结果中的**排列顺序**由给定字段决定。
 
-文件无法读取、编码无效、映射无效或 CSV 结构不符时，加载器会抛错。校验通过后，本例返回以下数组。
+| 给定字段（按输出顺序） | 要找的 CSV 表头 | CSV 列索引 | 该行取出的值 |
+| --- | --- | --- | --- |
+| permValue | permValue | 1 | Mail.Read |
+| permLevel | permLevel | 3 | Application |
+| dpApproval | DP Approval | 6 | YES |
+| securityApproval | securityApproval | 4 | 空字符串 |
+| ownerApproval | ownerApproval | 0 | PRE-APPROVED |
+| deprecated | deprecated | 5 | 空字符串 |
 
-```json
-[
-  {
-    "fields": ["Mail.Read", "Application", "YES", "", "PRE-APPROVED", ""]
-  }
-]
-```
+**4. 按列索引从每行取值。** CSV 解析后，每行都是一个数组，可以用列索引取值。索引列表决定取哪六列，以及取值的顺序。
 
-空的 Security 和 `deprecated` 单元格仍是空字符串，`Notes` 未进入数组。CSV parser 仍将引号内的换行视为单元格内容。这份数组与第 5 步的 resource 数组在 [Transform 的批次建模](../transform/README.md#5-匹配审批并写入-definition)中汇合。
+本例按 `[1, 3, 6, 4, 0, 5]` 取值，前两项是 `Mail.Read` 和 `Application`。索引 `2` 对应的 `Notes` 会被跳过。第二张表的最后一列就是输出的 `fields`，空单元格保留为空字符串。[取值代码](approval-csv.cjs#L169)
+
+审批记录数组与第 5 步的 resource 数组在 [Transform 的批次建模](../transform/README.md#5-匹配审批并写入-definition)中汇合。

@@ -8,9 +8,9 @@ import type {
 
 /** 审批值的默认状态，供缺少可信匹配的 definitions 使用。 */
 export const UNKNOWN_APPROVALS: Readonly<PermissionApprovals> = {
-  DPApprovalRequired: null,
+  dpApprovalRequired: null,
   securityApprovalRequired: null,
-  OwnerApprovalRequired: null,
+  ownerApprovalRequired: null,
 };
 
 /** 一条可纳入匹配的 definition 及其公开 resource App ID。 */
@@ -22,28 +22,29 @@ interface DefinitionMatch {
 /** CLI 的英文 warning 输出函数。 */
 type Warn = (message: string) => void;
 
-/** 组合键的编码，保留大小写和类型，并转义 warning 中的控制字符。 */
-function approvalKey(value: string, type: string): string {
-  return JSON.stringify([value, type]);
-}
-
-/** 归整 CSV 的各行。deprecated 控制整行审批是否可用，Owner 的 DEPRECATED 只影响 Owner 审批。 */
+/** 按 permission 名称和类型对 CSV 记录分组，供后续匹配和检查重复。 */
 function indexRows(
   records: readonly CatalogApprovalCsvRow[],
   warn: Warn,
 ): Map<string, Readonly<PermissionApprovals>[]> {
   const rows = new Map<string, Readonly<PermissionApprovals>[]>();
   for (const { fields } of records) {
-    const [value, type, dp, security, owner, deprecated] = fields.map((field) =>
-      field.trim(),
+    // Extract 已按标准表头排好六列，这里去掉字段首尾的空白。
+    const [permValue, permLevel, dp, security, owner, deprecated] = fields.map(
+      (field) => field.trim(),
     );
-    const key = approvalKey(value, type);
-    if (!value || (type !== "Application" && type !== "Delegated")) {
+    // 匹配时保留大小写，用 JSON 编码转义 warning 中的控制字符。
+    const key = JSON.stringify([permValue, permLevel]);
+    if (
+      !permValue ||
+      (permLevel !== "Application" && permLevel !== "Delegated")
+    ) {
       warn(
         `Warning: Invalid approval key ${key}. Expected a non-blank permValue and permLevel of Application or Delegated.`,
       );
       continue;
     }
+    // 审批值无效或 deprecated 为 TRUE 时，三项审批都保留为 null。
     let approvals = UNKNOWN_APPROVALS;
     const invalidFields: string[] = [];
     if (dp !== "YES" && dp !== "") invalidFields.push("dpApproval");
@@ -58,13 +59,14 @@ function indexRows(
         `Warning: Invalid approval values for ${key}: ${invalidFields.join(", ")}.`,
       );
     } else if (deprecated !== "TRUE") {
+      // Owner 的 DEPRECATED 只让 Owner 审批为 null。
       approvals = {
-        DPApprovalRequired: dp === "YES",
+        dpApprovalRequired: dp === "YES",
         securityApprovalRequired: security === "YES",
-        OwnerApprovalRequired: owner === "DEPRECATED" ? null : owner === "YES",
+        ownerApprovalRequired: owner === "DEPRECATED" ? null : owner === "YES",
       };
     }
-    // 组合键有效时，即使审批值无效，这条记录也计入重复次数。
+    // 组合键有效的记录都保留，后续按数组长度判断是否重复。
     const group = rows.get(key);
     if (group) group.push(approvals);
     else rows.set(key, [approvals]);
@@ -79,41 +81,47 @@ export function applyPermissionApprovals(
   warn: Warn,
 ): void {
   const rows = indexRows(csvRows, warn);
-  for (const [key, matches] of rows) {
-    if (matches.length > 1) {
+  for (const [key, csvApprovals] of rows) {
+    if (csvApprovals.length > 1) {
       warn(
-        `Warning: Duplicate approval CSV key ${key} (${matches.length} records).`,
+        `Warning: Duplicate approval CSV key ${key} (${csvApprovals.length} records).`,
       );
     }
   }
 
-  const definitions = new Map<string, DefinitionMatch[]>();
+  const updatedDefinitions = new Map<string, DefinitionMatch[]>();
   for (const {
-    resource: { resourceId, definitions: entries },
+    resource: { resourceId, definitions },
   } of models) {
     // 使用与目录相同的定义集合，包含未启用项及所有选中的 resource。
-    for (const { value, definition } of entries) {
-      const key = approvalKey(value, definition.permissionType);
-      const match = { resourceId, definition };
-      const group = definitions.get(key);
-      if (group) group.push(match);
-      else definitions.set(key, [match]);
+    for (const { value, definition } of definitions) {
+      const key = JSON.stringify([value, definition.permissionType]);
+      // 保留 resourceId 供 warning 显示来源，definition 引用供写回审批。
+      const newMatchEntry = { resourceId, definition };
+
+      // 如果一个permValue+level组合，在不同resource里，就会有多个Entry
+      // 如果已经存了一个key，又找到同名的，push 把当前条目加进去，若该键对应多条 definition，后续就跳过审批写入。
+      const existingEntries = updatedDefinitions.get(key);
+      if (existingEntries) existingEntries.push(newMatchEntry);
+      else updatedDefinitions.set(key, [newMatchEntry]);
     }
   }
 
-  for (const [key, matches] of definitions) {
-    if (matches.length > 1) {
+  for (const [key, newMatchEntries] of updatedDefinitions) {
+    if (newMatchEntries.length > 1) {
+      // Set 只给 warning 中的 resourceId 去重，definition 数量仍按原数组计算。
       const resources = [
-        ...new Set(matches.map(({ resourceId }) => resourceId)),
+        ...new Set(newMatchEntries.map(({ resourceId }) => resourceId)),
       ];
       warn(
-        `Warning: Ambiguous permission definition key ${key} (${matches.length} definitions in resources ${resources.join(", ")}).`,
+        `Warning: Ambiguous permission definition key ${key} (${newMatchEntries.length} definitions in resources ${resources.join(", ")}).`,
       );
       continue;
     }
     const candidates = rows.get(key);
     if (candidates?.length === 1) {
-      Object.assign(matches[0].definition, candidates[0]);
+      // 同一个键在目录和 CSV 中各有一条记录时，通过引用更新原模型中 definition 的三项审批值。
+      Object.assign(newMatchEntries[0].definition, candidates[0]);
     }
   }
 }

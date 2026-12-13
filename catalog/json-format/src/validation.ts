@@ -30,9 +30,9 @@ const LOGICAL_FILENAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,122}\.json$/;
 const CLASSIFICATION_VERSION = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 const CATEGORY = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const APPROVAL_FIELDS = [
-  "DPApprovalRequired",
+  "dpApprovalRequired",
   "securityApprovalRequired",
-  "OwnerApprovalRequired",
+  "ownerApprovalRequired",
 ];
 const DEFINITION_FIELDS = [
   "id",

@@ -43,6 +43,8 @@
 - **审批 CSV 诊断调整**。Extract 取消源行号计算，只返回按规定顺序排列的六个字段。重复键 warning 显示组合键和记录数，无效审批值 warning 显示组合键和无效字段名。列数错误使用固定英文提示，保留严格校验。[Excel 排查步骤](../data/README.md#permission-approvals-csv)
 - **诊断验收**。使用 Node 22.16.0、npm 10.9.2，`npm run typecheck` 和 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test` 通过，131 项 Node 测试全部通过。隔离副本执行 `npm ci --no-audit --no-fund`、`npm run prepare:data`、`npm run build:catalog-core`、`npm run build:api`、`npm run db:migrate`、`npm run import:data`、`npm run export:json` 和 `npm run verify:json`。同一份带别名、重排和跨行 CRLF 备注的模拟 CSV 在三个入口产生相同的 warning。SQLite 与 JSON 的 1,917 条 definitions 三项审批逐条一致，重复键及无效审批值对应的 definitions 保留，三项均为 `null`。用 shell 选用等价六列 CSV 后复用三个 SQLite 活动版本，JSON 指针相同。追加列数错误后，三个入口均以退出码 1 返回同一诊断，保留原 `.env`、准备目录、SQLite 版本和 JSON 指针。正式审批 CSV 和真实 SharePoint 运行待验证。#25 的诊断验收说明待授权后同步。
 
+- **审批字段命名**。共享契约、HTTP 和 JSON schema 6 使用 `dpApprovalRequired`、`securityApprovalRequired`、`ownerApprovalRequired`。TypeORM 将属性映射到已有 SQLite 列，旧版字段名的 JSON 快照需重新导出。已核对修改处的中文注释及英文领域术语。`npm run typecheck` 通过。覆盖本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' node --test tests/*.test.mjs`，131 项通过。运行 `npm run test:browser -- tests/browser/core.spec.ts tests/browser/json-client.spec.ts`，3 项 Chromium 测试通过，覆盖共享目录模块、HTTP 与 JSON 浏览一致性和快照回退。真实 SharePoint 运行待验证。
+
 ## Stages and workflow
 
 | V1 阶段 | 合并记录 | 交付与证据 |

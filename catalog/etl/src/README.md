@@ -60,9 +60,9 @@ flowchart TD
 
    ```json
    {
-     "DPApprovalRequired": true,
+     "dpApprovalRequired": true,
      "securityApprovalRequired": false,
-     "OwnerApprovalRequired": false
+     "ownerApprovalRequired": false
    }
    ```
 

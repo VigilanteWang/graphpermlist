@@ -108,14 +108,14 @@ export class CatalogImportService {
       const {
         permissionType,
         id,
-        DPApprovalRequired,
+        dpApprovalRequired,
         securityApprovalRequired,
-        OwnerApprovalRequired,
+        ownerApprovalRequired,
       } = definition;
       const approvals = [
-        DPApprovalRequired,
+        dpApprovalRequired,
         securityApprovalRequired,
-        OwnerApprovalRequired,
+        ownerApprovalRequired,
       ];
       return approvals.every((approval) => approval === null)
         ? []
@@ -182,9 +182,9 @@ export class CatalogImportService {
           .slice(offset, offset + 50)
           .map(({ definition, ...entry }) => {
             const {
-              DPApprovalRequired,
+              dpApprovalRequired,
               securityApprovalRequired,
-              OwnerApprovalRequired,
+              ownerApprovalRequired,
               ...fields
             } = definition;
             return {
@@ -193,9 +193,9 @@ export class CatalogImportService {
               permissionType: fields.permissionType,
               id: fields.id,
               definition: fields,
-              DPApprovalRequired,
+              dpApprovalRequired,
               securityApprovalRequired,
-              OwnerApprovalRequired,
+              ownerApprovalRequired,
             };
           }),
       );

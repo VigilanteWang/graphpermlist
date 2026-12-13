@@ -193,9 +193,9 @@ for (const raw of data.oauth2PermissionScopes) {
       "title": "Read all users' full profiles",
       "permissionType": "Application",
       "adminConsentRequired": true,
-      "DPApprovalRequired": null,
+      "dpApprovalRequired": null,
       "securityApprovalRequired": null,
-      "OwnerApprovalRequired": null,
+      "ownerApprovalRequired": null,
     },
     "rawDefinition": {
       "allowedMemberTypes": ["Application"],
@@ -214,9 +214,9 @@ for (const raw of data.oauth2PermissionScopes) {
       "adminConsentRequired": true,
       "consentType": "Admin",
       "userConsentTitle": "Read all users' full profiles",
-      "DPApprovalRequired": null,
+      "dpApprovalRequired": null,
       "securityApprovalRequired": null,
-      "OwnerApprovalRequired": null,
+      "ownerApprovalRequired": null,
     },
     "rawDefinition": {
       "type": "Admin",
@@ -300,6 +300,8 @@ return {
 
 ### 5. 匹配审批并写入 definition
 
+逐步查看每次处理后变量、`Map` 和原模型里的数据，见[审批匹配的数据变化](guides/permission-approvals.md)。
+
 [`buildCatalogBatch()`](build-model.ts#L72) 收齐所有 resource 的模型后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L76)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。
 
 #### 整理 CSV 记录
@@ -335,18 +337,18 @@ User.Read.All,Application,YES,,PRE-APPROVED,
     "value": "User.Read.All",
     "definition": {
       "permissionType": "Application",
-      "DPApprovalRequired": true,
+      "dpApprovalRequired": true,
       "securityApprovalRequired": false,
-      "OwnerApprovalRequired": false
+      "ownerApprovalRequired": false
     }
   },
   {
     "value": "User.Read.All",
     "definition": {
       "permissionType": "Delegated",
-      "DPApprovalRequired": null,
+      "dpApprovalRequired": null,
       "securityApprovalRequired": null,
-      "OwnerApprovalRequired": null
+      "ownerApprovalRequired": null
     }
   }
 ]

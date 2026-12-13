@@ -9,9 +9,9 @@ export interface CatalogCategoryMetadata {
 }
 /** 公司的三类审批要求。true 需要审批、false 无需审批、null 表示信息不可用。 */
 export interface PermissionApprovals {
-  DPApprovalRequired: boolean | null;
+  dpApprovalRequired: boolean | null;
   securityApprovalRequired: boolean | null;
-  OwnerApprovalRequired: boolean | null;
+  ownerApprovalRequired: boolean | null;
 }
 /** ETL 中一条已解析的审批输入，按规定顺序保存六个字段。 */
 export interface CatalogApprovalCsvRow {

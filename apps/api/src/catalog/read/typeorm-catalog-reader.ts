@@ -67,9 +67,9 @@ function parseStoredDefinition(row: StoredDefinition): PermissionDefinition {
     title: value.title,
     description: value.description,
     adminConsentRequired: value.adminConsentRequired,
-    DPApprovalRequired: parseStoredApproval(row.DPApprovalRequired),
+    dpApprovalRequired: parseStoredApproval(row.dpApprovalRequired),
     securityApprovalRequired: parseStoredApproval(row.securityApprovalRequired),
-    OwnerApprovalRequired: parseStoredApproval(row.OwnerApprovalRequired),
+    ownerApprovalRequired: parseStoredApproval(row.ownerApprovalRequired),
   };
   if (
     "permissionType" in value &&
@@ -340,9 +340,9 @@ export class TypeOrmCatalogReader implements CatalogReader {
       .addSelect("entry.category", "category")
       .addSelect("entry.family", "family")
       .addSelect("entry.definition", "definition")
-      .addSelect("entry.DPApprovalRequired", "DPApprovalRequired")
+      .addSelect("entry.dpApprovalRequired", "dpApprovalRequired")
       .addSelect("entry.securityApprovalRequired", "securityApprovalRequired")
-      .addSelect("entry.OwnerApprovalRequired", "OwnerApprovalRequired")
+      .addSelect("entry.ownerApprovalRequired", "ownerApprovalRequired")
       .getRawMany<StoredDefinition>();
     // 规范化字段与审批列合并为 API 模型。rawDefinition 只供源数据追溯。
     return rows.map((row) => ({

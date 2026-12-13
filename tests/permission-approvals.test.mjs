@@ -36,9 +36,9 @@ const exec = promisify(execFile);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const generatedAt = "2026-12-10T00:00:00.000Z";
 const fields = [
-  "DPApprovalRequired",
+  "dpApprovalRequired",
   "securityApprovalRequired",
-  "OwnerApprovalRequired",
+  "ownerApprovalRequired",
 ];
 const unknown = [null, null, null];
 const header =
@@ -752,8 +752,9 @@ test("migration preserves a pre-approval SQLite version and fills its approval c
     [],
   );
   const { database, http } = await openApi(t, commands.db);
+  const approvalColumns = fields.map((field) => `${field} AS ${field}`);
   const [row] = await database.query(
-    `SELECT versionId, definition, ${fields.join(", ")} FROM catalog_definition`,
+    `SELECT versionId, definition, ${approvalColumns.join(", ")} FROM catalog_definition`,
   );
   assert.deepEqual(approvals(row), unknown);
   assert.equal(row.versionId, "legacy");

@@ -38,9 +38,9 @@ function application(id, enabled = true) {
       title: rawDefinition.displayName,
       description: rawDefinition.description,
       adminConsentRequired: true,
-      DPApprovalRequired: true,
+      dpApprovalRequired: true,
       securityApprovalRequired: false,
-      OwnerApprovalRequired: true,
+      ownerApprovalRequired: true,
     },
   };
 }
@@ -69,9 +69,9 @@ function delegated() {
       userConsentTitle: rawDefinition.userConsentDisplayName,
       userConsentDescription: rawDefinition.userConsentDescription,
       adminConsentRequired: false,
-      DPApprovalRequired: null,
+      dpApprovalRequired: null,
       securityApprovalRequired: null,
-      OwnerApprovalRequired: null,
+      ownerApprovalRequired: null,
     },
   };
 }
@@ -488,10 +488,10 @@ test("JSON client rejects invalid snapshot structures even when their digest mat
       "unsupported-schema",
     ],
     ...[
-      "DPApprovalRequired",
-      "securityApprovalRequired",
-      "OwnerApprovalRequired",
-    ].flatMap((field) => [
+      ["dpApprovalRequired", "DPApprovalRequired"],
+      ["securityApprovalRequired", "SecurityApprovalRequired"],
+      ["ownerApprovalRequired", "OwnerApprovalRequired"],
+    ].flatMap(([field, wrongCase]) => [
       [
         `missing ${field}`,
         (_, __, entry) => {
@@ -507,10 +507,6 @@ test("JSON client rejects invalid snapshot structures even when their digest mat
       [
         `incorrect casing for ${field}`,
         (_, __, entry) => {
-          const wrongCase =
-            field === "securityApprovalRequired"
-              ? "SecurityApprovalRequired"
-              : field.toLowerCase();
           entry.definition[wrongCase] = entry.definition[field];
           delete entry.definition[field];
         },

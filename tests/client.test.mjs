@@ -16,9 +16,9 @@ const definition = {
   title: "Read",
   description: "Read example",
   adminConsentRequired: true,
-  DPApprovalRequired: false,
+  dpApprovalRequired: false,
   securityApprovalRequired: true,
-  OwnerApprovalRequired: null,
+  ownerApprovalRequired: null,
 };
 const row = {
   resourceId: "example",
@@ -198,9 +198,9 @@ test("client checks success bodies for every query and nested definition", async
     /Invalid catalog API response/,
   );
   for (const [field, wrongCase] of [
-    ["DPApprovalRequired", "dpApprovalRequired"],
+    ["dpApprovalRequired", "DPApprovalRequired"],
     ["securityApprovalRequired", "SecurityApprovalRequired"],
-    ["OwnerApprovalRequired", "ownerApprovalRequired"],
+    ["ownerApprovalRequired", "OwnerApprovalRequired"],
   ]) {
     for (const value of [undefined, 0, "false"]) {
       const payload = structuredClone(responses[3]);

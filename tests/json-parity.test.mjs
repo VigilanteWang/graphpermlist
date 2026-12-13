@@ -288,9 +288,9 @@ test("versioned offline export matches the source, SQLite rows and all four HTTP
           family,
           definition,
           rawDefinition,
-          DPApprovalRequired,
+          dpApprovalRequired,
           securityApprovalRequired,
-          OwnerApprovalRequired,
+          ownerApprovalRequired,
         }) => [
           identity(permissionType, id),
           {
@@ -300,9 +300,9 @@ test("versioned offline export matches the source, SQLite rows and all four HTTP
             rawDefinition,
             definition: {
               ...definition,
-              DPApprovalRequired,
+              dpApprovalRequired,
               securityApprovalRequired,
-              OwnerApprovalRequired,
+              ownerApprovalRequired,
             },
           },
         ],
