@@ -49,7 +49,7 @@ flowchart TD
 
 ### 1. 从 Extract 结果中取出一个 resource
 
-[`buildCatalogBatch()`](build-model.ts#L72) 遍历 [Extract 返回的 resource 数组](../extract/README.md)，每次把一个 resource 交给 [`buildCatalogModel()`](build-model.ts#L97)。`data` 提供这次要整理的权限，`classification` 说明用哪套规则来分组。清单还可以提供 `displayName`，省略时沿用源文件里的显示名称。
+[`buildCatalogBatch()`](build-model.ts#L72) 遍历 [Extract 返回的 resource 数组](../extract/README.md)，每次把一个 resource 交给 [`buildCatalogModel()`](build-model.ts#L91)。`data` 提供这次要整理的权限。Extract 和 Transform 共用 [`CatalogModelOptions`](../../../../common/contracts/src/catalog-model.ts#L123)。`classification` 选择分类规则，`displayName` 覆盖目录中的 resource 显示名称。省略 `displayName` 时沿用源文件里的名称。
 
 下面取 Microsoft Graph 中的两条 definition，GUID 分别简写为 `app-role-id` 和 `scope-id`，scope 的 consent 描述也做了简写。
 
@@ -145,7 +145,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
 
 ### 3. 整理两种 definition，同时收集导航
 
-页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。[`buildCatalogModel()`](build-model.ts#L97) 先整理 appRole，再整理每条 scope。
+页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。[`buildCatalogModel()`](build-model.ts#L91) 先整理 appRole，再整理每条 scope。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，节选。
@@ -230,7 +230,7 @@ for (const raw of data.oauth2PermissionScopes) {
 
 源文件没变，目录分类也可能变。例如把 `User.Read.All` 移到另一个 category，权限的定义还是原来的，读者却要到另一处找它。为了识别这种变化，调用方用 SHA-256 计算分类摘要 `classificationHash`。SQLite 导入会用分类摘要、源文件摘要和其他信息判断能否复用当前版本。 [SQLite 版本复用](../../../../apps/api/src/catalog/load/catalog-import.service.ts#L101)
 
-要让摘要反映每条权限的实际归属，[`addDefinition()`](build-model.ts#L112) 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。
+要让摘要反映每条权限的实际归属，[`addDefinition()`](build-model.ts#L106) 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。
 
 同一轮遍历也会收集页面导航用的分组。本例两条 `User.Read.All` 都归到 `entra` 下的 `User`，因此摘要输入保留两条归属，页面导航只保留一组。
 
@@ -249,7 +249,7 @@ for (const raw of data.oauth2PermissionScopes) {
 
 ### 4. 返回 `CatalogModel`
 
-[`buildCatalogModel()`](build-model.ts#L97) 把一个 resource 的结果交回批次。这个阶段的审批字段仍是初始值，等第 5 步补齐。模型分两部分。
+[`buildCatalogModel()`](build-model.ts#L91) 把一个 resource 的结果交回批次。这个阶段的审批字段仍是初始值，等第 5 步补齐。模型分两部分。
 
 - **`resource` 是可浏览的目录内容。** `resourceId` 来自源文件的 App ID。只输出实际用到的 category 和 family，再附上全部普通 definitions。
 - **外层字段告诉调用方怎样使用这份内容。** `browseMode` 决定浏览从哪一级开始。`excludedRscCount` 记录有多少条 RSC 留在普通目录之外。本例没有 RSC，所以为 `0`。`classificationVersion` 和 `classificationInput` 用于记录分类版本和计算摘要。

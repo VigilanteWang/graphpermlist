@@ -45,6 +45,13 @@
 
 - **审批字段命名**。共享契约、HTTP 和 JSON schema 6 使用 `dpApprovalRequired`、`securityApprovalRequired`、`ownerApprovalRequired`。TypeORM 将属性映射到已有 SQLite 列，旧版字段名的 JSON 快照需重新导出。已核对修改处的中文注释及英文领域术语。`npm run typecheck` 通过。覆盖本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' node --test tests/*.test.mjs`，131 项通过。运行 `npm run test:browser -- tests/browser/core.spec.ts tests/browser/json-client.spec.ts`，3 项 Chromium 测试通过，覆盖共享目录模块、HTTP 与 JSON 浏览一致性和快照回退。真实 SharePoint 运行待验证。
 
+## 目录类型复用
+
+基于 PR #28 的 `326803b` 在隔离副本完成验证后，将重构应用到当前工作树。Extract 和 Transform 共用建模选项及源文件引用，目录条目和聚合行共用 category/family，三组原始 permission 共用 GUID、value 和启用状态，首页直接复用 resource 卡片的 props。
+
+- **本地构建与回归。** Node 22.16.0、npm 10.9.2 下，`npm ci --offline --no-audit --no-fund`、`npm run typecheck`、`PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 和构建后执行的 `npm test --ignore-scripts` 通过。131 项 Node 测试通过，覆盖 SQLite、HTTP、JSON 与审批结果。Chromium 的 4 项定向检查通过，覆盖 Vite、生产网站 API/JSON 两种模式和本地 SPFx 首页。
+- **快照与本地包。** 基线和重构版使用默认清单、仓库审批样例和固定生成时间 `2026-12-10T00:00:00.000Z` 分别执行 `export:json` 和 `verify:json`。两个目录中的 `current.json` 与快照逐字节一致，均有 1,917 条 definitions、4 条禁用、60 条 RSC 排除。SPFx 依赖边界和包完整性检查通过，`graph-permissions-explorer.sppkg` 版本为 `1.3.0.0`，包含一个 Web Part。真实 SharePoint 运行待授权验证。
+
 ## Stages and workflow
 
 | V1 阶段 | 合并记录 | 交付与证据 |

@@ -21,7 +21,7 @@ const resourceDescriptions = new Map([
 ]);
 
 /** resource 卡片的概览数据和导航操作。 */
-interface ResourceCardsProps {
+export interface ResourceCardsProps {
   resources: CatalogResourceSummary[];
   onBrowse: (resourceId: string) => void;
 }

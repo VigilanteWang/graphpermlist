@@ -2,7 +2,8 @@
 
 import type {
   CatalogApprovalCsvRow,
-  CatalogClassification,
+  CatalogModelOptions,
+  CatalogSourceFileReference,
   PermissionsSource,
 } from "@graph/contracts";
 
@@ -29,11 +30,9 @@ export interface PermissionsSourceCounts {
   applicationPermissions: number;
 }
 /** 一个已校验的输入及其来源。sourcePath 仅供本地调用方使用，公开结果使用 fileName。 */
-export interface LoadedPermissionsSource {
+export interface LoadedPermissionsSource extends CatalogSourceFileReference {
   data: PermissionsSource;
   sourcePath: string;
-  fileName: string;
-  sha256: string;
   counts: PermissionsSourceCounts;
 }
 
@@ -43,10 +42,8 @@ interface SourceOptions {
 }
 
 /** 清单中的单个 resource，提供可选显示名称与分类配置。 */
-export interface ConfiguredPermissionsSource extends LoadedPermissionsSource {
-  displayName?: string;
-  classification?: CatalogClassification;
-}
+export interface ConfiguredPermissionsSource
+  extends LoadedPermissionsSource, CatalogModelOptions {}
 
 /** 异步批次加载函数，返回清单中全部已校验的源。 */
 export function loadPermissionsSources(

@@ -1,10 +1,10 @@
 /** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
   CatalogApprovalCsvRow,
-  CatalogClassification,
   CatalogEntryWithRawFields,
   CatalogFamily,
   CatalogModel,
+  CatalogModelOptions,
   PermissionsSource,
   RawAppRoleFields,
   RawScopeFields,
@@ -16,7 +16,7 @@ import {
 } from "./permission-approvals.js";
 
 /** 将 permission value 映射到一个 category 和 family 的分类函数。 */
-type Classify = (value: string) => { category: string; family: string };
+type Classify = (value: string) => CatalogFamily;
 
 /** 把 appRole 转成 Application definition，保留原始字段并将 admin consent 标为必需。 */
 function applicationEntry(
@@ -68,7 +68,7 @@ interface CatalogModelInput extends CatalogModelOptions {
   data: PermissionsSource;
 }
 
-/** 数据准备及发布共用的建模入口。先建立完整目录，才能判定跨 resource 的匹配歧义。 */
+/** 数据准备及发布共用的建模入口。先建立完整目录，才能判定跨 resource 的 approval 匹配歧义。 */
 export function buildCatalogBatch<T extends CatalogModelInput>(
   inputs: readonly T[],
   approvalRows?: readonly CatalogApprovalCsvRow[],
@@ -85,12 +85,6 @@ export function buildCatalogBatch<T extends CatalogModelInput>(
     );
   }
   return batch;
-}
-
-/** resource 的可选显示名称及分类。未设置 classification 的清单条目直接按 family 浏览。 */
-interface CatalogModelOptions {
-  classification?: CatalogClassification;
-  displayName?: string;
 }
 
 /** 逐条整理一个 resource 的定义并收集导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */

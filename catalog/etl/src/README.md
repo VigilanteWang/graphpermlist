@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. 建立各 resource 的目录模型
 
-1. **逐个 resource 建模。** [`buildCatalogBatch()`](transform/build-model.ts#L72) 对清单中的每个 resource 调用 [`buildCatalogModel()`](transform/build-model.ts#L97)。
+1. **逐个 resource 建模。** [`buildCatalogBatch()`](transform/build-model.ts#L72) 对清单中的每个 resource 调用 [`buildCatalogModel()`](transform/build-model.ts#L91)。
 
 2. **转换普通 definition。** 将适用于 Application 的 appRole 和 Delegated scope 转成目录统一使用的 definition，保留源记录的启用状态。
 

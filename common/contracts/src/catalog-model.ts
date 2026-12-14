@@ -44,10 +44,8 @@ export type PermissionDefinition =
   ApplicationPermissionDefinition | DelegatedPermissionDefinition;
 
 /** 一个 resource 内的目录条目，包含一条普通 permission definition 及其 value、category 和 family。 */
-export interface CatalogEntry {
+export interface CatalogEntry extends CatalogFamily {
   value: string;
-  category: string;
-  family: string;
   definition: PermissionDefinition;
 }
 /** family 的分类归属；同一 family 名称可以出现在不同 category。 */
@@ -55,21 +53,21 @@ export interface CatalogFamily {
   category: string;
   family: string;
 }
-/** 校验后按原样保留的 appRole 字段，包括官方文案、成员类型和 origin。 */
-export interface RawAppRoleFields {
+/** 三组 permission 源数据共用的 GUID、权限名称和启用状态。 */
+interface RawPermissionFields {
   id: string;
   value: string;
   isEnabled: boolean;
+}
+/** 校验后按原样保留的 appRole 字段，包括官方文案、成员类型和 origin。 */
+export interface RawAppRoleFields extends RawPermissionFields {
   allowedMemberTypes: string[];
   origin: string;
   displayName: string;
   description: string;
 }
 /** 校验后按原样保留的 scope 字段，包括 consent type 及 admin 和 user 文案。 */
-export interface RawScopeFields {
-  id: string;
-  value: string;
-  isEnabled: boolean;
+export interface RawScopeFields extends RawPermissionFields {
   type: "Admin" | "User";
   adminConsentDisplayName: string;
   adminConsentDescription: string;
@@ -77,12 +75,14 @@ export interface RawScopeFields {
   userConsentDescription: string;
 }
 /** 已校验的源文件中一条 RSC definition。目录建模只统计这组 definition 的排除数量。 */
-interface RawRscPermission {
-  id: string;
-  value: string;
-  isEnabled: boolean;
+interface RawRscPermission extends RawPermissionFields {
   displayName: string;
   description: string;
+}
+/** 源 permission JSON 的文件名和原始文件字节的 SHA-256。 */
+export interface CatalogSourceFileReference {
+  fileName: string;
+  sha256: string;
 }
 /** 一个 resource 的已校验 permission 源数据，包含源文件中的名称、App ID 和三组 definition。 */
 export interface PermissionsSource {
@@ -117,6 +117,12 @@ export interface CatalogModel {
   classificationVersion: string;
   /** 分类规则和逐条归类结果的序列化文本，供调用方计算分类摘要。 */
   classificationInput: string;
+}
+
+/** resource 的可选建模配置。省略 classification 时按 family 浏览，省略 displayName 时沿用源数据中的名称。 */
+export interface CatalogModelOptions {
+  classification?: CatalogClassification;
+  displayName?: string;
 }
 
 /** 完整 permission value 的分类特例。省略 family 时保留 value 的首段。 */
