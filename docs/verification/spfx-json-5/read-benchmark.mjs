@@ -1,3 +1,4 @@
+/** 生成隔离的 SQLite 目录样本并测量目录读取性能。 */
 import assert from "node:assert/strict";
 import { fork, execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -143,13 +144,16 @@ if (modeOrCurrent === "--server") {
     return { path, buildMs };
   }
 
+  /** 复制完整的导入版本，供历史版本和 resource 扩展场景使用。 */
   function cloneVersion(db, version, resource, newVersion, active) {
     db.prepare("INSERT OR IGNORE INTO catalog_resource VALUES(?)").run(
       resource,
     );
+    // 审批摘要与下面按原顺序复制的 definition 审批值对应。
     db.prepare(
-      `INSERT INTO catalog_import (id,resourceId,displayName,active,classificationHash,source,browseMode)
-      SELECT ?,?,displayName,?,classificationHash,source,browseMode FROM catalog_import WHERE id=?`,
+      `INSERT INTO catalog_import (id,resourceId,displayName,active,classificationHash,source,browseMode,approvalHash)
+      SELECT ?,?,displayName,?,classificationHash,source,browseMode,approvalHash
+      FROM catalog_import WHERE id=?`,
     ).run(newVersion, resource, active, version);
     db.prepare(
       "INSERT INTO catalog_category SELECT ?,category,displayName,description FROM catalog_category WHERE versionId=?",
@@ -159,7 +163,10 @@ if (modeOrCurrent === "--server") {
     ).run(newVersion, version);
     db.prepare(
       `INSERT INTO catalog_definition
-      SELECT ?,permissionType,id,value,category,family,definition,rawDefinition
+      (versionId,permissionType,id,value,category,family,definition,rawDefinition,
+      DPApprovalRequired,securityApprovalRequired,OwnerApprovalRequired)
+      SELECT ?,permissionType,id,value,category,family,definition,rawDefinition,
+        DPApprovalRequired,securityApprovalRequired,OwnerApprovalRequired
       FROM catalog_definition WHERE versionId=? ORDER BY rowid`,
     ).run(newVersion, version);
   }

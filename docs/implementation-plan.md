@@ -45,6 +45,8 @@
 
 - **审批字段命名**。共享契约、HTTP 和 JSON schema 6 使用 `dpApprovalRequired`、`securityApprovalRequired`、`ownerApprovalRequired`。TypeORM 将属性映射到已有 SQLite 列，旧版字段名的 JSON 快照需重新导出。已核对修改处的中文注释及英文领域术语。`npm run typecheck` 通过。覆盖本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' node --test tests/*.test.mjs`，131 项通过。运行 `npm run test:browser -- tests/browser/core.spec.ts tests/browser/json-client.spec.ts`，3 项 Chromium 测试通过，覆盖共享目录模块、HTTP 与 JSON 浏览一致性和快照回退。真实 SharePoint 运行待验证。
 
+- **读取基准复验**。运行 `npm run build:shared` 和 `npm run build:api`，在隔离 SQLite 用 `npm run db:migrate` 和 `npm run import:data` 导入默认清单与模拟审批 CSV。以 `-` 跳过旧版 checkout 对照，运行 `node docs/verification/spfx-json-5/read-benchmark.mjs "$PWD" - "$isolated_sqlite" "$report_json"`。`history-10x` 复制 9 个历史版本，`resources-10x` 新增 27 个 resource 和对应活动版本，两组 HTTP 路径均通过。逐行比对 definition 的审批值和顺序，重新计算每个副本的审批摘要，均与源版本和副本保存的 `approvalHash` 一致。新增和修改处已核对中文文件头、JSDoc 和说明准确性。此次复验使用模拟 CSV 和本地 API。
+
 ## 目录类型复用
 
 基于 PR #28 的 `326803b` 在隔离副本完成验证后，将重构应用到当前工作树。Extract 和 Transform 共用建模选项及源文件引用，目录条目和聚合行共用 category/family，三组原始 permission 共用 GUID、value 和启用状态，首页直接复用 resource 卡片的 props。

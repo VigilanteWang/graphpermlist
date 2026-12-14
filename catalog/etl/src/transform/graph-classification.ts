@@ -8,7 +8,7 @@ const CLASSIFICATION_VERSION = "2026-11-13.1";
 const CATEGORIES = [
   {
     category: "entra",
-    displayName: "Microsoft Entra ID",
+    displayName: "Entra ID",
     description:
       "Directory, identity, authentication, access governance and provisioning.",
   },
@@ -20,13 +20,13 @@ const CATEGORIES = [
   },
   {
     category: "sharepoint-onedrive",
-    displayName: "SharePoint / OneDrive",
+    displayName: "SharePoint",
     description:
       "Sites, files, lists, term stores and SharePoint Embedded storage.",
   },
   {
     category: "teams",
-    displayName: "Microsoft Teams",
+    displayName: "Teams",
     description: "Teams, chats, channels, calling, online meetings and Shifts.",
   },
   {
@@ -37,24 +37,24 @@ const CATEGORIES = [
   },
   {
     category: "security-compliance",
-    displayName: "Security / Compliance",
+    displayName: "Security & Compliance",
     description:
       "Threat protection, security operations, audit, information protection and compliance.",
   },
   {
     category: "devices-windows",
-    displayName: "Intune / Windows",
+    displayName: "Intune",
     description: "Intune management, Cloud PCs, Windows settings and updates.",
   },
   {
     category: "search",
-    displayName: "Microsoft Search",
+    displayName: "Search",
     description:
       "Search configuration, search answers and external connections and items.",
   },
   {
     category: "viva",
-    displayName: "Microsoft Viva",
+    displayName: "Viva",
     description: "Explicit Viva Engage and learning content permissions.",
   },
   {
@@ -65,7 +65,7 @@ const CATEGORIES = [
   },
   {
     category: "tasks",
-    displayName: "Tasks / Work management",
+    displayName: "Tasks",
     description: "Task and business scenario data and configuration.",
   },
   {
@@ -75,7 +75,7 @@ const CATEGORIES = [
   },
   {
     category: "bookings",
-    displayName: "Microsoft Bookings",
+    displayName: "Bookings",
     description:
       "Bookings businesses, appointments, customers, services and staff.",
   },
@@ -86,13 +86,13 @@ const CATEGORIES = [
   },
   {
     category: "platform",
-    displayName: "Microsoft 365 / Platform",
+    displayName: "Platform",
     description:
       "Explicit cross-service Microsoft 365 administration and platform features.",
   },
   {
     category: "openid",
-    displayName: "OpenID permissions",
+    displayName: "OpenID",
     description: "OpenID Connect sign-in scopes and offline access.",
   },
   {
