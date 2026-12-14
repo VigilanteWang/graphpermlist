@@ -11,7 +11,9 @@ import {
 } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
+import { buildCatalogBatch } from "@graph/catalog-ingest";
 import {
+  loadApprovalCsv,
   loadPermissionsSources,
   sanitizePermissionsData,
 } from "@graph/catalog-source";
@@ -156,7 +158,8 @@ async function main() {
     const resources = await prepareSources(input, staging);
     const stagedManifest = join(staging, MANIFEST);
     await writeFile(stagedManifest, jsonBytes({ resources }));
-    await loadPermissionsSources({ configPath: stagedManifest });
+    const inputs = await loadPermissionsSources({ configPath: stagedManifest });
+    buildCatalogBatch(inputs, await loadApprovalCsv());
 
     const folder = await reserveDestination(dataDirectory, name);
     const destination = join(dataDirectory, folder);

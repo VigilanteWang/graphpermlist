@@ -81,7 +81,7 @@ const allowedDependencies = {
     "tslib",
   ],
   "common/contracts": [],
-  "catalog/json-format": ["@graph/contracts"],
+  "catalog/publication-reader": ["@graph/contracts"],
   "common/ui": [
     "@graph/contracts",
     "@fluentui/react-components",
@@ -92,7 +92,7 @@ const allowedDependencies = {
   "catalog/json-client": [
     "@graph/contracts",
     "@graph/catalog-core",
-    "@graph/catalog-json",
+    "@graph/catalog-publication-reader",
   ],
   "catalog/api-client": ["@graph/contracts"],
   [transformPackage]: ["@graph/contracts"],
@@ -211,10 +211,16 @@ for (const [pkg, allowed] of Object.entries(allowedDependencies)) {
     );
   }
 }
-// 分别检查供 import 和 require 使用的构建产物。浏览器里的 JSON client 只需要查询与校验代码。
+// 分别检查供 import 和 require 使用的构建产物，明确列出 JSON client 入口与快照加载模块的依赖。
 const dualModules = [
   ["catalog/query", "index", ".", []],
-  [transformPackage, "build-model", ".", ["./resource-classification.js"]],
+  [
+    transformPackage,
+    "build-model",
+    ".",
+    ["./permission-approvals.js", "./resource-classification.js"],
+  ],
+  [transformPackage, "permission-approvals", undefined, []],
   [transformPackage, "graph-classification", undefined, []],
   [
     transformPackage,
@@ -222,12 +228,46 @@ const dualModules = [
     undefined,
     ["./graph-classification.js"],
   ],
-  ["catalog/json-format", "validation", "./validation", []],
+  [
+    "catalog/publication-reader",
+    "index",
+    ".",
+    ["./manifest.js", "./snapshot.js", "./validation-common.js"],
+  ],
+  [
+    "catalog/publication-reader",
+    "manifest",
+    undefined,
+    ["./validation-common.js"],
+  ],
+  [
+    "catalog/publication-reader",
+    "permission-definition",
+    undefined,
+    ["./validation-common.js"],
+  ],
+  [
+    "catalog/publication-reader",
+    "snapshot",
+    undefined,
+    ["./permission-definition.js", "./validation-common.js"],
+  ],
+  ["catalog/publication-reader", "validation-common", undefined, []],
   [
     "catalog/json-client",
     "index",
     ".",
-    ["@graph/catalog-core", "@graph/catalog-json/validation"],
+    [
+      "./publication-loader.js",
+      "@graph/catalog-core",
+      "@graph/catalog-publication-reader",
+    ],
+  ],
+  [
+    "catalog/json-client",
+    "publication-loader",
+    undefined,
+    ["@graph/catalog-publication-reader"],
   ],
 ];
 for (const [directory, moduleName, entry, allowed] of dualModules) {
@@ -315,6 +355,7 @@ async function checkSpfxArtifacts() {
     "@nestjs/",
     "better-sqlite3",
     "@graph/catalog-source",
+    "csv-parse",
     "typeorm",
     "node:fs",
   ])

@@ -1,5 +1,6 @@
-/** 本地 permission 源模块，提供脱敏函数，并为 SQLite 导入和 JSON 导出读取和校验已脱敏的源。 */
+/** 本地目录输入模块，提供源 JSON 脱敏、加载及审批 CSV 读取。 */
 const { createHash } = require("node:crypto");
+const { ApprovalCsvError, loadApprovalCsv } = require("./approval-csv.cjs");
 const {
   UUID,
   isLabel,
@@ -152,35 +153,6 @@ function assertPermissionsSource(data, appId) {
 }
 
 /**
- * 已通过结构校验的源数据统计。这里只计数，脱敏时无需调用。
- * @param {import("@graph/contracts").PermissionsSource} data 已校验的源数据。
- * @returns {import("./load-sources.cjs").PermissionsSourceCounts} 校验后的集合统计。
- */
-function countPermissions(data) {
-  /**
-   * 统计一组 definition，包括全部条目和其中禁用的条目。
-   * @param {readonly { isEnabled: boolean }[]} items 已校验的集合。
-   */
-  function count(items) {
-    return {
-      total: items.length,
-      disabled: items.filter((item) => !item.isEnabled).length,
-    };
-  }
-  // appRoles 可以允许 User、Application 或两者。这里只统计 allowedMemberTypes 包含 Application 的项。
-  return {
-    appRoles: count(data.appRoles),
-    oauth2PermissionScopes: count(data.oauth2PermissionScopes),
-    resourceSpecificApplicationPermissions: count(
-      data.resourceSpecificApplicationPermissions,
-    ),
-    applicationPermissions: data.appRoles.filter((item) =>
-      item.allowedMemberTypes.includes("Application"),
-    ).length,
-  };
-}
-
-/**
  * 配置所指定的单份脱敏源。先核对原始字节摘要，再解析和校验 App ID 及 permission 字段。
  * @param {string} sourcePath 本地源文件路径。
  * @param {string} appId 预期的 Resource App ID。
@@ -198,17 +170,15 @@ async function loadFile(sourcePath, appId, expectedHash, fileName) {
   assertPermissionsSource(data, appId);
   return {
     data: { ...data, appId: data.appId.toLowerCase() },
-    sourcePath,
     fileName,
     sha256,
-    counts: countPermissions(data),
   };
 }
 
 /**
  * 目录输入加载函数，返回清单中全部已校验的源。
  * @param {{ configPath?: string }} [options] 可选的清单路径设置。
- * @returns {Promise<import("./load-sources.cjs").ConfiguredPermissionsSource[]>} 按清单顺序返回的源。
+ * @returns {Promise<import("@graph/contracts").CatalogResourceSource[]>} 按清单顺序返回的源。
  */
 async function loadPermissionsSources({
   configPath = process.env.PERMISSIONS_CONFIG,
@@ -270,6 +240,8 @@ function sanitizePermissionsData(data, appId) {
 }
 
 module.exports = {
+  ApprovalCsvError,
+  loadApprovalCsv,
   loadPermissionsSources,
   sanitizePermissionsData,
 };

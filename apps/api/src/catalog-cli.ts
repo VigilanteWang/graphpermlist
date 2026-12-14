@@ -2,6 +2,7 @@
 import "reflect-metadata";
 import { type INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { ApprovalCsvError } from "@graph/catalog-source";
 import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
 import { CatalogImportService } from "./catalog/load/catalog-import.service";
@@ -37,10 +38,12 @@ async function main(): Promise<void> {
         }),
       );
     }
-  } catch {
+  } catch (error) {
     // 路径、文件名和解析片段可能含私人信息，对外只输出固定错误说明。
     console.error(
-      "Catalog command failed. Check sanitized input, configuration and database migrations.",
+      error instanceof ApprovalCsvError
+        ? error.message
+        : "Catalog command failed. Check sanitized input, configuration and database migrations.",
     );
     process.exitCode = 1;
   } finally {

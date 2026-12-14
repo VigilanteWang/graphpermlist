@@ -9,5 +9,10 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "files": ["extract-tools.cjs", "load-sources.cjs", "load-sources.d.cts"]
+  "files": [
+    "approval-csv.cjs",
+    "extract-tools.cjs",
+    "load-sources.cjs",
+    "load-sources.d.cts"
+  ]
 }

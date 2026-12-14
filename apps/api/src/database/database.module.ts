@@ -5,6 +5,7 @@ import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { CATALOG_ENTITIES } from "../catalog/catalog.entities";
+import { CatalogApprovals1796860800000 } from "./catalog-approvals.migration";
 import { CatalogBrowseMode1795737600000 } from "./catalog-browse-mode.migration";
 import { CatalogSchema1794528000000 } from "./catalog.migration";
 
@@ -27,6 +28,7 @@ import { CatalogSchema1794528000000 } from "./catalog.migration";
           migrations: [
             CatalogSchema1794528000000,
             CatalogBrowseMode1795737600000,
+            CatalogApprovals1796860800000,
           ],
           synchronize: false,
           migrationsRun: false,

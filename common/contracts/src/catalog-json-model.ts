@@ -5,16 +5,16 @@ import type {
 } from "./catalog-model.js";
 import type { CatalogSourceFileMetadata } from "./catalog-query-model.js";
 
-/** schema 3 中一个 resource 的目录和单独追溯所需的来源及分类摘要。 */
+/** schema 6 中一个 resource 的目录和单独追溯所需的来源及分类摘要。 */
 export interface CatalogJsonResource extends CatalogResourceModel {
   browseMode: CatalogBrowseMode;
   source: CatalogSourceFileMetadata;
   classificationHash: string;
 }
 
-/** 一次 schema 3 目录发布。可以包含一个或多个 resource，generatedAt 是整份快照的生成时间。 */
+/** 一次 schema 6 目录发布。可以包含一个或多个 resource，generatedAt 是整份快照的生成时间。 */
 export interface CatalogJsonSnapshot {
-  schemaVersion: 3;
+  schemaVersion: 6;
   version: string;
   generatedAt: string;
   resources: CatalogJsonResource[];
@@ -22,7 +22,7 @@ export interface CatalogJsonSnapshot {
 
 /** current.json 的内容。客户端用 snapshot 找到同一目录中的文件，再用 artifactSha256 核对该文件的完整字节。 */
 export interface CatalogJsonManifest {
-  schemaVersion: 3;
+  schemaVersion: 6;
   version: string;
   snapshot: string;
   artifactSha256: string;

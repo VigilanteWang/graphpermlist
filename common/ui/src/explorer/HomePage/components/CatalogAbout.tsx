@@ -1,69 +1,50 @@
-/** Home 的目录介绍与术语表，保留 permission 和 definition 的业务边界。 */
+/** Home 的目录介绍及术语表。 */
 import * as React from "react";
 import { Body1, Title2 } from "@fluentui/react-components";
 import { MetadataTable } from "../../../components/MetadataTable.js";
+import { useHomeStyles } from "../HomePage.styles.js";
 
-/** 目录术语及其英文解释；文案只描述目录能力，不推断租户授权。 */
+/** 目录术语及其英文解释，说明 permission、definition、family 和公司审批要求。 */
 const glossaryFields = [
-  {
-    label: "Catalog",
-    value:
-      "The collection of permission definitions available to browse for an API resource, such as " +
-      "Microsoft Graph.",
-  },
   {
     label: "Permission",
     value:
-      "A named access capability, such as Mail.Read. Application permissions let an app act without a" +
-      " signed-in user; Delegated permissions let an app act on behalf of a signed-in user.",
+      "A named access capability, such as Mail.Read. Application permissions let an app act on its own. " +
+      "Delegated permissions let it act on behalf of a signed-in user.",
   },
   {
     label: "Definition",
     value:
-      "An individual Application or Delegated entry, with its own GUID, official title, description " +
-      "and enabled state. A permission name can have more than one definition.",
+      "An individual Application or Delegated entry with its own GUID, official title and description, and enabled status. " +
+      "A permission name can have more than one definition.",
   },
   {
     label: "How permissions are organized",
     value:
-      "Choose an API resource. Some catalogs organize families into categories, such as Exchange in " +
-      "Microsoft Graph. Others open directly to families. A family usually comes from the text before " +
-      "the first dot in a permission name. Mail.Read and Mail.Send belong to Mail.",
+      "Browse by API and permission family. Some APIs group families by service, such as Exchange in Microsoft Graph. " +
+      "For example, Mail.Read and Mail.Send belong to the Mail family.",
   },
   {
-    label: "One name, one row",
+    label: "Approval",
     value:
-      "Within the same resource, Application and Delegated definitions with the same permission name " +
-      "appear in one row. Their types, GUIDs, official wording and consent requirements remain " +
-      "separate. Permission counts refer to merged names; definition counts refer to individual " +
-      "entries.",
-  },
-  {
-    label: "Catalog boundaries",
-    value:
-      "Disabled definitions are hidden until you select Show disabled. RSC permissions are excluded. " +
-      "This read-only explorer does not show your tenant’s granted permissions. Tenant policies may " +
-      "further restrict user consent.",
-  },
-  {
-    label: "SharePoint and Microsoft Graph",
-    value:
-      "SharePoint / OneDrive is a service category inside Microsoft Graph. SharePoint Online has its " +
-      "own set of permission definitions.",
+      "Covers company-defined approval requirements for Data Protection, Security, and Service Owners.",
   },
 ];
 
-/** 目录说明区块，展示产品用途以及 resource、permission 和 definition 的关系。 */
+/** 目录说明区块，展示浏览方式和常用术语。 */
 export function CatalogAbout(): React.ReactElement {
+  const styles = useHomeStyles();
   return (
-    <>
-      <Title2 as="h2">About this catalog</Title2>
-      <Body1>
-        Search by permission name, GUID or official wording. Open a permission
-        to see all of its definitions, including entries hidden by the current
-        filters.
+    <section className={styles.about}>
+      <Title2 as="h2" className={styles.heading}>
+        About this catalog
+      </Title2>
+      <Body1 as="p" className={styles.aboutDescription}>
+        Explore API permissions across Microsoft Graph, SharePoint Online, and
+        Power BI. Search by name, GUID, or official wording to compare
+        Application and Delegated permissions and check consent requirements.
       </Body1>
       <MetadataTable label="Catalog glossary" fields={glossaryFields} />
-    </>
+    </section>
   );
 }

@@ -1,17 +1,21 @@
-/** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
+/** 将已校验的 resource 输入整理为带源文件引用的目录模型，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
-  CatalogClassification,
+  CatalogApprovalCsvRow,
   CatalogEntryWithRawFields,
   CatalogFamily,
   CatalogModel,
-  PermissionsSource,
+  CatalogResourceSource,
   RawAppRoleFields,
   RawScopeFields,
 } from "@graph/contracts";
 import { resolveResourceNavigation } from "./resource-classification.js";
+import {
+  applyPermissionApprovals,
+  UNKNOWN_APPROVALS,
+} from "./permission-approvals.js";
 
 /** 将 permission value 映射到一个 category 和 family 的分类函数。 */
-type Classify = (value: string) => { category: string; family: string };
+type Classify = (value: string) => CatalogFamily;
 
 /** 把 appRole 转成 Application definition，保留原始字段并将 admin consent 标为必需。 */
 function applicationEntry(
@@ -28,6 +32,7 @@ function applicationEntry(
       description: raw.description,
       permissionType: "Application",
       adminConsentRequired: true,
+      ...UNKNOWN_APPROVALS,
     },
     rawDefinition: { ...raw, allowedMemberTypes: [...raw.allowedMemberTypes] },
   };
@@ -51,22 +56,34 @@ function delegatedEntry(
       consentType: raw.type,
       userConsentTitle: raw.userConsentDisplayName,
       userConsentDescription: raw.userConsentDescription,
+      ...UNKNOWN_APPROVALS,
     },
     rawDefinition: { ...raw },
   };
 }
 
-/** resource 的可选显示名称及分类。未设置 classification 的清单条目直接按 family 浏览。 */
-interface CatalogModelOptions {
-  classification?: CatalogClassification;
-  displayName?: string;
+/** 数据准备和发布共用的批次入口。先收齐目录模型，再匹配 approval，才能发现跨 resource 的歧义。 */
+export function buildCatalogBatch(
+  inputs: readonly CatalogResourceSource[],
+  approvalRows?: readonly CatalogApprovalCsvRow[],
+): CatalogModel[] {
+  const models = inputs.map(buildCatalogModel);
+  if (approvalRows) {
+    applyPermissionApprovals(models, approvalRows, (message) =>
+      console.warn(message),
+    );
+  }
+  return models;
 }
 
-/** 逐条整理一个 resource 的定义并收集导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */
-export function buildCatalogModel(
-  data: PermissionsSource,
-  { classification, displayName = data.displayName }: CatalogModelOptions = {},
-): CatalogModel {
+/** 整理单个 resource 的 definitions 和导航，保留原有顺序与禁用项，并绑定该 resource 的已校验源文件。 */
+export function buildCatalogModel({
+  data,
+  classification,
+  displayName = data.displayName,
+  fileName,
+  sha256,
+}: CatalogResourceSource): CatalogModel {
   const { browseMode, categories, version, classify } =
     resolveResourceNavigation(classification);
   const definitions: CatalogEntryWithRawFields[] = [];
@@ -105,6 +122,7 @@ export function buildCatalogModel(
       families: [...families.values()],
       definitions,
     },
+    source: { fileName, sha256 },
     excludedRscCount: data.resourceSpecificApplicationPermissions.length,
     browseMode,
     classificationVersion: version,

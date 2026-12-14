@@ -16,6 +16,9 @@ function application(id, overrides = {}) {
     title: "Application title marker",
     description: "Application description marker",
     adminConsentRequired: true,
+    dpApprovalRequired: true,
+    securityApprovalRequired: false,
+    ownerApprovalRequired: true,
     ...overrides,
   };
 }
@@ -27,6 +30,9 @@ function delegated(id, overrides = {}) {
     title: "Delegated title marker",
     description: "Delegated description marker",
     adminConsentRequired: false,
+    dpApprovalRequired: null,
+    securityApprovalRequired: null,
+    ownerApprovalRequired: null,
     consentType: "User",
     userConsentTitle: "User title searchtoken",
     userConsentDescription: "User description uniquetoken",

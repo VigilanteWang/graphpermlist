@@ -41,10 +41,7 @@ export interface CatalogReader {
   /** 指定版本下可供导航的 category/family 配对；指定 category 时仅返回该分类下的配对。 */
   families(versionId: string, category?: string): Promise<CatalogFamily[]>;
   /** 指定版本下精确 value 的全部普通 definitions，保留被当前筛选隐藏的项。 */
-  definitionsByValue(
-    versionId: string,
-    value: string,
-  ): Promise<CatalogEntry[]>;
+  definitionsByValue(versionId: string, value: string): Promise<CatalogEntry[]>;
   /** 指定版本下满足 category 和 family 范围的列表候选，保留导入顺序。 */
   listCandidates(
     versionId: string,

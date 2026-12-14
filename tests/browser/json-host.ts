@@ -16,7 +16,6 @@ if (!root) throw new Error("Missing JSON test host root.");
 createRoot(root).render(
   createElement(ExplorerShell, {
     client,
-    hostLabel: "JSON test host",
     viewportLayout: true,
   }),
 );

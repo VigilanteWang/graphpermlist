@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { JsonCatalogClient } from "@graph/json-client";
-import { JSON_MANIFEST_MAX_BYTES } from "@graph/catalog-json/validation";
+import { JSON_MANIFEST_MAX_BYTES } from "@graph/catalog-publication-reader";
 
 const resourceId = "abcdef01-1234-4123-8123-0123456789ab";
 const absentResourceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -38,6 +38,9 @@ function application(id, enabled = true) {
       title: rawDefinition.displayName,
       description: rawDefinition.description,
       adminConsentRequired: true,
+      dpApprovalRequired: true,
+      securityApprovalRequired: false,
+      ownerApprovalRequired: true,
     },
   };
 }
@@ -66,13 +69,16 @@ function delegated() {
       userConsentTitle: rawDefinition.userConsentDisplayName,
       userConsentDescription: rawDefinition.userConsentDescription,
       adminConsentRequired: false,
+      dpApprovalRequired: null,
+      securityApprovalRequired: null,
+      ownerApprovalRequired: null,
     },
   };
 }
 
 function snapshot(version = "test-v1") {
   return {
-    schemaVersion: 3,
+    schemaVersion: 6,
     version,
     generatedAt: "2026-11-17T00:00:00.000Z",
     resources: [
@@ -103,7 +109,7 @@ function snapshot(version = "test-v1") {
 function publication(data = snapshot()) {
   const bytes = JSON.stringify(data, null, 2) + "\n";
   const manifest = {
-    schemaVersion: 3,
+    schemaVersion: 6,
     version: data.version,
     snapshot: `catalog-${data.version}.json`,
     artifactSha256: createHash("sha256").update(bytes).digest("hex"),
@@ -140,7 +146,7 @@ test("JSON client pins a verified publication and serves directory queries from 
     dataState: "ready",
     source,
     artifact: {
-      schemaVersion: 3,
+      schemaVersion: 6,
       version: data.version,
       sha256: files.manifest.artifactSha256,
     },
@@ -366,8 +372,13 @@ test("JSON client rejects invalid and out-of-directory manifest references befor
       "unsupported-schema",
     ],
     [
+      "previous schema 3",
+      (manifest) => ({ ...manifest, schemaVersion: 3 }),
+      "unsupported-schema",
+    ],
+    [
       "invalid schema type",
-      (manifest) => ({ ...manifest, schemaVersion: "3" }),
+      (manifest) => ({ ...manifest, schemaVersion: "6" }),
     ],
     [
       "oversize version",
@@ -469,6 +480,38 @@ test("JSON client rejects invalid snapshot structures even when their digest mat
       },
       "unsupported-schema",
     ],
+    [
+      "previous schema 3",
+      (data) => {
+        data.schemaVersion = 3;
+      },
+      "unsupported-schema",
+    ],
+    ...[
+      ["dpApprovalRequired", "DPApprovalRequired"],
+      ["securityApprovalRequired", "SecurityApprovalRequired"],
+      ["ownerApprovalRequired", "OwnerApprovalRequired"],
+    ].flatMap(([field, wrongCase]) => [
+      [
+        `missing ${field}`,
+        (_, __, entry) => {
+          delete entry.definition[field];
+        },
+      ],
+      [
+        `invalid ${field}`,
+        (_, __, entry) => {
+          entry.definition[field] = "false";
+        },
+      ],
+      [
+        `incorrect casing for ${field}`,
+        (_, __, entry) => {
+          entry.definition[wrongCase] = entry.definition[field];
+          delete entry.definition[field];
+        },
+      ],
+    ]),
     [
       "classification digest",
       (_, resource) => {

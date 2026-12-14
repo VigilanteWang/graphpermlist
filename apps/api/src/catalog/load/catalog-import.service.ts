@@ -3,8 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, type EntityManager } from "typeorm";
-import { buildCatalogModel } from "@graph/catalog-ingest";
-import { loadPermissionsSources } from "@graph/catalog-source";
+import { buildCatalogBatch } from "@graph/catalog-ingest";
+import { loadApprovalCsv, loadPermissionsSources } from "@graph/catalog-source";
 import type { CatalogModel } from "@graph/contracts";
 import {
   CatalogCategory,
@@ -52,23 +52,18 @@ export class CatalogImportService {
     const inputs = await loadPermissionsSources({
       configPath: this.config.get<string>("PERMISSIONS_CONFIG"),
     });
-    const models = inputs.map(
-      ({ data, classification, displayName, fileName, sha256 }) => ({
-        model: buildCatalogModel(data, { classification, displayName }),
-        fileName,
-        sha256,
-      }),
+    const models = buildCatalogBatch(
+      inputs,
+      await loadApprovalCsv(
+        this.config.get<string>("PERMISSIONS_APPROVALS_CSV"),
+        this.config.get<string>("PERMISSIONS_APPROVALS_COLUMN_MAP"),
+      ),
     );
 
     return this.database.transaction(async (manager) => {
       const resources: ImportedBatch["resources"] = [];
-      for (const { model, fileName, sha256 } of models) {
-        const imported = await this.writeVersion(
-          manager,
-          model,
-          fileName,
-          sha256,
-        );
+      for (const model of models) {
+        const imported = await this.writeVersion(manager, model);
         resources.push({ resourceId: model.resource.resourceId, ...imported });
       }
       return {
@@ -82,15 +77,14 @@ export class CatalogImportService {
     });
   }
 
-  /** 写入同一事务中的一个 resource。历史版本保留，让已经选定该版本的读请求可以继续查询。 */
+  /** 在同一事务中按模型及其源文件引用写入或复用一个 resource。已选定历史版本的请求可以继续查询。 */
   private async writeVersion(
     manager: EntityManager,
     model: CatalogModel,
-    fileName: string,
-    sha256: string,
   ): Promise<ImportedVersion> {
     const {
       resource,
+      source: { fileName, sha256 },
       browseMode,
       classificationVersion,
       classificationInput,
@@ -101,14 +95,39 @@ export class CatalogImportService {
     const classificationHash = createHash("sha256")
       .update(classificationInput)
       .digest("hex");
+    const approvalRows = definitions.flatMap(({ definition }) => {
+      const {
+        permissionType,
+        id,
+        dpApprovalRequired,
+        securityApprovalRequired,
+        ownerApprovalRequired,
+      } = definition;
+      const approvals = [
+        dpApprovalRequired,
+        securityApprovalRequired,
+        ownerApprovalRequired,
+      ];
+      return approvals.every((approval) => approval === null)
+        ? []
+        : [[permissionType, id, ...approvals]];
+    });
+    // 定义排列沿用源文件。全部未知时使用 NULL，旧版本迁移后可直接复用。
+    const approvalHash =
+      approvalRows.length === 0
+        ? null
+        : createHash("sha256")
+            .update(JSON.stringify(approvalRows))
+            .digest("hex");
     const active = await manager.findOneBy(CatalogImport, {
       resourceId,
       active: true,
     });
-    // 源文件字节和分类输入的摘要都与当前版本相同时，沿用已有快照 ID。
+    // 复用基于源文件、分类和有效审批。CSV 修改后若结果相同，继续使用原快照。
     if (
       active?.source.sha256 === sha256 &&
       active.classificationHash === classificationHash &&
+      active.approvalHash === approvalHash &&
       active.displayName === displayName &&
       active.browseMode === browseMode &&
       active.source.fileName === fileName
@@ -128,6 +147,7 @@ export class CatalogImportService {
       active: false,
       browseMode,
       classificationHash,
+      approvalHash,
       source: {
         // 对外仅返回稳定的逻辑文件名，避免泄露操作者的源文件名或本地路径。
         fileName,
@@ -149,12 +169,26 @@ export class CatalogImportService {
     for (let offset = 0; offset < definitions.length; offset += 50) {
       await manager.insert(
         CatalogDefinition,
-        definitions.slice(offset, offset + 50).map((entry) => ({
-          versionId,
-          permissionType: entry.definition.permissionType,
-          id: entry.definition.id,
-          ...entry,
-        })),
+        definitions
+          .slice(offset, offset + 50)
+          .map(({ definition, ...entry }) => {
+            const {
+              dpApprovalRequired,
+              securityApprovalRequired,
+              ownerApprovalRequired,
+              ...fields
+            } = definition;
+            return {
+              ...entry,
+              versionId,
+              permissionType: fields.permissionType,
+              id: fields.id,
+              definition: fields,
+              dpApprovalRequired,
+              securityApprovalRequired,
+              ownerApprovalRequired,
+            };
+          }),
       );
     }
     // 完整写入后再切换活动快照，避免查询读到尚未完成的导入。

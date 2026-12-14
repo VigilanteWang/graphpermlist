@@ -20,6 +20,9 @@ const row = {
       userConsentTitle: "Synthetic user title",
       userConsentDescription: "Synthetic user message",
       adminConsentRequired: false,
+      dpApprovalRequired: null,
+      securityApprovalRequired: null,
+      ownerApprovalRequired: null,
     },
     {
       permissionType: "Application",
@@ -28,6 +31,9 @@ const row = {
       title: "Synthetic application title",
       description: "Synthetic application consent message",
       adminConsentRequired: true,
+      dpApprovalRequired: false,
+      securityApprovalRequired: true,
+      ownerApprovalRequired: false,
     },
   ],
 } satisfies MergedPermissionRow;

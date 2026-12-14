@@ -3,6 +3,7 @@ import type {
   CatalogBrowseMode,
   CatalogCategoryMetadata,
   CatalogFamily,
+  CatalogSourceFileReference,
   PermissionDefinition,
   PermissionType,
 } from "./catalog-model.js";
@@ -10,9 +11,7 @@ import type {
 /** 界面需要知道的目录状态。not-imported 表示尚无导入数据，ready 表示已有可查询数据。 */
 export type CatalogDataState = "not-imported" | "ready";
 /** 目录输入文件的共同来源字段，供数据库导入和离线 JSON 生成记录使用。 */
-export interface CatalogSourceFileMetadata {
-  fileName: string;
-  sha256: string; // 原始输入文件字节的 SHA-256。
+export interface CatalogSourceFileMetadata extends CatalogSourceFileReference {
   classificationVersion: string;
   excludedRscCount: number;
 }
@@ -30,7 +29,7 @@ export type CatalogSourceMetadata =
 
 /** JSON client 加载的快照产物标识，sha256 对应完整快照文件字节。 */
 export interface CatalogJsonArtifactMetadata {
-  schemaVersion: 3;
+  schemaVersion: 6;
   version: string;
   sha256: string;
 }
@@ -62,11 +61,9 @@ export interface CatalogCategorySummary
  * permission 列表中的一行数据，由同一 resource 内同名 permission 的定义合并而成。
  * 如果只筛选 Delegated，definitions 只包含命中的 Delegated 定义，visibleTypes 也只列 Delegated。
  */
-export interface MergedPermissionRow {
+export interface MergedPermissionRow extends CatalogFamily {
   resourceId: string;
   value: string;
-  category: string;
-  family: string;
   visibleTypes: PermissionType[]; // 仅根据命中筛选的可见定义计算标签
   definitions: PermissionDefinition[]; // 仅包含命中筛选的可见定义
 }

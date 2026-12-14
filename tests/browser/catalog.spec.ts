@@ -263,6 +263,9 @@ test("criteria stay synchronized when revisiting a category after changing all g
     .getByRole("button", { name: "Back to categories", exact: true })
     .click();
 
+  await expect(
+    page.getByRole("button", { name: "Open Exchange", exact: true }),
+  ).toBeFocused();
   // The category card and its destination must consume identical current criteria.
   await search.fill("");
   await page

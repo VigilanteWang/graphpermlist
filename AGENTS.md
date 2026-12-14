@@ -4,6 +4,8 @@ Check the working tree and remote baseline. Read the applicable parent and stage
 
 The main agent owns manifests, the lockfile, shared contracts, integration and Git operations. Delegate bounded, independent work when useful. Avoid concurrent edits to shared files and branch switching in the shared checkout. Record commands, observed results, limitations and handoff in the plan. When the stage issue can be updated, publish reviewer steps, expected results and pending checks there. Record local tests, package inspection and real SharePoint runtime separately.
 
+Make all code changes in the primary Git worktree, the first entry in `git worktree list`. This applies to the main agent and all subagents.
+
 ## Architecture and data
 
 - Keep the global-cloud catalog read-only and the product UI, errors, official permission text and contracts in English. Login, live Graph collection, tenant grants, RSC UI, customer Azure resources and production deployment require separate scope.
