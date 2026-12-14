@@ -31,6 +31,13 @@ export const useDetailStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     backgroundColor: tokens.colorNeutralBackground2,
   },
+  copyRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalXS,
+    "& > button": { flexShrink: 0 },
+  },
+  copyIcon: { color: tokens.colorBrandForeground1 },
   copy: {
     display: "flex",
     flexDirection: "column",

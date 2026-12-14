@@ -23,6 +23,14 @@ export const useGridStyles = makeStyles({
     flexDirection: "column",
     gap: tokens.spacingVerticalXS,
   },
+  approvals: { display: "flex", gap: tokens.spacingHorizontalXS },
+  approval: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "32px",
+    height: "28px",
+  },
   name: {
     whiteSpace: "normal",
     overflowWrap: "anywhere",

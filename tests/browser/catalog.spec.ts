@@ -153,7 +153,7 @@ test("category totals and global search use current real API filters", async ({
   await assertCounts(page, initial);
 });
 
-test("category search stays scoped, filters definitions together and shares current criteria on return", async ({
+test("category search stays scoped, filters by permission type and shares current criteria on return", async ({
   page,
   request,
 }) => {
@@ -164,7 +164,6 @@ test("category search stays scoped, filters definitions together and shares curr
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("false");
   await openCategory(page, "Exchange");
   await page
     .getByRole("textbox", { name: "Search permissions", exact: true })
@@ -172,19 +171,19 @@ test("category search stays scoped, filters definitions together and shares curr
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Application");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("false");
-  const empty = await readApi<CatalogApiPermissionListResponse>(
+  const application = await readApi<CatalogApiPermissionListResponse>(
     request,
     "permissions",
     {
       category: "exchange",
       q: "Mail.Read",
       permissionType: "Application",
-      adminConsentRequired: false,
     },
   );
-  expect(empty.items).toEqual([]);
-  await assertCounts(page, empty);
+  expect(
+    application.items.some((row) => row.value === "Mail.Read"),
+  ).toBeTruthy();
+  await assertCounts(page, application);
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
@@ -195,7 +194,6 @@ test("category search stays scoped, filters definitions together and shares curr
       category: "exchange",
       q: "Mail.Read",
       permissionType: "Delegated",
-      adminConsentRequired: false,
     },
   );
   expect(delegated.items.some((row) => row.value === "Mail.Read")).toBeTruthy();
@@ -209,16 +207,12 @@ test("category search stays scoped, filters definitions together and shares curr
   await expect(page.getByLabel("Permission type", { exact: true })).toHaveValue(
     "Delegated",
   );
-  await expect(page.getByLabel("Admin consent", { exact: true })).toHaveValue(
-    "false",
-  );
   const global = await readApi<CatalogApiCategoryListResponse>(
     request,
     "categories",
     {
       q: "Mail.Read",
       permissionType: "Delegated",
-      adminConsentRequired: false,
     },
   );
   await assertCounts(page, global);
@@ -233,7 +227,6 @@ test("category search stays scoped, filters definitions together and shares curr
       category: "exchange",
       q: "User.Read",
       permissionType: "Delegated",
-      adminConsentRequired: false,
     },
   );
   expect(scoped.items).toEqual([]);
@@ -255,10 +248,6 @@ test("criteria stay synchronized when revisiting a category after changing all g
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Application");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("true");
-  await page
-    .getByLabel("Permission family", { exact: true })
-    .selectOption("Mail");
   await page
     .getByRole("button", { name: "Back to categories", exact: true })
     .click();
@@ -267,21 +256,16 @@ test("criteria stay synchronized when revisiting a category after changing all g
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeFocused();
   // The category card and its destination must consume identical current criteria.
-  await search.fill("");
+  await search.fill("EWS.AccessAsUser.All");
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("");
-  await page
-    .getByLabel("Permission family", { exact: true })
-    .selectOption("EWS");
   await page
     .getByRole("checkbox", { name: "Show disabled", exact: true })
     .check();
   const criteria: PermissionQueryOptions = {
-    q: "",
+    q: "EWS.AccessAsUser.All",
     permissionType: "Delegated",
-    family: "EWS",
     showDisabled: true,
   };
   const global = await readApi<CatalogApiCategoryListResponse>(
@@ -292,16 +276,10 @@ test("criteria stay synchronized when revisiting a category after changing all g
   expect(global.permissionCount).toBe(1);
   await assertCounts(page, global);
   await openCategory(page, "Exchange");
-  await expect(search).toHaveValue("");
+  await expect(search).toHaveValue("EWS.AccessAsUser.All");
   await expect(page.getByLabel("Permission type", { exact: true })).toHaveValue(
     "Delegated",
   );
-  await expect(page.getByLabel("Admin consent", { exact: true })).toHaveValue(
-    "",
-  );
-  await expect(
-    page.getByLabel("Permission family", { exact: true }),
-  ).toHaveValue("EWS");
   await expect(
     page.getByRole("checkbox", { name: "Show disabled", exact: true }),
   ).toBeChecked();
@@ -314,26 +292,20 @@ test("criteria stay synchronized when revisiting a category after changing all g
   await expect(page.getByRole("button", { name: /^Mail \(/ })).toHaveCount(0);
 
   // Changes on the category page also remain current after Back and resource navigation.
-  await search.fill("EWS.AccessAsUser.All");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("false");
+  await search.fill("Mail.Read");
   await page
     .getByRole("checkbox", { name: "Show disabled", exact: true })
     .uncheck();
   await page
     .getByRole("button", { name: "Back to categories", exact: true })
     .click();
-  await expect(search).toHaveValue("EWS.AccessAsUser.All");
-  await expect(page.getByLabel("Admin consent", { exact: true })).toHaveValue(
-    "false",
-  );
+  await expect(search).toHaveValue("Mail.Read");
   await expect(
     page.getByRole("checkbox", { name: "Show disabled", exact: true }),
   ).not.toBeChecked();
   const updated: PermissionQueryOptions = {
-    q: "EWS.AccessAsUser.All",
+    q: "Mail.Read",
     permissionType: "Delegated",
-    family: "EWS",
-    adminConsentRequired: false,
     showDisabled: false,
   };
   await assertCounts(
@@ -345,7 +317,7 @@ test("criteria stay synchronized when revisiting a category after changing all g
     ),
   );
   await openCategory(page, "Exchange");
-  await expect(search).toHaveValue("EWS.AccessAsUser.All");
+  await expect(search).toHaveValue("Mail.Read");
   await assertCounts(
     page,
     await readApi<CatalogApiPermissionListResponse>(request, "permissions", {
@@ -357,10 +329,7 @@ test("criteria stay synchronized when revisiting a category after changing all g
     .getByRole("navigation", { name: "Resources" })
     .getByRole("button", { name: "Microsoft Graph", exact: true })
     .click();
-  await expect(search).toHaveValue("EWS.AccessAsUser.All");
-  await expect(
-    page.getByLabel("Permission family", { exact: true }),
-  ).toHaveValue("EWS");
+  await expect(search).toHaveValue("Mail.Read");
   await assertCounts(
     page,
     await readApi<CatalogApiCategoryListResponse>(
@@ -415,7 +384,6 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
-  await page.getByLabel("Admin consent", { exact: true }).selectOption("false");
   await openCategory(page, "Exchange");
   await page
     .getByRole("textbox", { name: "Search permissions", exact: true })
@@ -435,19 +403,25 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
       category: "exchange",
       q: "Mail.Read",
       permissionType: "Delegated",
-      adminConsentRequired: false,
     },
   );
   expect(detail.item.visibleTypes).toEqual(["Delegated"]);
   expect(detail.allDefinitions).toHaveLength(2);
   for (const definition of detail.allDefinitions) {
-    await expect(drawer).toContainText(definition.id);
-    await expect(drawer).toContainText(definition.title.trim());
-    await expect(drawer).toContainText(definition.description);
-    if (definition.permissionType === "Delegated") {
-      await expect(drawer).toContainText(definition.userConsentTitle.trim());
-      await expect(drawer).toContainText(definition.userConsentDescription);
-    }
+    const card = drawer.getByRole("region", {
+      name: `${definition.permissionType} ${definition.id}`,
+      exact: true,
+    });
+    await expect(card).toContainText(definition.id);
+    await expect(
+      card.getByRole("row", { name: /^Description / }),
+    ).toContainText(definition.title.trim());
+    await expect(
+      card.getByRole("row", { name: /^Consent message / }),
+    ).toContainText(definition.description);
+    await expect(
+      card.getByRole("row", { name: /^Admin consent required / }),
+    ).toContainText(definition.adminConsentRequired ? "Yes" : "Not required");
   }
   await expect(drawer).toContainText("Application");
   await expect(drawer).toContainText("Required");
@@ -458,14 +432,25 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe("Mail.Read");
+  await expect(
+    drawer.getByText("permission name copied.", { exact: true }),
+  ).toBeVisible();
   const copyButtons = drawer.getByRole("button", {
     name: "Copy GUID",
     exact: true,
   });
   await expect(copyButtons).toHaveCount(2);
-  await copyButtons.first().click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(detail.allDefinitions.map((item) => item.id)).toContain(copied);
+  for (const definition of detail.allDefinitions) {
+    const card = drawer.getByRole("region", {
+      name: `${definition.permissionType} ${definition.id}`,
+      exact: true,
+    });
+    await card.getByRole("button", { name: "Copy GUID", exact: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(definition.id);
+    await expect(card.getByRole("status")).toHaveText("GUID copied.");
+  }
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -475,7 +460,7 @@ test("User.Read opens by keyboard and exposes the actual official scope", async 
   page,
 }) => {
   await openGraph(page);
-  await openCategory(page, "Microsoft Entra ID");
+  await openCategory(page, "Entra ID");
   await page
     .getByRole("textbox", { name: "Search permissions", exact: true })
     .fill("e1fe6dd8-ba31-4d61-89e7-88639da4683d");
@@ -490,10 +475,14 @@ test("User.Read opens by keyboard and exposes the actual official scope", async 
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("e1fe6dd8-ba31-4d61-89e7-88639da4683d");
   await expect(drawer).toContainText("Sign in and read user profile");
-  await expect(drawer).toContainText("Sign you in and read your profile");
   await expect(drawer).toContainText("Not required");
   await expect(drawer).toContainText("Delegated");
   await expect(drawer).toContainText("Allows users to sign-in to the app");
+  await expect(
+    drawer.getByRole("rowheader", {
+      name: /^(Consent type|User consent title|User consent description)$/,
+    }),
+  ).toHaveCount(0);
   await drawer
     .getByRole("button", { name: "Close details", exact: true })
     .click();
@@ -555,22 +544,14 @@ test("search expansion is temporary and clearing restores the previous family st
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
   ).not.toBeVisible();
-  await page
-    .getByLabel("Permission family", { exact: true })
-    .selectOption("Mail");
-  const expected = await readApi<CatalogApiPermissionListResponse>(
-    request,
-    "permissions",
-    { category: "exchange", family: "Mail" },
-  );
-  await assertCounts(page, expected);
+  await assertCounts(page, permissions);
   await page.getByRole("button", { name: "Expand all", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Calendars \(/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: /^Calendars \(/ }),
+  ).toBeVisible();
 });
 
 for (const endpoint of ["categories", "permissions", "detail"] as const) {
@@ -702,6 +683,15 @@ test("320/360px screens and a 320px embedded host wrap long real details without
     await expect(
       page.getByRole("textbox", { name: "Search permissions", exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByLabel("Permission type", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", { name: "Show disabled", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Clear search", exact: true }),
+    ).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
@@ -712,14 +702,14 @@ test("320/360px screens and a 320px embedded host wrap long real details without
     element.style.maxWidth = "320px";
   });
   await expect(
-    page.getByRole("button", { name: "Open Microsoft Entra ID", exact: true }),
+    page.getByRole("button", { name: "Open Entra ID", exact: true }),
   ).toBeVisible();
   await expect
     .poll(() =>
       page.locator("#root").evaluate((element) => element.scrollWidth),
     )
     .toBeLessThanOrEqual(320);
-  await openCategory(page, "Microsoft Entra ID");
+  await openCategory(page, "Entra ID");
   await page
     .getByRole("textbox", { name: "Search permissions", exact: true })
     .fill("CustomSecAttributeAssignment.ReadWrite.All");
@@ -919,41 +909,48 @@ test("shared styles leave host siblings unchanged and modal keyboard focus stays
   expect(await readStyles()).toEqual(before);
 });
 
-test("search toolbar omits helper text and keeps dropdown widths across category navigation", async ({
+test("search toolbar keeps its controls on one row across category navigation", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1754, height: 1055 });
   await openGraph(page);
-  const selects = ["Permission type", "Admin consent", "Permission family"].map(
-    (label) => page.getByLabel(label, { exact: true }),
-  );
-  await expect(
-    page.getByText(
-      /Search all Microsoft Graph services:|Search within .*: name, GUID/,
-    ),
-  ).toHaveCount(0);
-  const original = await Promise.all(
-    selects.map((select) =>
-      select.evaluate((element) => element.getBoundingClientRect().width),
-    ),
-  );
-  expect(original[2]).toBeGreaterThan(original[0]);
-  for (const category of ["Education", "Exchange"]) {
-    await openCategory(page, category);
+  const controls = [
+    page.getByRole("textbox", { name: "Search permissions", exact: true }),
+    page.getByLabel("Permission type", { exact: true }),
+    page.getByRole("checkbox", { name: "Show disabled", exact: true }),
+    page.getByRole("button", { name: "Clear search", exact: true }),
+  ];
+  const permissionTypeWidth = () =>
+    controls[1].evaluate((element) => element.getBoundingClientRect().width);
+  const originalWidth = await permissionTypeWidth();
+  for (const category of [null, "Education", "Exchange"]) {
+    if (category) await openCategory(page, category);
     await expect(
       page.getByText(
         /Search all Microsoft Graph services:|Search within .*: name, GUID/,
       ),
     ).toHaveCount(0);
-    for (let index = 0; index < selects.length; index++) {
-      await expect
-        .poll(() =>
-          selects[index].evaluate(
-            (element) => element.getBoundingClientRect().width,
-          ),
-        )
-        .toBe(original[index]);
-    }
+    await expect(page.getByLabel("Admin consent", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByLabel("Permission family", { exact: true }),
+    ).toHaveCount(0);
+    const boxes = await Promise.all(
+      controls.map((control) =>
+        control.evaluate((element) => {
+          const { bottom, left, top } = element.getBoundingClientRect();
+          return { top, bottom, left };
+        }),
+      ),
+    );
+    expect(Math.max(...boxes.map((box) => box.top))).toBeLessThan(
+      Math.min(...boxes.map((box) => box.bottom)),
+    );
+    expect(boxes.map((box) => box.left)).toEqual(
+      boxes.map((box) => box.left).sort((a, b) => a - b),
+    );
+    await expect.poll(permissionTypeWidth).toBe(originalWidth);
     if (category === "Education") {
       await page
         .getByTestId("catalog-body")
@@ -967,9 +964,10 @@ test("search toolbar omits helper text and keeps dropdown widths across category
         clip: { x: 0, y: 0, width: 1754, height: 320 },
       });
     }
-    await page
-      .getByRole("button", { name: "Back to categories", exact: true })
-      .click();
+    if (category)
+      await page
+        .getByRole("button", { name: "Back to categories", exact: true })
+        .click();
   }
 });
 

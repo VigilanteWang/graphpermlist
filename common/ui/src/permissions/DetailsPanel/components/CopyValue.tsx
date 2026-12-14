@@ -1,5 +1,6 @@
 /** permission 详情使用的 Clipboard 按钮、操作反馈和手动复制输入框。 */
 import * as React from "react";
+import { CopyRegular } from "@fluentui/react-icons";
 import { Button, Input, Text } from "@fluentui/react-components";
 import { useDetailStyles } from "../DetailsPanel.styles.js";
 import { useCopyValue } from "../hooks/useCopyValue.js";
@@ -19,15 +20,20 @@ export function CopyValue({
   const { status, copy } = useCopyValue(value);
   return (
     <div className={styles.copy}>
-      <Button
-        size="small"
-        aria-disabled={status === "copying"}
-        onClick={() => {
-          void copy();
-        }}
-      >
-        Copy {label}
-      </Button>
+      <div className={styles.copyRow}>
+        <Text weight={label === "GUID" ? "regular" : "semibold"}>{value}</Text>
+        <Button
+          appearance="subtle"
+          icon={<CopyRegular className={styles.copyIcon} />}
+          aria-label={`Copy ${label}`}
+          title={`Copy ${label}`}
+          size="small"
+          aria-disabled={status === "copying"}
+          onClick={() => {
+            void copy();
+          }}
+        />
+      </div>
       <Text role="status">
         {status === "copied"
           ? `${label} copied.`

@@ -10,7 +10,7 @@
 
 ## Permission approval increment
 
-[父需求 #23](https://github.com/VigilanteWang/graphpermlist/issues/23) 按 #24、#25、#26 的顺序，在同一分支及 PR 中每阶段提交一次。
+[父需求 #23](https://github.com/VigilanteWang/graphpermlist/issues/23) 的 #24、#25 已随 PR #28 合并，#26 从合并后的 main 独立交付。
 
 ### 第一步 · 首页与导航
 
@@ -46,6 +46,62 @@
 - **审批字段命名**。共享契约、HTTP 和 JSON schema 6 使用 `dpApprovalRequired`、`securityApprovalRequired`、`ownerApprovalRequired`。TypeORM 将属性映射到已有 SQLite 列，旧版字段名的 JSON 快照需重新导出。已核对修改处的中文注释及英文领域术语。`npm run typecheck` 通过。覆盖本机 CSV 配置后执行 `PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' node --test tests/*.test.mjs`，131 项通过。运行 `npm run test:browser -- tests/browser/core.spec.ts tests/browser/json-client.spec.ts`，3 项 Chromium 测试通过，覆盖共享目录模块、HTTP 与 JSON 浏览一致性和快照回退。真实 SharePoint 运行待验证。
 
 - **读取基准复验**。运行 `npm run build:shared` 和 `npm run build:api`，在隔离 SQLite 用 `npm run db:migrate` 和 `npm run import:data` 导入默认清单与模拟审批 CSV。以 `-` 跳过旧版 checkout 对照，运行 `node docs/verification/spfx-json-5/read-benchmark.mjs "$PWD" - "$isolated_sqlite" "$report_json"`。`history-10x` 复制 9 个历史版本，`resources-10x` 新增 27 个 resource 和对应活动版本，两组 HTTP 路径均通过。逐行比对 definition 的审批值和顺序，重新计算每个副本的审批摘要，均与源版本和副本保存的 `approvalHash` 一致。新增和修改处已核对中文文件头、JSDoc 和说明准确性。此次复验使用模拟 CSV 和本地 API。
+
+### 第三步 · Permission 列表与详情
+
+[#26](https://github.com/VigilanteWang/graphpermlist/issues/26) 从已合并 [PR #28](https://github.com/VigilanteWang/graphpermlist/pull/28) 的 `origin/main` `0e821a8` 建立 `codex/permission-approval-ui`。共享 UI 继续使用 `CatalogClient` 和 schema 6。[列表和详情的审批映射](../common/ui/src/permissions/approvals.ts)按单条 definition 读取三个字段。页面移除 Admin consent 与 Permission family 筛选及其选项请求，保留 family 浏览、Admin consent 信息和客户端查询能力。重置只清空搜索词。
+
+#### 本地复验
+
+在仓库根目录用 Node 22.16.0、npm 10.9.2 和 Playwright Chromium 执行。首次导出前先构建目录包。以下命令在子 shell 中限定模拟 CSV 和隔离路径。
+
+```sh
+(
+  set -e
+  work=$(mktemp -d)
+  echo "$work"
+  export SQLITE_PATH="$work/catalog.sqlite"
+  export PERMISSIONS_CONFIG="$PWD/data/commercial/catalog-resources.json"
+  export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+  export PERMISSIONS_APPROVALS_COLUMN_MAP='{}' PERMISSIONS_OUTPUT_NAME=Commercial
+  npm ci --no-audit --no-fund
+  npm run build:catalog-core
+  npm run build:api
+  npm run db:migrate
+  npm run import:data
+  npm run export:json -- --output "$work/pub" --generated-at 2026-12-10T00:00:00.000Z
+  npm run verify:json -- --output "$work/pub"
+  npm run typecheck
+  PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= npm test
+  npm run build
+  export CATALOG_TEST_API_PORT=3261 CATALOG_TEST_WEB_PORT=5361
+  npm run test:browser
+  mkdir "$work/four"
+  node tests/fixtures/add-verification-resource.mjs "$work/four"
+  node -e 'const fs=require("node:fs"), dir=process.argv[1], {resources}=require(dir+"/catalog-resources.json"); fs.writeFileSync(dir+"/single.json",JSON.stringify({resources:resources.slice(0,1)}))' "$work/four"
+  CATALOG_TEST_RESOURCE_CONFIG="$work/four/single.json" npm run test:browser -- -g "single-entry manifest"
+  CATALOG_TEST_RESOURCE_CONFIG="$work/four/catalog-resources.json" npm run test:browser -- -g "configured fourth resource"
+)
+```
+
+- **数据对照**。迁移、导入、导出和校验通过。快照 SHA-256 为 `d49059744a4560fa548e5083345e42b7d7c955c661182bc346fe752aab90bd8f`。本地 Nest 读取上述 SQLite，逐个 resource 请求 `GET /api/v1/resources/{resourceId}/permissions?showDisabled=true`，按 value、permissionType、GUID 对照快照中同一 resource 的 definition 全部字段。1,917 条一致，含 4 条禁用，另排除 60 条 RSC。45 条三项均为 null，8 条仅 Owner 为 null。
+- **类型与构建**。类型检查、131 项 Node 回归、生产构建和依赖边界检查通过。Vite 主 JS 为 614.13 kB（gzip 178.39 kB），触发 500 kB 体积提示。核对新增和修改的程序源码及手写类型声明，中文文件头、接口、函数、TSDoc/JSDoc 和关键逻辑说明与代码一致，保留英文领域术语。检查了审批空值、复制反馈、选项请求移除和图标嵌入逻辑。
+- **本地 Chromium**。默认清单通过 46 项，单 resource 和第四个 resource 两项分别用隔离清单补验通过。浏览器套件自行建立内存 SQLite 和临时 JSON。用上面的环境运行 `npm run test:browser -- -g "per-definition approvals"` 可单独复验 [Vite 生产网站](../tests/browser/website-config.spec.ts) 和 [SPFx 本地宿主](../tests/browser/spfx-config.spec.ts) 的 API、JSON 四种组合。用键盘从首页进入 Graph，验证筛选、清空搜索、返回卡片、详情、复制名称和每张卡的 GUID、Esc 与焦点恢复。1280px 和 320px 下验证 7 个 SVG 可解码、比例及计数留白，四种组合均未观察到外部 HTTP 请求。另验长文案换行和复制失败的手动复制入口。
+- **SPFx 包**。用 ZIP 完整性检查和包内 XML 核对 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`，版本 `1.3.0.0`，solution `6b548792-d67e-40d6-8bea-9050d4a80656`，唯一 Web Part `125b85bf-862e-4c47-b499-c56fc875169c`。解码 Web 产物和包内 ClientSideAssets 的 SVG data URL，均含 7 份原始 SVG 与 MIT 声明。
+
+[模拟 CSV 验收](../tests/browser/approval-assertions.ts)按 DP、Security、Owner 排列。列表中 Yes 对应彩色图标，No 对应线框图标，N/A 保留文字。详情逐项显示下表文案。
+
+| resource 与 permission | Application | Delegated |
+| --- | --- | --- |
+| Graph Mail.Read | Yes / Yes / Yes | No / No / No |
+| Graph Sites.Read.All | N/A / N/A / N/A | No / No / Yes |
+| SharePoint Online Sites.Read.All | N/A / N/A / N/A | 无此 definition |
+| Graph Contracts.Read.All | No / Yes / N/A | No / No / Yes |
+
+#### 素材缺口与真实环境
+
+- [素材来源、许可与逐卡缺口](../common/ui/src/assets/README.md)列出 7 个已嵌入的 Fluent SVG。首页 Graph、SharePoint Online、Power BI Service 及 Graph 的 Entra ID、Exchange、SharePoint、Teams、Copilot、Intune、Viva、OneNote、Bookings、Universal Print 尚缺可确认用于卡片并随应用分发的产品 SVG，保留文字。获得合适素材后按 Resource App ID 与 Graph category key 接入，SharePoint 两处共用文件，再复验两个宿主。
+- 正式审批 CSV 和真实 SharePoint 页面待验。本地宿主使用模拟 SharePoint 上下文，未上传租户文件、安装或部署。
 
 ## 目录类型复用
 

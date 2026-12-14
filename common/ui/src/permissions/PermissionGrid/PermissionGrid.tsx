@@ -1,4 +1,4 @@
-/** permission 合并行表格，逐条展示匹配 definitions 的官方字段。 */
+/** permission 合并行表格，逐条展示匹配 definitions 的官方字段和审批要求。 */
 import * as React from "react";
 import {
   Button,
@@ -11,7 +11,7 @@ import {
   createTableColumn,
 } from "@fluentui/react-components";
 import type { MergedPermissionRow } from "@graph/contracts";
-import { DefinitionLabel } from "../components/DefinitionLabel.js";
+
 import { DefinitionField } from "./components/DefinitionField.js";
 import { useGridStyles } from "./PermissionGrid.styles.js";
 
@@ -59,23 +59,9 @@ export function PermissionGrid({
       ),
     }),
     createTableColumn<MergedPermissionRow>({
-      columnId: "types",
-      renderHeaderCell: () => "Permission types",
-      renderCell: (row) => (
-        <div className={styles.stack}>
-          {row.definitions.map((definition) => (
-            <DefinitionLabel
-              key={`${definition.permissionType}:${definition.id}`}
-              definition={definition}
-              showId={
-                row.definitions.filter(
-                  (item) => item.permissionType === definition.permissionType,
-                ).length > 1
-              }
-            />
-          ))}
-        </div>
-      ),
+      columnId: "approval",
+      renderHeaderCell: () => "Approval",
+      renderCell: (row) => <DefinitionField row={row} field="approval" />,
     }),
   ];
   return (

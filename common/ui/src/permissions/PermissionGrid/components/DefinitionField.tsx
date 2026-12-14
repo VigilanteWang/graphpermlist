@@ -1,7 +1,8 @@
-/** permission 表格中逐条展示官方字段的专用组件。 */
+/** permission 表格中逐条展示官方字段或审批要求的专用组件。 */
 import * as React from "react";
 import { Text } from "@fluentui/react-components";
 import type { MergedPermissionRow } from "@graph/contracts";
+import { approvalFields, approvalText } from "../../approvals.js";
 import { DefinitionLabel } from "../../components/DefinitionLabel.js";
 import { useGridStyles } from "../PermissionGrid.styles.js";
 
@@ -11,7 +12,7 @@ export function DefinitionField({
   field,
 }: {
   row: MergedPermissionRow;
-  field: "title" | "description" | "adminConsentRequired";
+  field: "title" | "description" | "approval" | "adminConsentRequired";
 }): React.ReactElement {
   const styles = useGridStyles();
   return (
@@ -29,13 +30,39 @@ export function DefinitionField({
               ).length > 1
             }
           />
-          <Text>
-            {field === "adminConsentRequired"
-              ? definition.adminConsentRequired
-                ? "Yes"
-                : "No"
-              : definition[field]}
-          </Text>
+          {field === "approval" ? (
+            <div className={styles.approvals}>
+              {approvalFields.map(({ key, label, color, regular }) => {
+                // 只读取当前 definition 的这一项，缺失值不能按 false 显示。
+                const required = definition[key];
+                const Icon = required ? color : regular;
+                const hint = label + ": " + approvalText(required);
+                return (
+                  <span
+                    key={key}
+                    role="img"
+                    aria-label={hint}
+                    title={hint}
+                    className={styles.approval}
+                  >
+                    {required === null ? (
+                      "N/A"
+                    ) : (
+                      <Icon aria-hidden="true" fontSize={24} />
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <Text>
+              {field === "adminConsentRequired"
+                ? definition.adminConsentRequired
+                  ? "Yes"
+                  : "No"
+                : definition[field]}
+            </Text>
+          )}
         </div>
       ))}
     </div>

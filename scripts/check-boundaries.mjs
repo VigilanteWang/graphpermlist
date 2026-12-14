@@ -85,6 +85,7 @@ const allowedDependencies = {
   "common/ui": [
     "@graph/contracts",
     "@fluentui/react-components",
+    "@fluentui/react-icons",
     "react",
     "react-dom",
   ],

@@ -9,11 +9,13 @@ export const useCategoryStyles = makeStyles({
     gap: "14px",
   },
   card: {
+    minWidth: "0",
     display: "flex",
     flexDirection: "column",
     alignItems: "start",
     textAlign: "left",
     whiteSpace: "normal",
+    overflowWrap: "anywhere",
     padding: "20px",
     gap: "12px",
     minHeight: "170px",
@@ -21,5 +23,26 @@ export const useCategoryStyles = makeStyles({
     borderRadius: tokens.borderRadiusLarge,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow2,
+  },
+  // 计数和图标用同一行分配空间。计数可以换行，图标保持在卡片右下角。
+  footer: {
+    display: "flex",
+    alignItems: "end",
+    width: "100%",
+    marginTop: "auto",
+    gap: "8px",
+  },
+  counts: {
+    flexGrow: 1,
+    minWidth: "0",
+  },
+  icon: {
+    flexShrink: 0,
+    width: "min(32px, 25%)",
+    aspectRatio: "1",
+    backgroundColor: tokens.colorNeutralForeground2,
+    maskPosition: "center",
+    maskRepeat: "no-repeat",
+    maskSize: "contain",
   },
 });

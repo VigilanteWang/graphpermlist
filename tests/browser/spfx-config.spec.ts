@@ -2,9 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import type { CatalogApiResourceListResponse } from "../../common/contracts/src/index.js";
+import {
+  checkApprovals,
+  trackExternalRequests,
+  usingExample,
+} from "./approval-assertions.js";
 import { expectHomeContent } from "./home-assertions.js";
 
 test.use({ timezoneId: "Asia/Shanghai" });
@@ -159,7 +164,7 @@ test("packaged Web Part isolates direct API and configured clients, rereads conf
     });
   });
   await page.route("**/publication/*", (route) => {
-    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const file = basename(new URL(route.request().url()).pathname);
     return route.fulfill({
       path: join(temp, "1", file),
       contentType: "application/json",
@@ -179,10 +184,9 @@ test("packaged Web Part isolates direct API and configured clients, rereads conf
   await expect(
     page
       .locator("#configured")
-      .getByLabel("Permission family")
-      .locator('option:text-is("Mail")'),
-  ).toHaveCount(1);
-  expect(apiCalls.filter((path) => path.endsWith("/families"))).toHaveLength(1);
+      .getByRole("button", { name: "Open Exchange", exact: true }),
+  ).toBeVisible();
+  expect(apiCalls.filter((path) => path.endsWith("/families"))).toHaveLength(0);
   await expect(home(page, "direct-api")).toBeVisible();
   await expect(home(page, "json")).toBeVisible();
   expect(
@@ -201,9 +205,6 @@ test("packaged Web Part isolates direct API and configured clients, rereads conf
       .getByRole("button", { name: "Open Exchange", exact: true })
       .click();
     await part
-      .getByLabel("Permission family", { exact: true })
-      .selectOption("Mail");
-    await part
       .getByRole("textbox", { name: "Search permissions" })
       .fill("Mail.Read");
     await part.getByRole("button", { name: "Mail.Read", exact: true }).click();
@@ -216,7 +217,7 @@ test("packaged Web Part isolates direct API and configured clients, rereads conf
   expect((await reads(page)).filter((row) => row.id === "json")).toHaveLength(
     3,
   );
-  expect(apiCalls.filter((path) => path.endsWith("/families"))).toHaveLength(1);
+  expect(apiCalls.filter((path) => path.endsWith("/families"))).toHaveLength(0);
   useJson = true;
   await page.reload();
   await page.waitForFunction(() => !!window.spfx);
@@ -227,13 +228,13 @@ test("packaged Web Part isolates direct API and configured clients, rereads conf
   ).toBeVisible();
   const count = apiCalls.length;
   await home(page, "configured").click();
-  await expect(
-    page.getByLabel("Permission family").locator('option:text-is("Mail")'),
-  ).toHaveCount(1);
+  const exchange = page.getByRole("button", {
+    name: "Open Exchange",
+    exact: true,
+  });
+  await expect(exchange).toBeVisible();
   await page.evaluate(() => window.spfx.theme("configured"));
-  await expect(
-    page.getByRole("button", { name: "Open Exchange", exact: true }),
-  ).toBeVisible();
+  await expect(exchange).toBeVisible();
   const rows = await reads(page);
   expect(rows.map((row) => row.path)).toEqual([
     config,
@@ -260,7 +261,7 @@ test("SharePoint snapshot refresh retains valid data on failure and rolls back t
     route.fulfill({ json: jsonConfig }),
   );
   await page.route("**" + other + "/publication/*", (route) => {
-    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const file = basename(new URL(route.request().url()).pathname);
     if (file === "current.json")
       return route.fulfill({
         json: oldSchema
@@ -421,3 +422,33 @@ test("late configuration replies after a property edit or disposal cannot start 
   await expect(home(page, "first")).toBeVisible();
   expect(await reads(page)).toHaveLength(2);
 });
+
+for (const source of ["api", "json"]) {
+  test(`spfx ${source} displays per-definition approvals with local icons`, async ({
+    page,
+  }) => {
+    test.skip(!usingExample, "Select the commercial approval example CSV");
+    const external = trackExternalRequests(page);
+    await page.route("**" + config, (route) =>
+      route.fulfill({ json: jsonConfig }),
+    );
+    await page.route("**/publication/*", (route) =>
+      route.fulfill({
+        path: join(
+          temp,
+          "1",
+          basename(new URL(route.request().url()).pathname),
+        ),
+        contentType: "application/json",
+      }),
+    );
+    await openHost(page);
+    await mount(
+      page,
+      "approvals",
+      source === "json" ? "Shared Documents/source.json" : undefined,
+    );
+    await checkApprovals(page);
+    expect(external).toEqual([]);
+  });
+}

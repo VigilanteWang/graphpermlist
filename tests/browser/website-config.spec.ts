@@ -6,6 +6,11 @@ import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { CatalogApiResourceListResponse } from "../../common/contracts/src/index.js";
+import {
+  checkApprovals,
+  trackExternalRequests,
+  usingExample,
+} from "./approval-assertions.js";
 import { expectHomeContent } from "./home-assertions.js";
 
 test.use({ timezoneId: "Asia/Shanghai" });
@@ -158,13 +163,9 @@ async function browse(page: Page) {
   await page
     .getByRole("button", { name: "Browse Microsoft Graph", exact: true })
     .click();
-  const family = page.getByLabel("Permission family", { exact: true });
-  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
   await page
     .getByRole("button", { name: "Open Exchange", exact: true })
     .click();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(0);
-  await family.selectOption("Mail");
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
@@ -189,7 +190,7 @@ async function browse(page: Page) {
   return { counts, detail: detailText };
 }
 
-test("production API and JSON websites share Home content, filtering, details, and scoped family queries", async ({
+test("production API and JSON websites share Home content, filtering, details, and category scoping", async ({
   page,
   request,
 }) => {
@@ -231,10 +232,8 @@ test("production API and JSON websites share Home content, filtering, details, a
   await expect(lastUpdate).toHaveText("Updated: 2026-11-21 03:05");
   const apiPaths = calls.splice(0).map((url) => new URL(url));
   expect(
-    apiPaths
-      .filter((url) => url.pathname.endsWith("/families"))
-      .map((url) => url.pathname),
-  ).toEqual([`${graph}/families`]);
+    apiPaths.filter((url) => url.pathname.endsWith("/families")),
+  ).toHaveLength(0);
   expect(
     apiPaths.filter((url) => url.pathname.endsWith("/categories")),
   ).toHaveLength(1);
@@ -335,5 +334,17 @@ for (const mode of ["invalid", "missing", "external", "traversal"] as const) {
       mode === "invalid" ? "VITE_CATALOG_SOURCE" : "VITE_CATALOG_MANIFEST_PATH",
     );
     expect(dataRequests).toEqual([]);
+  });
+}
+
+for (const source of ["api", "json"]) {
+  test(`website ${source} displays per-definition approvals with local icons`, async ({
+    page,
+  }) => {
+    test.skip(!usingExample, "Select the commercial approval example CSV");
+    const external = trackExternalRequests(page);
+    await page.goto(`${origin}/${source}/`);
+    await checkApprovals(page);
+    expect(external).toEqual([]);
   });
 }

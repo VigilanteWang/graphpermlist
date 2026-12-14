@@ -5,29 +5,27 @@ import {
   Checkbox,
   Field,
   Input,
-  mergeClasses,
   Select,
 } from "@fluentui/react-components";
+import { ArrowResetRegular } from "@fluentui/react-icons";
 import type { PermissionQueryOptions } from "@graph/contracts";
 import { useToolbarStyles } from "./CatalogToolbar.styles.js";
 
-/** 筛选框接收的当前筛选条件、可选 family 和更新条件的回调。 */
+/** 筛选框接收的当前筛选条件和更新条件的回调。 */
 interface CatalogToolbarProps {
   criteria: PermissionQueryOptions;
-  families: string[];
   updateCriteria: (patch: Partial<PermissionQueryOptions>) => void;
 }
 
 /** 搜索和筛选控件。每次只把变化的字段交给外壳，例如输入 mail 时传入 { q: "mail" }，其他筛选继续保留。 */
 export function CatalogToolbar({
   criteria,
-  families,
   updateCriteria,
 }: CatalogToolbarProps): React.ReactElement {
   const styles = useToolbarStyles();
   return (
     <div className={styles.toolbar}>
-      <Field label="Search permissions">
+      <Field label="Search permissions" className={styles.searchField}>
         <Input
           className={styles.search}
           value={criteria.q ?? ""}
@@ -35,77 +33,39 @@ export function CatalogToolbar({
           placeholder="Search name, GUID or official wording"
         />
       </Field>
-      <div className={styles.filters}>
-        <Field label="Permission type" className={styles.filterField}>
-          <Select
-            className={styles.filterSelect}
-            value={criteria.permissionType ?? ""}
-            onChange={(_, data) =>
-              updateCriteria({
-                permissionType:
-                  data.value === "Application" || data.value === "Delegated"
-                    ? data.value
-                    : undefined,
-              })
-            }
-          >
-            <option value="">All</option>
-            <option>Delegated</option>
-            <option>Application</option>
-          </Select>
-        </Field>
-        <Field label="Admin consent" className={styles.filterField}>
-          <Select
-            className={styles.filterSelect}
-            value={
-              criteria.adminConsentRequired === undefined
-                ? ""
-                : String(criteria.adminConsentRequired)
-            }
-            onChange={(_, data) =>
-              updateCriteria({
-                adminConsentRequired:
-                  data.value === "" ? undefined : data.value === "true",
-              })
-            }
-          >
-            <option value="">All</option>
-            <option value="true">Required</option>
-            <option value="false">Not required</option>
-          </Select>
-        </Field>
-        <Field
-          label="Permission family"
-          className={mergeClasses(styles.filterField, styles.familyField)}
-        >
-          <Select
-            className={styles.filterSelect}
-            value={criteria.family ?? ""}
-            onChange={(_, data) =>
-              updateCriteria({ family: data.value || undefined })
-            }
-          >
-            <option value="">All families</option>
-            {families.map((family) => (
-              <option key={family}>{family}</option>
-            ))}
-          </Select>
-        </Field>
-        <Checkbox
-          label="Show disabled"
-          checked={criteria.showDisabled ?? false}
+
+      <Field label="Permission type" className={styles.filterField}>
+        <Select
+          className={styles.filterSelect}
+          value={criteria.permissionType ?? ""}
           onChange={(_, data) =>
-            updateCriteria({ showDisabled: data.checked === true })
+            updateCriteria({
+              permissionType:
+                data.value === "Application" || data.value === "Delegated"
+                  ? data.value
+                  : undefined,
+            })
           }
-        />
-        <Button
-          className={styles.clearSearch}
-          disabled={!criteria.q}
-          onClick={() => updateCriteria({ q: "" })}
         >
-          Clear search
-        </Button>
-      </div>
+          <option value="">All</option>
+          <option>Delegated</option>
+          <option>Application</option>
+        </Select>
+      </Field>
+      <Checkbox
+        label="Show disabled"
+        checked={criteria.showDisabled ?? false}
+        onChange={(_, data) =>
+          updateCriteria({ showDisabled: data.checked === true })
+        }
+      />
+      <Button
+        icon={<ArrowResetRegular />}
+        aria-label="Clear search"
+        title="Clear search"
+        disabled={!criteria.q}
+        onClick={() => updateCriteria({ q: "" })}
+      />
     </div>
   );
 }
