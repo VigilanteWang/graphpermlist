@@ -20,7 +20,7 @@ import {
   JsonCatalogError,
   readJsonManifest,
   readJsonSnapshot,
-} from "@graph/catalog-json/validation";
+} from "@graph/catalog-publication-reader";
 import {
   ApprovalCsvError,
   loadApprovalCsv,

@@ -28,6 +28,6 @@
   "dependencies": {
     "@graph/contracts": "0.1.0",
     "@graph/catalog-core": "0.1.0",
-    "@graph/catalog-json": "0.1.0"
+    "@graph/catalog-publication-reader": "0.1.0"
   }
 }

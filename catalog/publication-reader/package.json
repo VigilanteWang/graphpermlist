@@ -1,20 +1,20 @@
 {
-  "name": "@graph/catalog-json",
+  "name": "@graph/catalog-publication-reader",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "dist/cjs/validation.js",
-  "module": "dist/esm/validation.js",
-  "types": "dist/esm/validation.d.ts",
+  "main": "dist/cjs/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
   "exports": {
-    "./validation": {
+    ".": {
       "import": {
-        "types": "./dist/esm/validation.d.ts",
-        "default": "./dist/esm/validation.js"
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
       },
       "require": {
-        "types": "./dist/cjs/validation.d.ts",
-        "default": "./dist/cjs/validation.js"
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
       }
     }
   },
@@ -27,12 +27,5 @@
   },
   "dependencies": {
     "@graph/contracts": "0.1.0"
-  },
-  "typesVersions": {
-    "*": {
-      "validation": [
-        "dist/esm/validation.d.ts"
-      ]
-    }
   }
 }

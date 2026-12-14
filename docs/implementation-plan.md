@@ -63,6 +63,13 @@
 - Extract 返回与 Transform 入参共用 `CatalogResourceSource`。源文件的本地路径用于 Extract 内部读取，返回值只携带建模需要的数据、文件名、摘要和可选配置。源文件统计的测试改为直接检查加载后的数据和返回字段。
 - 用 Node 22.16.0、npm 10.9.2 验证 `npm run typecheck`、`npm run build:api` 和 `git diff --check`。对 `data`、`prepare-data`、`multi-resource`、`permission-approvals` 和 `json-parity` 执行 Node 回归，共 23 项通过。默认商业云清单和仓库审批样例在固定 `--generated-at 2026-12-10T00:00:00.000Z` 的条件下分别导出基线和改动版，两版均通过 `verify:json`，`current.json` 和快照逐字节一致，共 1,917 条 definitions。
 
+## JSON Client 模块拆分
+
+- 基于 `codex/permission-approvals` 的 `cade534` 在当前工作树准备独立重构预览。[包入口和查询](../catalog/json-client/src/index.ts) 通过 [快照加载器](../catalog/json-client/src/publication-loader.ts) 取得已校验的发布物。加载器负责下载、`Flight`、取消、刷新和内存缓存。`@graph/json-client` 入口及 schema 6 契约沿用基线。已核对新增和迁移源码的中文文件头、TSDoc、关键逻辑注释和英文领域术语。
+- 使用 Node 22.16.0 和 npm 10.9.2 在隔离副本运行 `npm ci --offline --no-audit --no-fund`、`npm run typecheck` 和 `PERMISSIONS_OUTPUT_NAME=Commercial npm run build`，均通过。构建产物检查覆盖新模块的 ESM/CJS 依赖，两种入口都成功构造客户端。本地 `.sppkg` 通过 `unzip -tq` 和包标识检查。
+- 构建后用 `PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test --ignore-scripts` 运行 131 项 Node 测试，全部通过。隔离端口运行 `npm run test:browser` 的 `json-client`、`website-config` 和 `spfx-config` 定向用例，6 项通过，覆盖 JSON 与 HTTP 查询一致性、快照回退和本地 SPFx 刷新。真实 SharePoint 租户运行待验证。
+- PR #28 进入 `main` 后，从重新核实的最新 `main` 开独立分支交付此重构。
+
 ## Stages and workflow
 
 | V1 阶段                                                                       | 合并记录                                                                    | 交付与证据                                                                                                                                                                                                                                                        |
@@ -84,3 +91,11 @@
 阶段清单应记录实际提交、环境、步骤、预期与观察结果，以及未验范围。核对前置阶段在 main 上的代码和证据后，再开始已经授权的阶段。人工评审区分隔离数据、生产包检查和真实宿主运行，保留可复现的脱敏证据。
 
 更早的命令流水、研究和实施决策可在[压缩前的实施计划](https://github.com/VigilanteWang/graphpermlist/blob/d391d57d33bcb34b7776b3df87bda413c32cdcc6/docs/implementation-plan.md)查阅。
+
+## 目录发布物读取包拆分
+
+- 在隔离副本以 PR #28 的 `cade534` 为基线，将发布物读取迁移到 [`@graph/catalog-publication-reader`](../catalog/publication-reader/src/index.ts)。入口显式导出清单、快照与现有错误类型，内部按清单、快照、definition 和共享校验拆分。逐项比较 35 个函数、类和常量，确认实现一致，并核对新增模块的中文文件头、TSDoc、关键规则和领域术语。
+- Node 22.16.0、npm 10.9.2 下，`npm ci`、`npm run typecheck`、ESM/CommonJS 入口及 `node scripts/check-boundaries.mjs --shared-only` 通过。允许测试临时监听本机回环地址后，`npm run build:api` 生成的应用通过 131 项 Node 回归。另在隔离副本接入已有 JSON client 加载器预览并调整其包引用，构建、依赖检查和 77 项 JSON client 回归通过。
+- 用默认商业云清单、仓库审批样例和固定 `--generated-at 2026-12-10T00:00:00.000Z` 分别运行 `npm run export:json` 和 `npm run verify:json`。拆分前后的 `current.json` 与快照逐字节一致，共 1,917 条 definitions、4 条禁用、60 条 RSC 排除。快照 SHA-256 为 `0d752b5e448fd574426326c6bd541189ad21a7741f8f88d82b05fbc7e74c8d52`。
+- `npm run build:web`、`PERMISSIONS_OUTPUT_NAME=Commercial npm run build:spfx` 和 SPFx 包完整性检查通过。隔离端口运行 `npm run test:browser -- tests/browser/json-client.spec.ts`，2 项通过，覆盖读取和回退。真实 SharePoint 租户运行待验证。正式分支在 PR #28 合入后从重新核实的 `main` 建立。
+- 已将拆分应用到 `codex/permission-approvals` 的当前工作树，并保留已有加载器拆分。当前工作树复验通过类型检查、ESM/CommonJS 入口、共享依赖边界、131 项 Node 回归和 2 项 Chromium 回归。固定生成时间导出的清单与快照仍与拆分前基线逐字节一致。

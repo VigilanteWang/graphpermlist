@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import {
   JsonCatalogError,
   isIsoUtcTimestamp,
-} from "@graph/catalog-json/validation";
+} from "@graph/catalog-publication-reader";
 import { generate, verify } from "./publish-catalog.mjs";
 
 const SHAREPOINT_RELEASE_DIRECTORY = fileURLToPath(

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { JsonCatalogClient } from "@graph/json-client";
-import { JSON_MANIFEST_MAX_BYTES } from "@graph/catalog-json/validation";
+import { JSON_MANIFEST_MAX_BYTES } from "@graph/catalog-publication-reader";
 
 const resourceId = "abcdef01-1234-4123-8123-0123456789ab";
 const absentResourceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
