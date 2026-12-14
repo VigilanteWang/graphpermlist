@@ -62,7 +62,8 @@ export class CatalogDefinition {
   // 实体属性使用 camelCase，并映射到已迁移的 SQLite 列。
   @Column("boolean", { name: "DPApprovalRequired", nullable: true })
   dpApprovalRequired!: boolean | null;
-  @Column("boolean", { nullable: true }) securityApprovalRequired!: boolean | null;
+  @Column("boolean", { nullable: true }) securityApprovalRequired!:
+    boolean | null;
   @Column("boolean", { name: "OwnerApprovalRequired", nullable: true })
   ownerApprovalRequired!: boolean | null;
   // 保存源定义中允许保留的字段，例如 appRole 的 origin 和 allowedMemberTypes。

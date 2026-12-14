@@ -16,8 +16,8 @@ flowchart TD
     B --> C["loadFile() 逐个处理 manifest 条目"]
     C --> D["readJsonInput() 读取文件字节，loadFile() 核对 SHA-256"]
     D --> E["parse() 得到源对象，assertPermissionsSource() 校验内容"]
-    E --> F["countPermissions() 返回统计，loadFile() 返回单个 resource 的输入"]
-    F --> G["loadPermissionsSources() 附上 manifest 配置，返回数组"]
+    E --> F["loadFile() 返回已校验数据和源文件引用"]
+    F --> G["loadPermissionsSources() 附上 manifest 配置，返回 CatalogResourceSource 数组"]
     H[/"可选审批 CSV"/] --> I["loadApprovalCsv() 读取并解析 CSV"]
     I --> J["CSV parser 检查记录列数是否与表头一致"]
     J --> K["getColumnIndexes() 按给定字段顺序确定列索引"]
@@ -99,9 +99,9 @@ flowchart TD
 
 ### 2. `loadResourceConfig()` 给 manifest 条目补上文件路径
 
-permission JSON 的加载从 [`loadPermissionsSources()`](load-sources.cjs#L214) 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
+permission JSON 的加载从 [`loadPermissionsSources()`](load-sources.cjs#L183) 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
 
-[`loadPermissionsSources()`](load-sources.cjs#L214) 先调用 [`loadResourceConfig()`](extract-tools.cjs#L193) 读取 manifest。源文件在第 3 步才打开。代码中的 [`requireCondition()`](extract-tools.cjs#L20) 会在规则验证失败时抛出错误。
+[`loadPermissionsSources()`](load-sources.cjs#L183) 先调用 [`loadResourceConfig()`](extract-tools.cjs#L193) 读取 manifest。源文件在第 3 步才打开。代码中的 [`requireCondition()`](extract-tools.cjs#L20) 会在规则验证失败时抛出错误。
 
 ```js
 // extract-tools.cjs 中的 loadResourceConfig()，节选。
@@ -170,7 +170,7 @@ return resourceEntries.map((entry) => {
 
 ### 3. `readJsonInput()` 读字节，`loadFile()` 核对摘要后解析
 
-[`loadPermissionsSources()`](load-sources.cjs#L214) 遍历上一步的数组，把路径、App ID、摘要和文件名传给 [`loadFile()`](load-sources.cjs#L191)。其中 `sourcePath` 就是刚算出来的 `/example/catalog/exchange-example.json`。
+[`loadPermissionsSources()`](load-sources.cjs#L183) 遍历上一步的数组，把路径、App ID、摘要和文件名传给 [`loadFile()`](load-sources.cjs#L162)。其中 `sourcePath` 就是刚算出来的 `/example/catalog/exchange-example.json`。
 
 ```js
 // load-sources.cjs 中的 loadFile()，节选。
@@ -214,7 +214,7 @@ parse: [Function: parse]
 
 如果文件只改了空格或换行，字节也会改变，原来登记的摘要就可能对不上。
 
-### 4. `assertPermissionsSource()` 检查对象，`countPermissions()` 统计条数
+### 4. `assertPermissionsSource()` 检查对象
 
 到这里，`data` 已经是从 JSON 解析出的对象。加载器还要检查它是否属于预期的 resource，以及里面的 permission 字段能否使用。
 
@@ -254,59 +254,20 @@ for (const collection of COLLECTIONS) {
 }
 ```
 
-本例两个 App ID 一致，三个数组也都存在。[`assertPermissionsSource()`](load-sources.cjs#L54) 校验通过后，调用方继续使用原来的 `data`。接下来用 [`countPermissions(data)`](load-sources.cjs#L160) 统计条数。
-
-```js
-// load-sources.cjs 中的 countPermissions()，节选。
-function count(items) {
-  return {
-    // 数组长度就是该集合的条数。
-    total: items.length,
-    // filter 只留下 isEnabled 为 false 的条目，再读取筛选后的长度。
-    disabled: items.filter((item) => !item.isEnabled).length,
-  };
-}
-return {
-  // 三个集合分别统计。本例的 RSC 数组为空，两项统计值都是 0。
-  appRoles: count(data.appRoles),
-  oauth2PermissionScopes: count(data.oauth2PermissionScopes),
-  resourceSpecificApplicationPermissions: count(
-    data.resourceSpecificApplicationPermissions,
-  ),
-  // appRoles 可以包含只允许 User 的项。这里仅统计允许 Application 的项。
-  applicationPermissions: data.appRoles.filter((item) =>
-    item.allowedMemberTypes.includes("Application"),
-  ).length,
-};
-```
-
-`appRoles.total` 统计源文件里的全部 appRole。`applicationPermissions` 只统计 `allowedMemberTypes` 含有 `Application` 的 appRole。比如一个文件有两条 appRole，一条允许 `Application`，另一条只允许 `User`，两个计数就分别是 2 和 1。本例只有一条允许 `Application` 的 appRole，所以两个计数都是 1。
-
-<!-- prettier-ignore -->
-```jsonc
-// load-sources.cjs 中 countPermissions() 的返回值
-{
-  "appRoles": { "total": 1, "disabled": 0 },
-  "oauth2PermissionScopes": { "total": 1, "disabled": 0 },
-  "resourceSpecificApplicationPermissions": { "total": 0, "disabled": 0 },
-  "applicationPermissions": 1
-}
-```
+本例两个 App ID 一致，三个数组也都存在。[`assertPermissionsSource()`](load-sources.cjs#L54) 校验通过后，调用方继续使用原来的 `data`。
 
 ### 5. `loadFile()` 返回单份结果，`loadPermissionsSources()` 返回数组
 
-[`loadFile()`](load-sources.cjs#L191) 把源对象、文件信息和统计组装成一个对象。外层用变量 `input` 接住这个对象。
+[`loadFile()`](load-sources.cjs#L162) 返回已校验的源对象、文件名和摘要。外层用变量 `input` 接住这个对象。
 
 ```js
 // load-sources.cjs 中的 loadFile()，节选。
 return {
   // ...data 复制源对象的字段，后面写出的 appId 覆盖原值，统一为小写。
   data: { ...data, appId: data.appId.toLowerCase() },
-  sourcePath,
   fileName,
   // 返回的是从文件字节算出的摘要，之前已经和 manifest 核对过。
   sha256,
-  counts: countPermissions(data),
 };
 ```
 
@@ -317,19 +278,12 @@ return {
 // load-sources.cjs 中 loadFile() 的返回值（节选）
 {
   "data": "<sourceData>",
-  "sourcePath": "/example/catalog/exchange-example.json",
   "fileName": "exchange-example.json",
-  "sha256": "000000",
-  "counts": {
-    "appRoles": { "total": 1, "disabled": 0 },
-    "oauth2PermissionScopes": { "total": 1, "disabled": 0 },
-    "resourceSpecificApplicationPermissions": { "total": 0, "disabled": 0 },
-    "applicationPermissions": 1
-  }
+  "sha256": "000000"
 }
 ```
 
-外层的 [`loadPermissionsSources()`](load-sources.cjs#L214) 每读取一个文件，就向 `inputs` 加入一项。
+外层的 [`loadPermissionsSources()`](load-sources.cjs#L183) 每读取一个文件，就向 `inputs` 加入一项。
 
 ```js
 // load-sources.cjs 中的 loadPermissionsSources()，节选。
@@ -361,30 +315,23 @@ return inputs;
 [
   {
     "data": "<sourceData>",
-    "sourcePath": "/example/catalog/exchange-example.json",
     "fileName": "exchange-example.json",
     "sha256": "000000",
-    "counts": {
-      "appRoles": { "total": 1, "disabled": 0 },
-      "oauth2PermissionScopes": { "total": 1, "disabled": 0 },
-      "resourceSpecificApplicationPermissions": { "total": 0, "disabled": 0 },
-      "applicationPermissions": 1
-    },
     "classification": { "mode": "graph" }
   }
 ]
 ```
 
-如果 manifest 有多项，外层会按登记顺序逐个加入结果。任何一项校验失败，调用方都会收到错误。
+数组中的每一项都是 [`CatalogResourceSource`](../../../../common/contracts/src/catalog-model.ts#L151)，可直接交给 Transform。源文件的本地路径用于 Extract 读文件。如果 manifest 有多项，外层会按登记顺序逐个加入结果。任何一项校验失败，调用方都会收到错误。
 
 ### 6. 读取可选审批 CSV
 
 [`loadApprovalCsv()`](approval-csv.cjs#L123) 从审批 CSV 的每一行取出六个字段，并按项目规定的顺序交给调用方。下面用 Application 版 `Mail.Read` 演示。第一张表按 CSV 文件里的顺序展示，列索引从 `0` 开始。
 
-| CSV 列索引 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| CSV 表头 | ownerApproval | permValue | Notes | permLevel | securityApproval | deprecated | DP Approval |
-| 数据行 | PRE-APPROVED | Mail.Read | example, ignored | Application | 空字符串 | 空字符串 | YES |
+| CSV 列索引 | 0             | 1         | 2                | 3           | 4                | 5          | 6           |
+| ---------- | ------------- | --------- | ---------------- | ----------- | ---------------- | ---------- | ----------- |
+| CSV 表头   | ownerApproval | permValue | Notes            | permLevel   | securityApproval | deprecated | DP Approval |
+| 数据行     | PRE-APPROVED  | Mail.Read | example, ignored | Application | 空字符串         | 空字符串   | YES         |
 
 **1. 设置列名映射。** 当 CSV 表头和给定字段的名称不同时，用环境变量 `PERMISSIONS_APPROVALS_COLUMN_MAP` 指定映射。变量的值是一个 JSON 对象，键是给定字段的名称，值是 CSV 里的实际表头。本例把 `dpApproval` 映射到 `DP Approval`。
 
@@ -396,14 +343,14 @@ export PERMISSIONS_APPROVALS_COLUMN_MAP='{"dpApproval":"DP Approval"}'
 
 **3. 把表头名换成列索引。** [`getColumnIndexes()`](approval-csv.cjs#L99) 按给定字段顺序，在 CSV 表头里查找每个名称的位置。每个要找的表头都必须恰好出现一次。索引的**值**是该列在 CSV 里的位置，索引在结果中的**排列顺序**由给定字段决定。
 
-| 给定字段（按输出顺序） | 要找的 CSV 表头 | CSV 列索引 | 该行取出的值 |
-| --- | --- | --- | --- |
-| permValue | permValue | 1 | Mail.Read |
-| permLevel | permLevel | 3 | Application |
-| dpApproval | DP Approval | 6 | YES |
-| securityApproval | securityApproval | 4 | 空字符串 |
-| ownerApproval | ownerApproval | 0 | PRE-APPROVED |
-| deprecated | deprecated | 5 | 空字符串 |
+| 给定字段（按输出顺序） | 要找的 CSV 表头  | CSV 列索引 | 该行取出的值 |
+| ---------------------- | ---------------- | ---------- | ------------ |
+| permValue              | permValue        | 1          | Mail.Read    |
+| permLevel              | permLevel        | 3          | Application  |
+| dpApproval             | DP Approval      | 6          | YES          |
+| securityApproval       | securityApproval | 4          | 空字符串     |
+| ownerApproval          | ownerApproval    | 0          | PRE-APPROVED |
+| deprecated             | deprecated       | 5          | 空字符串     |
 
 **4. 按列索引从每行取值。** CSV 解析后，每行都是一个数组，可以用列索引取值。索引列表决定取哪六列，以及取值的顺序。
 

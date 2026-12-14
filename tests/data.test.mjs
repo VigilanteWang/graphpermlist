@@ -10,18 +10,21 @@ test("versioned snapshot digest verifies all collections; partial and missing so
   const dir = await mkdtemp(join(tmpdir(), "catalog-data-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const configPath = await writeGraphManifest(dir);
-  const [{ data, counts }] = await loadPermissionsSources({ configPath });
-  assert.equal(counts.applicationPermissions, data.appRoles.length);
-  assert.equal(
-    counts.oauth2PermissionScopes.total,
-    data.oauth2PermissionScopes.length,
-  );
+  const [source] = await loadPermissionsSources({ configPath });
+  assert.deepEqual(Object.keys(source).sort(), [
+    "classification",
+    "data",
+    "displayName",
+    "fileName",
+    "sha256",
+  ]);
+  const { data } = source;
   await writeGraphManifest(
     dir,
     JSON.stringify({ ...data, oauth2PermissionScopes: [] }),
   );
   const [applicationOnly] = await loadPermissionsSources({ configPath });
-  assert.equal(applicationOnly.counts.oauth2PermissionScopes.total, 0);
+  assert.deepEqual(applicationOnly.data.oauth2PermissionScopes, []);
   for (const [input, expectedError] of [
     [{ ...data, oauth2PermissionScopes: undefined }, /partial import/],
     [

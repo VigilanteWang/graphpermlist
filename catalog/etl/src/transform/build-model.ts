@@ -4,9 +4,7 @@ import type {
   CatalogEntryWithRawFields,
   CatalogFamily,
   CatalogModel,
-  CatalogModelOptions,
-  CatalogSourceFileReference,
-  PermissionsSource,
+  CatalogResourceSource,
   RawAppRoleFields,
   RawScopeFields,
 } from "@graph/contracts";
@@ -64,15 +62,9 @@ function delegatedEntry(
   };
 }
 
-/** 单个 resource 的已校验数据、源文件引用和可选建模配置。 */
-interface CatalogModelInput
-  extends CatalogModelOptions, CatalogSourceFileReference {
-  data: PermissionsSource;
-}
-
 /** 数据准备和发布共用的批次入口。先收齐目录模型，再匹配 approval，才能发现跨 resource 的歧义。 */
 export function buildCatalogBatch(
-  inputs: readonly CatalogModelInput[],
+  inputs: readonly CatalogResourceSource[],
   approvalRows?: readonly CatalogApprovalCsvRow[],
 ): CatalogModel[] {
   const models = inputs.map(buildCatalogModel);
@@ -91,7 +83,7 @@ export function buildCatalogModel({
   displayName = data.displayName,
   fileName,
   sha256,
-}: CatalogModelInput): CatalogModel {
+}: CatalogResourceSource): CatalogModel {
   const { browseMode, categories, version, classify } =
     resolveResourceNavigation(classification);
   const definitions: CatalogEntryWithRawFields[] = [];

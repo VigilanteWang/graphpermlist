@@ -2,8 +2,7 @@
 
 import type {
   CatalogApprovalCsvRow,
-  CatalogModelOptions,
-  CatalogSourceFileReference,
+  CatalogResourceSource,
   PermissionsSource,
 } from "@graph/contracts";
 
@@ -16,39 +15,13 @@ export function loadApprovalCsv(
   rawMap?: string,
 ): Promise<CatalogApprovalCsvRow[] | undefined>;
 
-/** 单个 permission 集合的总数与禁用条目数。 */
-interface CollectionCounts {
-  total: number;
-  disabled: number;
-}
-
-/** 源文件的三个集合统计及其中可分配给 Application 的 appRole 数量。 */
-export interface PermissionsSourceCounts {
-  appRoles: CollectionCounts;
-  oauth2PermissionScopes: CollectionCounts;
-  resourceSpecificApplicationPermissions: CollectionCounts;
-  applicationPermissions: number;
-}
-/** 一个已校验的输入及其来源。sourcePath 仅供本地调用方使用，公开结果使用 fileName。 */
-export interface LoadedPermissionsSource extends CatalogSourceFileReference {
-  data: PermissionsSource;
-  sourcePath: string;
-  counts: PermissionsSourceCounts;
-}
-
-/** resource 清单的路径配置，未指定路径时使用默认清单。 */
-interface SourceOptions {
+/**
+ * 异步批次加载函数，返回清单中全部已校验的源。
+ * @param options 可选的清单路径设置。省略路径时先读 PERMISSIONS_CONFIG，再回退到默认清单。
+ */
+export function loadPermissionsSources(options?: {
   configPath?: string;
-}
-
-/** 清单中的单个 resource，提供可选显示名称与分类配置。 */
-export interface ConfiguredPermissionsSource
-  extends LoadedPermissionsSource, CatalogModelOptions {}
-
-/** 异步批次加载函数，返回清单中全部已校验的源。 */
-export function loadPermissionsSources(
-  options?: SourceOptions,
-): Promise<ConfiguredPermissionsSource[]>;
+}): Promise<CatalogResourceSource[]>;
 
 /** permission 源的脱敏函数，保留公开字段并按预期 Resource App ID 校验结果。 */
 export function sanitizePermissionsData(

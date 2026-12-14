@@ -6,9 +6,9 @@
 
 同一个权限全名可以有多条 definition。以 `User.Read.All` 为例，两条 definition 各有自己的 GUID 和说明，页面需要把两条都展示出来。
 
-- **`PermissionDefinition` 说明这条权限是什么。** Application 和 Delegated 都有 GUID、标题和说明，Delegated 还保留 consent 类型和 user consent 文案。两种 definition 都包含 [`PermissionApprovals`](../../../../common/contracts/src/catalog-model.ts#L11) 的三个字段，分别记录 Data Protection、Security 和 Service Owner 的审批要求。
+- **`PermissionDefinition` 说明这条权限是什么。** Application 和 Delegated 都有 GUID、标题和说明，Delegated 还保留 consent 类型和 user consent 文案。两种 definition 都包含 [`PermissionApprovals`](../../../../common/contracts/src/catalog-model.ts#L37) 的三个字段，分别记录 Data Protection、Security 和 Service Owner 的审批要求。
 - **`CatalogEntryWithRawFields` 说明这条权限放在哪里，并保留原始记录。** 用 `value`、`category` 和 `family` 定位，再用 `definition` 提供统一字段，用 `rawDefinition` 保留源字段。
-- **`CatalogModel` 是绑定了源文件的单个 resource 建模结果。** `resource` 包含权限和导航，`source` 记录已校验的源 JSON 文件名和字节摘要。模型还提供浏览方式、分类信息和排除的 RSC 数量。 [目录模型](../../../../common/contracts/src/catalog-model.ts#L113)
+- **`CatalogModel` 是绑定了源文件的单个 resource 建模结果。** `resource` 包含权限和导航，`source` 记录已校验的源 JSON 文件名和字节摘要。模型还提供浏览方式、分类信息和排除的 RSC 数量。 [目录模型](../../../../common/contracts/src/catalog-model.ts#L179)
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Input["1. 取出一个已校验的 resource、源文件引用和分类配置"]
+    Input["1. 从 Extract 取出一条 CatalogResourceSource"]
     Input --> Choose["2. resolveResourceNavigation() 选择并统一分类规则"]
     Graph["Graph 内置规则"] --> Choose
     Custom["清单的 custom-categories"] --> Choose
@@ -50,7 +50,7 @@ flowchart TD
 
 ### 1. 从 Extract 结果中取出一个 resource
 
-[`buildCatalogBatch()`](build-model.ts#L74) 遍历 [Extract 返回的 resource 数组](../extract/README.md)，每次把一条完整记录交给 [`buildCatalogModel()`](build-model.ts#L88)。`data` 提供要整理的权限，`fileName` 和 `sha256` 来自共用的 [`CatalogSourceFileReference`](../../../../common/contracts/src/catalog-model.ts#L83)。共用的 [`CatalogModelOptions`](../../../../common/contracts/src/catalog-model.ts#L124) 提供可选的 `classification` 和 `displayName`，分别选择分类规则和覆盖 resource 显示名称。省略 `displayName` 时沿用源文件里的名称。
+[`buildCatalogBatch()`](build-model.ts#L66) 遍历 [Extract 返回的 resource 数组](../extract/README.md)，每次把一条 [`CatalogResourceSource`](../../../../common/contracts/src/catalog-model.ts#L151) 交给 [`buildCatalogModel()`](build-model.ts#L80)。`data` 提供要整理的权限，`fileName` 和 `sha256` 来自共用的 [`CatalogSourceFileReference`](../../../../common/contracts/src/catalog-model.ts#L18)。共用的 [`CatalogModelOptions`](../../../../common/contracts/src/catalog-model.ts#L145) 提供可选的 `classification` 和 `displayName`，分别选择分类规则和覆盖 resource 显示名称。省略 `displayName` 时沿用源文件里的名称。
 
 下面取 Microsoft Graph 中的两条 definition，GUID 分别简写为 `app-role-id` 和 `scope-id`，SHA-256 和 scope 的 consent 描述也做了简写。
 
@@ -148,7 +148,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
 
 ### 3. 整理两种 definition，同时收集导航
 
-页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。[`buildCatalogModel()`](build-model.ts#L88) 先整理 appRole，再整理每条 scope。
+页面需要用同一套字段显示两条 `User.Read.All`，也要让读者看得出各自的类型和 consent 要求。[`buildCatalogModel()`](build-model.ts#L80) 先整理 appRole，再整理每条 scope。
 
 ```ts
 // build-model.ts 中的 buildCatalogModel()，节选。
@@ -161,7 +161,7 @@ for (const raw of data.oauth2PermissionScopes) {
 }
 ```
 
-- [`applicationEntry()`](build-model.ts#L23) 用 appRole 的名称和说明填充统一字段，目录把它标为需要 admin consent。
+- [`applicationEntry()`](build-model.ts#L21) 用 appRole 的名称和说明填充统一字段，目录把它标为需要 admin consent。
 
   ```ts
   // Application definition 的标题和说明来自 appRole。
@@ -170,7 +170,7 @@ for (const raw of data.oauth2PermissionScopes) {
   adminConsentRequired: true,
   ```
 
-- [`delegatedEntry()`](build-model.ts#L44) 用 admin consent 文案填充统一的标题和说明，同时保留 user consent 文案。目录用 scope 的 `type` 判断是否需要 admin consent。
+- [`delegatedEntry()`](build-model.ts#L42) 用 admin consent 文案填充统一的标题和说明，同时保留 user consent 文案。目录用 scope 的 `type` 判断是否需要 admin consent。
 
   ```ts
   // scope 提供两套文案。type 为 Admin 时，目录标记为需要 admin consent。
@@ -233,7 +233,7 @@ for (const raw of data.oauth2PermissionScopes) {
 
 源文件没变，目录分类也可能变。例如把 `User.Read.All` 移到另一个 category，权限的定义还是原来的，读者却要到另一处找它。为了识别这种变化，调用方用 SHA-256 计算分类摘要 `classificationHash`。SQLite 导入会用分类摘要、模型中的源文件摘要和其他信息判断能否复用当前版本。 [SQLite 版本复用](../../../../apps/api/src/catalog/load/catalog-import.service.ts#L127)
 
-要让摘要反映每条权限的实际归属，[`addDefinition()`](build-model.ts#L106) 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。
+要让摘要反映每条权限的实际归属，[`addDefinition()`](build-model.ts#L98) 会为每条 definition 收集权限全名 `value`、`category` 和 `family`。Transform 把这些结果连同规则版本和全部候选 category 的元数据一起放进 `classificationInput`，供调用方计算摘要。
 
 同一轮遍历也会收集页面导航用的分组。本例两条 `User.Read.All` 都归到 `entra` 下的 `User`，因此摘要输入保留两条归属，页面导航只保留一组。
 
@@ -252,7 +252,7 @@ for (const raw of data.oauth2PermissionScopes) {
 
 ### 4. 返回 `CatalogModel`
 
-[`buildCatalogModel()`](build-model.ts#L88) 把一个 resource 的结果交回批次。这个阶段的审批字段仍是初始值，等第 5 步补齐。
+[`buildCatalogModel()`](build-model.ts#L80) 把一个 resource 的结果交回批次。这个阶段的审批字段仍是初始值，等第 5 步补齐。
 
 - **`resource` 是可浏览的目录内容。** `resourceId` 来自源文件的 App ID。只输出实际用到的 category 和 family，再附上全部普通 definitions。
 - **`source` 标识这份目录内容对应的源文件。** `fileName` 和 `sha256` 来自同一条 Extract 记录，摘要对应该脱敏 JSON 的文件字节。
@@ -308,7 +308,7 @@ return {
 
 逐步查看每次处理后变量、`Map` 和原模型里的数据，见[审批匹配的数据变化](guides/permission-approvals.md)。
 
-[`buildCatalogBatch()`](build-model.ts#L74) 收齐 `CatalogModel[]` 后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L78)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。匹配结果写回这个数组里的模型，SQLite 导入和 JSON 导出直接从返回的各个模型读取 `source`。
+[`buildCatalogBatch()`](build-model.ts#L66) 收齐 `CatalogModel[]` 后，才把整批模型和审批 CSV 记录交给 [`applyPermissionApprovals()`](permission-approvals.ts#L78)。这样可以发现同一个匹配键是否指向了不同 resource 的 definitions。匹配结果写回这个数组里的模型，SQLite 导入和 JSON 导出直接从返回的各个模型读取 `source`。
 
 #### 整理 CSV 记录
 

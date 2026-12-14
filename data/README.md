@@ -164,12 +164,12 @@ export PERMISSIONS_APPROVALS_COLUMN_MAP='{"deprecated":"depreciated","dpApproval
 
 `prepare:data`、`import:data` 和 `export:json` 使用同一套校验。文件为空、缺必需列、所选表头重复、数据行列数不符或映射无效时，命令失败。映射值必须是非空白字符串，每个规定字段须使用不同的源列。省略映射或使用 `{}` 时，六列均按规定列名查找。
 
-| 列 | 匹配与取值 |
-| -- | ---------- |
-| `permValue`、`permLevel` | 按区分大小写的组合键精确匹配。Application 对应目录收录的 `appRoles`，Delegated 对应 `oauth2PermissionScopes`。在所选清单的全部 resource 间匹配，含已禁用的普通 definitions。 |
-| `dpApproval`、`securityApproval` | `YES` 映射为 `true`，空白映射为 `false`。 |
-| `ownerApproval` | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 仅将 Owner 审批设为 `null`。 |
-| `deprecated` | 仅 `TRUE` 停用该行审批，三项均为 `null`。definition 的启用状态仍以源 JSON 为准。 |
+| 列                               | 匹配与取值                                                                                                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permValue`、`permLevel`         | 按区分大小写的组合键精确匹配。Application 对应目录收录的 `appRoles`，Delegated 对应 `oauth2PermissionScopes`。在所选清单的全部 resource 间匹配，含已禁用的普通 definitions。 |
+| `dpApproval`、`securityApproval` | `YES` 映射为 `true`，空白映射为 `false`。                                                                                                                                    |
+| `ownerApproval`                  | `YES` 映射为 `true`，`PRE-APPROVED` 映射为 `false`，`DEPRECATED` 仅将 Owner 审批设为 `null`。                                                                                |
+| `deprecated`                     | 仅 `TRUE` 停用该行审批，三项均为 `null`。definition 的启用状态仍以源 JSON 为准。                                                                                             |
 
 匹配键和审批值两端的空白字符会被移除，大小写保留。CSV 缺行时，三项审批值均为 `null`。CSV 组合键重复、同一组合键命中多条源 definition 或审批取值未定义时，受影响 definitions 的三项均为 `null`，命令输出英文 warning 并继续处理其他 definitions。
 

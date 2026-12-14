@@ -24,7 +24,7 @@ const csvRows = [
 ];
 ```
 
-[`buildCatalogBatch()`](../build-model.ts#L74) 先建好 `CatalogModel[]`，再把模型数组、`csvRows` 和输出 warning 的函数 `warn` 交给 [`applyPermissionApprovals()`](../permission-approvals.ts#L78)。每个模型带有自己的 `source`，下例只列出审批匹配使用的字段。
+[`buildCatalogBatch()`](../build-model.ts#L66) 先建好 `CatalogModel[]`，再把模型数组、`csvRows` 和输出 warning 的函数 `warn` 交给 [`applyPermissionApprovals()`](../permission-approvals.ts#L78)。每个模型带有自己的 `source`，下例只列出审批匹配使用的字段。
 
 ```ts
 const models = [

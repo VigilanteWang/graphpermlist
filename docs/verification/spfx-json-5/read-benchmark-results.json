@@ -25,9 +25,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
-              "parameters": [
-                1
-              ],
+              "parameters": [1],
               "rows": 3,
               "explain": [
                 "SCAN CatalogImport USING INDEX catalog_active_resource"
@@ -101,10 +99,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -112,9 +107,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -122,9 +115,7 @@
             },
             {
               "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "CO-ROUTINE totals",
@@ -193,10 +184,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -204,9 +192,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -214,9 +200,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 1660,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
@@ -277,10 +261,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -288,9 +269,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -364,10 +343,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -375,9 +351,7 @@
             },
             {
               "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 406,
               "explain": [
                 "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
@@ -438,10 +412,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -514,10 +485,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -591,10 +559,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -602,10 +567,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 13,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -667,10 +629,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -754,9 +713,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
-              "parameters": [
-                1
-              ],
+              "parameters": [1],
               "rows": 3,
               "explain": [
                 "SCAN CatalogImport USING INDEX catalog_active_resource"
@@ -830,10 +787,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -841,9 +795,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -851,9 +803,7 @@
             },
             {
               "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "CO-ROUTINE totals",
@@ -922,10 +872,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -933,9 +880,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -943,9 +888,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 1660,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
@@ -1006,10 +949,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1017,9 +957,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -1093,10 +1031,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1104,9 +1039,7 @@
             },
             {
               "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 406,
               "explain": [
                 "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
@@ -1167,10 +1100,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1243,10 +1173,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1320,10 +1247,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1331,10 +1255,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 13,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -1396,10 +1317,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1484,9 +1402,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
-              "parameters": [
-                1
-              ],
+              "parameters": [1],
               "rows": 3,
               "explain": [
                 "SCAN CatalogImport USING INDEX catalog_active_resource"
@@ -1560,10 +1476,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1571,9 +1484,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -1581,9 +1492,7 @@
             },
             {
               "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "CO-ROUTINE totals",
@@ -1652,10 +1561,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1663,9 +1569,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -1673,9 +1577,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 16600,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
@@ -1736,10 +1638,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1747,9 +1646,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -1823,10 +1720,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1834,9 +1728,7 @@
             },
             {
               "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 406,
               "explain": [
                 "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
@@ -1897,10 +1789,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -1973,10 +1862,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2050,10 +1936,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2061,10 +1944,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 130,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -2126,10 +2006,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2214,9 +2091,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
-              "parameters": [
-                1
-              ],
+              "parameters": [1],
               "rows": 30,
               "explain": [
                 "SCAN CatalogImport USING INDEX catalog_active_resource"
@@ -2317,10 +2192,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2405,10 +2277,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2416,9 +2285,7 @@
             },
             {
               "sql": "SELECT \"family\".\"family\" AS \"family\", \"family\".\"category\" AS \"category\" FROM \"catalog_family\" \"family\" WHERE \"family\".\"versionId\" = ? ORDER BY \"family\".\"category\" ASC, \"family\".\"family\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 1652,
               "explain": [
                 "SEARCH family USING COVERING INDEX sqlite_autoindex_catalog_family_1 (versionId=?)"
@@ -2479,10 +2346,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2490,9 +2354,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -2500,9 +2362,7 @@
             },
             {
               "sql": "WITH candidates AS (SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1),\n       totals AS (\n         SELECT COUNT(DISTINCT value) AS totalPermissionCount, COUNT(*) AS totalDefinitionCount FROM candidates\n       ),\n       category_counts AS (\n         SELECT category, COUNT(DISTINCT value) AS permissionCount, COUNT(*) AS definitionCount\n         FROM candidates GROUP BY category\n       )\n       SELECT category_counts.*, totals.* FROM totals LEFT JOIN category_counts ON 1 = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "CO-ROUTINE totals",
@@ -2571,10 +2431,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2582,10 +2439,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 13,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -2660,9 +2514,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"active\" = ?)) ORDER BY \"CatalogImport_resourceId\" ASC",
-              "parameters": [
-                1
-              ],
+              "parameters": [1],
               "rows": 3,
               "explain": [
                 "SCAN CatalogImport USING INDEX catalog_active_resource"
@@ -2736,10 +2588,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2747,9 +2596,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -2757,9 +2604,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 1660,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)"
@@ -2820,10 +2665,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2831,10 +2673,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 13,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -2896,10 +2735,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2984,10 +2820,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -2995,9 +2828,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -3005,9 +2836,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND json_extract(\"entry\".\"definition\", '$.isEnabled') = 1",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 16600,
               "explain": [
                 "SEARCH entry USING INDEX benchmark_scope (versionId=?)"
@@ -3068,10 +2897,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3079,9 +2905,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -3155,10 +2979,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3231,10 +3052,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3242,10 +3060,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 130,
               "explain": [
                 "SEARCH entry USING INDEX catalog_definition_value (versionId=?)",
@@ -3320,10 +3135,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3331,9 +3143,7 @@
             },
             {
               "sql": "SELECT \"category\".\"category\" AS \"category\", \"category\".\"displayName\" AS \"displayName\", \"category\".\"description\" AS \"description\" FROM \"catalog_category\" \"category\" WHERE \"category\".\"versionId\" = ? ORDER BY \"category\".\"category\" ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3"],
               "rows": 17,
               "explain": [
                 "SEARCH category USING INDEX sqlite_autoindex_catalog_category_1 (versionId=?)"
@@ -3407,10 +3217,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3483,10 +3290,7 @@
           "queries": [
             {
               "sql": "SELECT \"CatalogImport\".\"id\" AS \"CatalogImport_id\", \"CatalogImport\".\"resourceId\" AS \"CatalogImport_resourceId\", \"CatalogImport\".\"displayName\" AS \"CatalogImport_displayName\", \"CatalogImport\".\"browseMode\" AS \"CatalogImport_browseMode\", \"CatalogImport\".\"source\" AS \"CatalogImport_source\" FROM \"catalog_import\" \"CatalogImport\" WHERE ((\"CatalogImport\".\"resourceId\" = ?) AND (\"CatalogImport\".\"active\" = ?)) LIMIT 1",
-              "parameters": [
-                "00000003-0000-0000-c000-000000000000",
-                1
-              ],
+              "parameters": ["00000003-0000-0000-c000-000000000000", 1],
               "rows": 1,
               "explain": [
                 "SEARCH CatalogImport USING INDEX catalog_active_resource (resourceId=?)"
@@ -3494,10 +3298,7 @@
             },
             {
               "sql": "SELECT \"entry\".\"value\" AS \"value\", \"entry\".\"category\" AS \"category\", \"entry\".\"family\" AS \"family\", \"entry\".\"definition\" AS \"definition\" FROM \"catalog_definition\" \"entry\" WHERE \"entry\".\"versionId\" = ? AND \"entry\".\"family\" = ? ORDER BY entry.rowid ASC",
-              "parameters": [
-                "24b01c02-e0b2-4844-bd15-035e5f22afa3",
-                "Mail"
-              ],
+              "parameters": ["24b01c02-e0b2-4844-bd15-035e5f22afa3", "Mail"],
               "rows": 130,
               "explain": [
                 "SEARCH entry USING INDEX benchmark_family (versionId=? AND family=?)"

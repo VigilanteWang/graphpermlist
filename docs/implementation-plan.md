@@ -58,14 +58,19 @@
 - 在 Node 22.16.0、npm 10.9.2 的隔离副本中，`npm ci`、`npm run typecheck` 和 `npm run build:api` 通过。`PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test --ignore-scripts` 通过全部 131 项，包含 `json-parity`、`permission-approvals` 和 `prepare:data` 预检回归。已核对修改处的中文源码注释和 ETL 源码链接，`git diff --check` 通过。
 - 基线执行 `npm run build:catalog-core`、`npm run build:api`、`npm run db:migrate` 和 `npm run --silent import:data`。改动版用同一份商业云清单、仓库审批样例和同一个隔离 SQLite 数据库执行 `npm run --silent import:data`，三个 resource 的活动版本 ID 全部复用。两版以 `--generated-at 2026-12-10T00:00:00.000Z` 执行 `export:json`，各自通过 `verify:json`。`cmp` 确认 `current.json` 和快照逐字节一致，共 1,917 条 definitions、4 条禁用、60 条 RSC 排除。用 `node scripts/generate-permission-approvals-example.mjs` 重跑的样例 CSV 也与仓库样例逐字节一致。
 
+### Extract 和 Transform 的交接契约
+
+- Extract 返回与 Transform 入参共用 `CatalogResourceSource`。源文件的本地路径用于 Extract 内部读取，返回值只携带建模需要的数据、文件名、摘要和可选配置。源文件统计的测试改为直接检查加载后的数据和返回字段。
+- 用 Node 22.16.0、npm 10.9.2 验证 `npm run typecheck`、`npm run build:api` 和 `git diff --check`。对 `data`、`prepare-data`、`multi-resource`、`permission-approvals` 和 `json-parity` 执行 Node 回归，共 23 项通过。默认商业云清单和仓库审批样例在固定 `--generated-at 2026-12-10T00:00:00.000Z` 的条件下分别导出基线和改动版，两版均通过 `verify:json`，`current.json` 和快照逐字节一致，共 1,917 条 definitions。
+
 ## Stages and workflow
 
-| V1 阶段 | 合并记录 | 交付与证据 |
-| --- | --- | --- |
-| [#3 工程骨架](https://github.com/VigilanteWang/graphpermlist/issues/3) | [PR #7](https://github.com/VigilanteWang/graphpermlist/pull/7)，`81682a9` | 初始化共享契约、Nest/SQLite、Vite 和 SPFx。干净安装、四路由骨架、6 项 Node 与 2 项 Chromium 通过。Heft 在 npm hoisting 下使用 workspace 固定工具和 `--unmanaged`。[阶段记录](verification/phase-1.md) |
-| [#4 导入和 HTTP API](https://github.com/VigilanteWang/graphpermlist/issues/4) | [PR #8](https://github.com/VigilanteWang/graphpermlist/pull/8)，`b13d5c9` | 引入显式迁移、事务导入和活动版本复用。隔离库导入 Graph 1,664 条 definitions，排除 60 条 RSC，14 项 Node 及 2 项 Chromium 通过。CLI 初始化失败时固定错误输出，避免泄露路径。[阶段记录](verification/phase-2.md) · [人工清单](verification/phase-2-human-review.md) |
-| [#5 共享 UI](https://github.com/VigilanteWang/graphpermlist/issues/5) | [PR #9](https://github.com/VigilanteWang/graphpermlist/pull/9)，`53d85a1` | Vite 与 SPFx 共用界面，补齐搜索状态共享、稳定布局和固定侧栏。用真实导入的本地 Nest API 回归 Chromium。[阶段记录](verification/phase-3.md) · [人工清单](verification/phase-3-human-review.md) |
-| [#6 交付审查](https://github.com/VigilanteWang/graphpermlist/issues/6) | [PR #10](https://github.com/VigilanteWang/graphpermlist/pull/10)，`c6310f3` | 独立审查复现返回焦点失败并修复，完成干净构建、SQLite/API/UI 回归与 #2 验收映射。真实 SharePoint 页面、双宿主对照、其他平台及托管 CI 当时均未验证。[阶段记录](verification/phase-4.md) · [人工清单](verification/phase-4-human-review.md) |
+| V1 阶段                                                                       | 合并记录                                                                    | 交付与证据                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#3 工程骨架](https://github.com/VigilanteWang/graphpermlist/issues/3)        | [PR #7](https://github.com/VigilanteWang/graphpermlist/pull/7)，`81682a9`   | 初始化共享契约、Nest/SQLite、Vite 和 SPFx。干净安装、四路由骨架、6 项 Node 与 2 项 Chromium 通过。Heft 在 npm hoisting 下使用 workspace 固定工具和 `--unmanaged`。[阶段记录](verification/phase-1.md)                                                             |
+| [#4 导入和 HTTP API](https://github.com/VigilanteWang/graphpermlist/issues/4) | [PR #8](https://github.com/VigilanteWang/graphpermlist/pull/8)，`b13d5c9`   | 引入显式迁移、事务导入和活动版本复用。隔离库导入 Graph 1,664 条 definitions，排除 60 条 RSC，14 项 Node 及 2 项 Chromium 通过。CLI 初始化失败时固定错误输出，避免泄露路径。[阶段记录](verification/phase-2.md) · [人工清单](verification/phase-2-human-review.md) |
+| [#5 共享 UI](https://github.com/VigilanteWang/graphpermlist/issues/5)         | [PR #9](https://github.com/VigilanteWang/graphpermlist/pull/9)，`53d85a1`   | Vite 与 SPFx 共用界面，补齐搜索状态共享、稳定布局和固定侧栏。用真实导入的本地 Nest API 回归 Chromium。[阶段记录](verification/phase-3.md) · [人工清单](verification/phase-3-human-review.md)                                                                      |
+| [#6 交付审查](https://github.com/VigilanteWang/graphpermlist/issues/6)        | [PR #10](https://github.com/VigilanteWang/graphpermlist/pull/10)，`c6310f3` | 独立审查复现返回焦点失败并修复，完成干净构建、SQLite/API/UI 回归与 #2 验收映射。真实 SharePoint 页面、双宿主对照、其他平台及托管 CI 当时均未验证。[阶段记录](verification/phase-4.md) · [人工清单](verification/phase-4-human-review.md)                          |
 
 ## Compatibility decisions
 

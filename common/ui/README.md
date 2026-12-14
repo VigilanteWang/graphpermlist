@@ -57,7 +57,7 @@ flowchart LR
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`ExplorerShell`](src/explorer/ExplorerShell/ExplorerShell.tsx)                                                                                                                                                                       | 共享 UI 的入口，组合导航、首页和资源浏览页面。                                                                                                                                                                  |
 | [`ResourceNavigation`](src/explorer/ExplorerShell/components/ResourceNavigation.tsx)                                                                                                                                                  | 在 Home 和各 API 资源入口之间导航。                                                                                                                                                                             |
-| [`HomePage`](src/explorer/HomePage/HomePage.tsx)                                                                                                                                                                                      | 显示资源卡片、统计和目录介绍。                                                                                                                                                                        |
+| [`HomePage`](src/explorer/HomePage/HomePage.tsx)                                                                                                                                                                                      | 显示资源卡片、统计和目录介绍。                                                                                                                                                                                  |
 | [`CatalogToolbar`](src/explorer/components/CatalogToolbar.tsx)                                                                                                                                                                        | 显示当前筛选条件，并把用户修改交给 `updateCriteria`。                                                                                                                                                           |
 | [`CatalogContent`](src/explorer/ExplorerShell/components/CatalogContent.tsx)                                                                                                                                                          | 根据 resource 的浏览方式和当前 category 显示 [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx) 或 [`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)。 |
 | [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx)、[`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)、[`PermissionGrid`](src/permissions/PermissionGrid/PermissionGrid.tsx) | 分别显示 category 卡片、可展开的 family 分组和 permission 表格。                                                                                                                                                |
@@ -126,7 +126,11 @@ Home 直接使用每个 resource 概览的 `permissionCount` 和 `totalDefinitio
 ```tsx
 import { ExplorerShell } from "@graph/ui";
 
-<ExplorerShell client={client} permissionsOutputName="Commercial" viewportLayout />;
+<ExplorerShell
+  client={client}
+  permissionsOutputName="Commercial"
+  viewportLayout
+/>;
 ```
 
 开发约束见[共享 UI 规则](AGENTS.md)。按[目录操作手册](../../docs/catalog-operations.md#local-verification)运行本地检查。修改交互时，重点验证键盘可达、详情关闭及分类返回后的焦点恢复、窄容器和减少动画。修改 JSON 刷新时，验证失败后仍可浏览原快照，以及刷新成功后是否加载目标快照并保留刷新按钮焦点。

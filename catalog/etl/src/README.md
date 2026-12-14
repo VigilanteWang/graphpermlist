@@ -17,7 +17,7 @@ flowchart TD
     Sources -.-> Extract
     CSV -.-> Extract
     Extract["1. Extract · 读取并校验输入"]
-    Extract -->|"已校验的 resource"| Model["2. Transform · 建立各 resource 的目录模型"]
+    Extract -->|"CatalogResourceSource[]"| Model["2. Transform · 建立各 resource 的目录模型"]
     Extract -. "审批 CSV" .-> Approvals
     Model -->|"带源文件引用的 CatalogModel[]"| Approvals["3. Transform · 匹配 CSV 审批并写入 definition"]
     Approvals -->|"原批模型及写回的审批结果"| Database["4a. Load · 写入 SQLite 版本"]
@@ -28,9 +28,9 @@ flowchart TD
 
 ## 1. 读取并校验输入
 
-1. **读取 permission JSON。** [`loadPermissionsSources()`](extract/load-sources.cjs#L214) 按 resource 清单读取脱敏源文件。
+1. **读取 permission JSON。** [`loadPermissionsSources()`](extract/load-sources.cjs#L183) 按 resource 清单读取脱敏源文件。
 
-2. **校验 permission JSON。** 加载时核对数据结构和 SHA-256，确保参与建模的是清单登记的数据。
+2. **校验 permission JSON。** 加载时核对数据结构和 SHA-256。校验后的数据、文件名、摘要和可选建模配置构成 [`CatalogResourceSource`](../../../common/contracts/src/catalog-model.ts#L151)，由 [Extract](extract/README.md) 交给 Transform。
 
 3. **读取可选审批 CSV。** [`loadApprovalCsv()`](extract/approval-csv.cjs#L123) 从配置的 CSV 读取审批记录。匹配时用 `permValue` 和 `permLevel` 标识记录。
 
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. 建立各 resource 的目录模型
 
-1. **逐个 resource 建模。** [`buildCatalogBatch()`](transform/build-model.ts#L74) 按清单顺序把 Extract 的各条记录交给 [`buildCatalogModel()`](transform/build-model.ts#L88)。
+1. **逐个 resource 建模。** [`buildCatalogBatch()`](transform/build-model.ts#L66) 按清单顺序把每条 `CatalogResourceSource` 交给 [`buildCatalogModel()`](transform/build-model.ts#L80)。[Transform 文档](transform/README.md) 展示了一条记录的建模过程。
 
 2. **转换普通 definition。** 将适用于 Application 的 appRole 和 Delegated scope 转成目录统一使用的 definition，保留源记录的启用状态。
 

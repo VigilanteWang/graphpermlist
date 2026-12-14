@@ -4,13 +4,13 @@
 
 ## Sequential stages
 
-| 阶段 | 交付 | 验收入口 |
-| --- | --- | --- |
-| [#12](https://github.com/VigilanteWang/graphpermlist/issues/12) | 中立契约、纯查询与两个 HTTP 宿主的回归，已由 [PR #16](https://github.com/VigilanteWang/graphpermlist/pull/16) 合入 | [阶段 1 证据](#stage-1-baseline-and-verification--2026-11-17) |
-| [#13](https://github.com/VigilanteWang/graphpermlist/issues/13) | 离线发布与 JSON client，已由 [PR #17](https://github.com/VigilanteWang/graphpermlist/pull/17) 合入 | [阶段 2 证据](#stage-2-delivery-and-verification) |
-| [#18](https://github.com/VigilanteWang/graphpermlist/issues/18) | 模块边界、按需读库、三资源及 schema 2 历史交付，[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) 已合入，默认输入已在阶段 5 复验 | [阶段 3 证据](#stage-3-delivery-and-verification--18) |
-| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、该阶段使用 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 已合入 | [当前包及本地证据](#stage-4-host-configuration--14) |
-| [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) | 最终回归和真实 SharePoint 验收 | [阶段 5 证据](#stage-5-final-acceptance--15) |
+| 阶段                                                            | 交付                                                                                                                                             | 验收入口                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| [#12](https://github.com/VigilanteWang/graphpermlist/issues/12) | 中立契约、纯查询与两个 HTTP 宿主的回归，已由 [PR #16](https://github.com/VigilanteWang/graphpermlist/pull/16) 合入                               | [阶段 1 证据](#stage-1-baseline-and-verification--2026-11-17) |
+| [#13](https://github.com/VigilanteWang/graphpermlist/issues/13) | 离线发布与 JSON client，已由 [PR #17](https://github.com/VigilanteWang/graphpermlist/pull/17) 合入                                               | [阶段 2 证据](#stage-2-delivery-and-verification)             |
+| [#18](https://github.com/VigilanteWang/graphpermlist/issues/18) | 模块边界、按需读库、三资源及 schema 2 历史交付，[PR #19](https://github.com/VigilanteWang/graphpermlist/pull/19) 已合入，默认输入已在阶段 5 复验 | [阶段 3 证据](#stage-3-delivery-and-verification--18)         |
+| [#14](https://github.com/VigilanteWang/graphpermlist/issues/14) | 网站和 SPFx 按配置选源、SharePoint 文件读取、该阶段使用 schema 3，[PR #21](https://github.com/VigilanteWang/graphpermlist/pull/21) 已合入        | [当前包及本地证据](#stage-4-host-configuration--14)           |
+| [#15](https://github.com/VigilanteWang/graphpermlist/issues/15) | 最终回归和真实 SharePoint 验收                                                                                                                   | [阶段 5 证据](#stage-5-final-acceptance--15)                  |
 
 ## Main baseline and stage gates
 
@@ -70,15 +70,15 @@ PR #21 后续包含 schema 3、共享分类、VS Code 双模式、默认 SharePo
 
 在 macOS arm64 上，从 `d391d57` 的干净副本加入本次纳入的源码和测试修复，使用 Node 22.16.0 / npm 10.9.2。证据对应 PR #21 的本次交接，历史阶段的命令和结果不在此复跑。
 
-| 实际检查 | 结果 |
-| --- | --- |
-| `npm ci`、`npm run typecheck`、`npm test`、`npm run build` | 干净安装、类型检查、113 项 Node 和完整生产构建通过。构建执行 React、共享依赖、SPFx 产物检查。核对修改文件的中文模块头、声明注释与关键规则，Graph 术语保持英文。 |
-| 隔离 `npm run db:migrate` 和两次默认 `npm run import:data` | 应用两项迁移。首次三资源分别导入 1,664、204、49 条，第二次三个活动版本均复用。 |
-| `npm run export:json`、`npm run verify:json -- --output ./release/permissions/catalog` | 默认布局生成 `source.json`、指针和快照，验证通过。省略校验输出目录会返回用法错误。 |
-| 网站配置示例 | 生产 JSON 构建后复制指针与匹配快照，目标目录校验通过。按 VS Code 的 `vscode-json` 模式启动 Vite，`/current.json` 和快照响应均与默认发布物逐字节一致。VS Code 调试断点本次未验证。 |
-| 两份固定时间发布并分别验证 | 均为 schema 3，2,003,358 字节，1,917 条普通 definitions，4 条禁用，60 条 RSC 排除。生成时间、命令与 SHA-256 见[人工清单第 1 项](verification/spfx-json-4-human-review.md)。 |
-| `npm run test:browser`，独立 loopback 端口 | 43 项通过，按清单跳过 2 项。Graph-only 和合成第四资源分别补跑所对应的 1 项，均通过。测试包括生产网站同源 API、生产 AMD Web Part 模拟宿主和键盘刷新回退。首次沙箱内启动失败，macOS 拒绝 Chromium MachPort。放行 Chromium 进程后完整运行通过。 |
-| SPFx ZIP 与浏览器产物 | 唯一包 131,621 字节，SHA-256 为 `9e833b81cad2ce58ba3d209367de583a4f32df25fa1cfcef4c1b1c4171bfc2a0`。AppManifest 检出 solution `1.3.0.0`，Web Part XML 检出组件 `0.2.0`，两项 ID 与现有配置相同，支持 `SharePointWebPart` 和 `SharePointFullPage`，React externals 为 `18.3.1`。唯一 JS 资产与浏览器使用的 AMD bundle 字节一致。ZIP 摘要对应此次构建。 |
+| 实际检查                                                                               | 结果                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`、`npm run typecheck`、`npm test`、`npm run build`                             | 干净安装、类型检查、113 项 Node 和完整生产构建通过。构建执行 React、共享依赖、SPFx 产物检查。核对修改文件的中文模块头、声明注释与关键规则，Graph 术语保持英文。                                                                                                                                                                                       |
+| 隔离 `npm run db:migrate` 和两次默认 `npm run import:data`                             | 应用两项迁移。首次三资源分别导入 1,664、204、49 条，第二次三个活动版本均复用。                                                                                                                                                                                                                                                                        |
+| `npm run export:json`、`npm run verify:json -- --output ./release/permissions/catalog` | 默认布局生成 `source.json`、指针和快照，验证通过。省略校验输出目录会返回用法错误。                                                                                                                                                                                                                                                                    |
+| 网站配置示例                                                                           | 生产 JSON 构建后复制指针与匹配快照，目标目录校验通过。按 VS Code 的 `vscode-json` 模式启动 Vite，`/current.json` 和快照响应均与默认发布物逐字节一致。VS Code 调试断点本次未验证。                                                                                                                                                                     |
+| 两份固定时间发布并分别验证                                                             | 均为 schema 3，2,003,358 字节，1,917 条普通 definitions，4 条禁用，60 条 RSC 排除。生成时间、命令与 SHA-256 见[人工清单第 1 项](verification/spfx-json-4-human-review.md)。                                                                                                                                                                           |
+| `npm run test:browser`，独立 loopback 端口                                             | 43 项通过，按清单跳过 2 项。Graph-only 和合成第四资源分别补跑所对应的 1 项，均通过。测试包括生产网站同源 API、生产 AMD Web Part 模拟宿主和键盘刷新回退。首次沙箱内启动失败，macOS 拒绝 Chromium MachPort。放行 Chromium 进程后完整运行通过。                                                                                                          |
+| SPFx ZIP 与浏览器产物                                                                  | 唯一包 131,621 字节，SHA-256 为 `9e833b81cad2ce58ba3d209367de583a4f32df25fa1cfcef4c1b1c4171bfc2a0`。AppManifest 检出 solution `1.3.0.0`，Web Part XML 检出组件 `0.2.0`，两项 ID 与现有配置相同，支持 `SharePointWebPart` 和 `SharePointFullPage`，React externals 为 `18.3.1`。唯一 JS 资产与浏览器使用的 AMD bundle 字节一致。ZIP 摘要对应此次构建。 |
 
 [阶段验收目录](verification/) 保留每次执行的独立记录。[整理前的验证记录](https://github.com/VigilanteWang/graphpermlist/blob/f50c87b23e1cf54a8547c38b75a8d6fd98dcc016/docs/sharepoint-json-plan.md)保留当时的完整结果。删除七组共 10 个字节重复副本后，阶段 2 与 JSON 阶段 1 引用原 `clean-*` 日志，阶段 4 引用[阶段 3 日志和窄栏截图](verification/phase-3/)。首轮构建日志、结构化命令记录、历史运行脚本及独有证据继续保留。
 
