@@ -109,9 +109,10 @@ export interface CatalogResourceModel {
 /** resource 的浏览方式。category 先选分类，family 直接展示按 family 分组的 permission。 */
 export type CatalogBrowseMode = "category" | "family";
 
-/** 单个 resource 的建模结果，供 SQLite 导入和离线 JSON 发布共用。 */
+/** 单个 resource 的建模结果，绑定已校验的脱敏源 JSON，供 SQLite 导入和离线 JSON 发布共用。 */
 export interface CatalogModel {
   resource: CatalogResourceModel;
+  source: CatalogSourceFileReference;
   browseMode: CatalogBrowseMode;
   excludedRscCount: number;
   classificationVersion: string;

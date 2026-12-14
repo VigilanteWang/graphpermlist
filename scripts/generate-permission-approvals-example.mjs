@@ -84,8 +84,8 @@ const sources = await loadPermissionsSources({
   configPath: fileURLToPath(manifestUrl),
 });
 const entries = new Map();
-for (const { data, classification, displayName } of sources) {
-  const { resource } = buildCatalogModel(data, { classification, displayName });
+for (const input of sources) {
+  const { resource } = buildCatalogModel(input);
   for (const { value, definition } of resource.definitions) {
     const key = JSON.stringify([value, definition.permissionType]);
     // 同一个 CSV 键可能出现在多个 resource。保留冲突标记，避免添加无法唯一匹配的行。

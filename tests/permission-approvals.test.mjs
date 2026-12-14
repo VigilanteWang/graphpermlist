@@ -15,8 +15,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseEnv, promisify } from "node:util";
 import { createApiCatalogClient } from "@graph/api-client";
+import { buildCatalogBatch } from "@graph/catalog-ingest";
+import {
+  ApprovalCsvError,
+  loadApprovalCsv,
+  loadPermissionsSources,
+} from "@graph/catalog-source";
 import { JsonCatalogClient } from "@graph/json-client";
-import { ApprovalCsvError, loadApprovalCsv } from "@graph/catalog-source";
 import { sourceDigest } from "./fixtures/add-verification-resource.mjs";
 
 const require = createRequire(import.meta.url);
@@ -775,6 +780,20 @@ test("the opt-in example CSV publishes all three commercial catalogs with HTTP a
   const csv = fileURLToPath(
     new URL("permission-approvals.example.csv", dataDir),
   );
+  const { resources } = JSON.parse(await readFile(config, "utf8"));
+  const models = buildCatalogBatch(
+    await loadPermissionsSources({ configPath: config }),
+  );
+  assert.deepEqual(
+    models.map(({ resource, source }) => ({
+      resourceId: resource.resourceId,
+      source,
+    })),
+    resources.map(({ appId, fileName, sha256 }) => ({
+      resourceId: appId,
+      source: { fileName, sha256 },
+    })),
+  );
   const commands = catalogCommands(await workspace(t), { config, csv });
   await commands.migrate();
   const imported = JSON.parse((await commands.import()).stdout);
@@ -783,9 +802,7 @@ test("the opt-in example CSV publishes all three commercial catalogs with HTTP a
   await commands.verify();
   const { http } = await openApi(t, commands.db);
   const json = jsonReader(commands.release);
-  const [graph, powerBi, sharePoint] = JSON.parse(
-    await readFile(config, "utf8"),
-  ).resources.map((r) => r.appId);
+  const [graph, powerBi, sharePoint] = resources.map(({ appId }) => appId);
   for (const [id, enabled, total] of [
     [graph, 1660, 1664],
     [sharePoint, 49, 49],

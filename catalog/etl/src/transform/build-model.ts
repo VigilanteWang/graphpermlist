@@ -1,10 +1,11 @@
-/** 把 resource 导出的 appRole 和 scope 整理为目录数据，供 SQLite 导入和离线 JSON 发布共用。 */
+/** 将已校验的 resource 输入整理为带源文件引用的目录模型，供 SQLite 导入和离线 JSON 发布共用。 */
 import type {
   CatalogApprovalCsvRow,
   CatalogEntryWithRawFields,
   CatalogFamily,
   CatalogModel,
   CatalogModelOptions,
+  CatalogSourceFileReference,
   PermissionsSource,
   RawAppRoleFields,
   RawScopeFields,
@@ -63,35 +64,34 @@ function delegatedEntry(
   };
 }
 
-/** 已校验的 resource 输入，携带建模所需的清单元数据。 */
-interface CatalogModelInput extends CatalogModelOptions {
+/** 单个 resource 的已校验数据、源文件引用和可选建模配置。 */
+interface CatalogModelInput
+  extends CatalogModelOptions, CatalogSourceFileReference {
   data: PermissionsSource;
 }
 
-/** 数据准备及发布共用的建模入口。先建立完整目录，才能判定跨 resource 的 approval 匹配歧义。 */
-export function buildCatalogBatch<T extends CatalogModelInput>(
-  inputs: readonly T[],
+/** 数据准备和发布共用的批次入口。先收齐目录模型，再匹配 approval，才能发现跨 resource 的歧义。 */
+export function buildCatalogBatch(
+  inputs: readonly CatalogModelInput[],
   approvalRows?: readonly CatalogApprovalCsvRow[],
-) {
-  const batch = inputs.map((input) => ({
-    input,
-    model: buildCatalogModel(input.data, input),
-  }));
+): CatalogModel[] {
+  const models = inputs.map(buildCatalogModel);
   if (approvalRows) {
-    applyPermissionApprovals(
-      batch.map(({ model }) => model),
-      approvalRows,
-      (message) => console.warn(message),
+    applyPermissionApprovals(models, approvalRows, (message) =>
+      console.warn(message),
     );
   }
-  return batch;
+  return models;
 }
 
-/** 逐条整理一个 resource 的定义并收集导航，保留原始顺序、禁用项和同 value 不同 GUID 的定义。 */
-export function buildCatalogModel(
-  data: PermissionsSource,
-  { classification, displayName = data.displayName }: CatalogModelOptions = {},
-): CatalogModel {
+/** 整理单个 resource 的 definitions 和导航，保留原有顺序与禁用项，并绑定该 resource 的已校验源文件。 */
+export function buildCatalogModel({
+  data,
+  classification,
+  displayName = data.displayName,
+  fileName,
+  sha256,
+}: CatalogModelInput): CatalogModel {
   const { browseMode, categories, version, classify } =
     resolveResourceNavigation(classification);
   const definitions: CatalogEntryWithRawFields[] = [];
@@ -130,6 +130,7 @@ export function buildCatalogModel(
       families: [...families.values()],
       definitions,
     },
+    source: { fileName, sha256 },
     excludedRscCount: data.resourceSpecificApplicationPermissions.length,
     browseMode,
     classificationVersion: version,

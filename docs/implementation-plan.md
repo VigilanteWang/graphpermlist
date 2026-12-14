@@ -52,6 +52,12 @@
 - **本地构建与回归。** Node 22.16.0、npm 10.9.2 下，`npm ci --offline --no-audit --no-fund`、`npm run typecheck`、`PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 和构建后执行的 `npm test --ignore-scripts` 通过。131 项 Node 测试通过，覆盖 SQLite、HTTP、JSON 与审批结果。Chromium 的 4 项定向检查通过，覆盖 Vite、生产网站 API/JSON 两种模式和本地 SPFx 首页。
 - **快照与本地包。** 基线和重构版使用默认清单、仓库审批样例和固定生成时间 `2026-12-10T00:00:00.000Z` 分别执行 `export:json` 和 `verify:json`。两个目录中的 `current.json` 与快照逐字节一致，均有 1,917 条 definitions、4 条禁用、60 条 RSC 排除。SPFx 依赖边界和包完整性检查通过，`graph-permissions-explorer.sppkg` 版本为 `1.3.0.0`，包含一个 Web Part。真实 SharePoint 运行待授权验证。
 
+### 目录模型的源文件引用
+
+- 基于 `4fa1037`，Transform 返回带 `source.fileName` 和 `source.sha256` 的 `CatalogModel[]`，供 SQLite 导入和 JSON 导出直接使用。新增断言逐项核对三个商业云 resource 的模型和清单，确认顺序、resource ID 和源文件引用一致。`prepare:data` 仍在切换选源前重新读取暂存清单并执行审批预检。
+- 在 Node 22.16.0、npm 10.9.2 的隔离副本中，`npm ci`、`npm run typecheck` 和 `npm run build:api` 通过。`PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}' npm test --ignore-scripts` 通过全部 131 项，包含 `json-parity`、`permission-approvals` 和 `prepare:data` 预检回归。已核对修改处的中文源码注释和 ETL 源码链接，`git diff --check` 通过。
+- 基线执行 `npm run build:catalog-core`、`npm run build:api`、`npm run db:migrate` 和 `npm run --silent import:data`。改动版用同一份商业云清单、仓库审批样例和同一个隔离 SQLite 数据库执行 `npm run --silent import:data`，三个 resource 的活动版本 ID 全部复用。两版以 `--generated-at 2026-12-10T00:00:00.000Z` 执行 `export:json`，各自通过 `verify:json`。`cmp` 确认 `current.json` 和快照逐字节一致，共 1,917 条 definitions、4 条禁用、60 条 RSC 排除。用 `node scripts/generate-permission-approvals-example.mjs` 重跑的样例 CSV 也与仓库样例逐字节一致。
+
 ## Stages and workflow
 
 | V1 阶段 | 合并记录 | 交付与证据 |

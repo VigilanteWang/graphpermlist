@@ -144,7 +144,7 @@ async function publish(directory, manifest, bytes, sourceConfigPath) {
   }
 }
 
-/** 快照的建模入口。JSON 发布允许使用只含一个 resource 的清单。 */
+/** 快照的建模入口，返回各自绑定源文件的 resource 模型。JSON 发布支持单 resource 清单。 */
 async function loadCatalogBatch() {
   try {
     const inputs = await loadPermissionsSources();
@@ -167,36 +167,35 @@ async function loadCatalogBatch() {
 }
 
 /**
- * 目录快照生成入口。复用 SQLite 导入的目录模型，并在 JSON 中记录生成时间。
+ * 目录快照生成入口。使用各 resource 模型中的源文件引用生成快照，并记录生成时间。
  * @param {string} directory 快照和 current.json 的输出目录。
  * @param {string} generatedAt 快照的 UTC 生成时间。
  * @param {string} [sourceConfigPath] SharePoint 选源文件的路径，其所在目录包含 catalog/。
  */
 export async function generate(directory, generatedAt, sourceConfigPath) {
-  const batch = await loadCatalogBatch();
-  const resources = batch.map(
-    ({ input: { sha256: sourceSha256, fileName }, model }) => {
-      const {
-        resource,
-        browseMode,
-        classificationInput,
+  const models = await loadCatalogBatch();
+  const resources = models.map((model) => {
+    const {
+      resource,
+      source,
+      browseMode,
+      classificationInput,
+      classificationVersion,
+      excludedRscCount,
+    } = model;
+    return {
+      ...resource,
+      browseMode,
+      // 字段的写出顺序参与快照版本和文件摘要计算。
+      source: {
+        fileName: source.fileName,
+        sha256: source.sha256,
         classificationVersion,
         excludedRscCount,
-      } = model;
-      const source = {
-        fileName,
-        sha256: sourceSha256,
-        classificationVersion,
-        excludedRscCount,
-      };
-      return {
-        ...resource,
-        browseMode,
-        source,
-        classificationHash: sha256(classificationInput),
-      };
-    },
-  );
+      },
+      classificationHash: sha256(classificationInput),
+    };
+  });
 
   const schemaVersion = JSON_SCHEMA_VERSION;
   const content = { schemaVersion, generatedAt, resources };

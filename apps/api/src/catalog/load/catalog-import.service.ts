@@ -52,7 +52,7 @@ export class CatalogImportService {
     const inputs = await loadPermissionsSources({
       configPath: this.config.get<string>("PERMISSIONS_CONFIG"),
     });
-    const batch = buildCatalogBatch(
+    const models = buildCatalogBatch(
       inputs,
       await loadApprovalCsv(
         this.config.get<string>("PERMISSIONS_APPROVALS_CSV"),
@@ -62,16 +62,8 @@ export class CatalogImportService {
 
     return this.database.transaction(async (manager) => {
       const resources: ImportedBatch["resources"] = [];
-      for (const {
-        model,
-        input: { fileName, sha256 },
-      } of batch) {
-        const imported = await this.writeVersion(
-          manager,
-          model,
-          fileName,
-          sha256,
-        );
+      for (const model of models) {
+        const imported = await this.writeVersion(manager, model);
         resources.push({ resourceId: model.resource.resourceId, ...imported });
       }
       return {
@@ -85,15 +77,14 @@ export class CatalogImportService {
     });
   }
 
-  /** 写入同一事务中的一个 resource。历史版本保留，让已经选定该版本的读请求可以继续查询。 */
+  /** 在同一事务中按模型及其源文件引用写入或复用一个 resource。已选定历史版本的请求可以继续查询。 */
   private async writeVersion(
     manager: EntityManager,
     model: CatalogModel,
-    fileName: string,
-    sha256: string,
   ): Promise<ImportedVersion> {
     const {
       resource,
+      source: { fileName, sha256 },
       browseMode,
       classificationVersion,
       classificationInput,
