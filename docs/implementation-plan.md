@@ -51,7 +51,7 @@
 
 [审批图标离线选色页](approval-icon-palettes/README.md) 独立存放于文档目录。用 Playwright Chromium 的离线模式打开本地 `index.html`，逐套对照原网页，100 套方案的编号、文字、SVG 路径和颜色一致。复验 23 套纯色、77 套双色、混排预览、跨组收藏与刷新、复制 HEX 和 320px 窄屏布局。此次仅收录设计参考，未构建或部署产品。
 
-[#26](https://github.com/VigilanteWang/graphpermlist/issues/26) 从已合并 [PR #28](https://github.com/VigilanteWang/graphpermlist/pull/28) 的 `origin/main` `0e821a8` 建立 `codex/permission-approval-ui`。共享 UI 继续使用 `CatalogClient` 和 schema 6。[列表和详情的审批映射](../common/ui/src/permissions/approvals.ts)按单条 definition 读取三个字段。页面移除 Admin consent 与 Permission family 筛选及其选项请求，保留 family 浏览、Admin consent 信息和客户端查询能力。重置只清空搜索词。
+[#26](https://github.com/VigilanteWang/graphpermlist/issues/26) 从已合并 [PR #28](https://github.com/VigilanteWang/graphpermlist/pull/28) 的 `origin/main` `0e821a8` 建立 `codex/permission-approval-ui`。共享 UI 继续使用 `CatalogClient` 和 schema 6。[列表和详情的审批映射](../common/ui/src/permissions/approvals.ts)按单条 definition 读取三个字段。页面移除 Admin consent 与 Permission family 筛选及其选项请求，保留 family 浏览、Admin consent 信息和客户端查询能力。搜索词非空、Permission type 非 All 或勾选 Show disabled 时，`Reset filters` 可用。重置同时清空搜索词、恢复 All、取消 Show disabled，保留当前 resource 和 category。
 
 #### 本地复验
 
@@ -87,22 +87,37 @@
 ```
 
 - **数据对照**。迁移、导入、导出和校验通过。快照 SHA-256 为 `d49059744a4560fa548e5083345e42b7d7c955c661182bc346fe752aab90bd8f`。本地 Nest 读取上述 SQLite，逐个 resource 请求 `GET /api/v1/resources/{resourceId}/permissions?showDisabled=true`，按 value、permissionType、GUID 对照快照中同一 resource 的 definition 全部字段。1,917 条一致，含 4 条禁用，另排除 60 条 RSC。45 条三项均为 null，8 条仅 Owner 为 null。
-- **类型与构建**。类型检查、131 项 Node 回归、生产构建和依赖边界检查通过。Vite 主 JS 为 614.13 kB（gzip 178.39 kB），触发 500 kB 体积提示。核对新增和修改的程序源码及手写类型声明，中文文件头、接口、函数、TSDoc/JSDoc 和关键逻辑说明与代码一致，保留英文领域术语。检查了审批空值、复制反馈、选项请求移除和图标嵌入逻辑。
-- **本地 Chromium**。默认清单通过 46 项，单 resource 和第四个 resource 两项分别用隔离清单补验通过。浏览器套件自行建立内存 SQLite 和临时 JSON。用上面的环境运行 `npm run test:browser -- -g "per-definition approvals"` 可单独复验 [Vite 生产网站](../tests/browser/website-config.spec.ts) 和 [SPFx 本地宿主](../tests/browser/spfx-config.spec.ts) 的 API、JSON 四种组合。用键盘从首页进入 Graph，验证筛选、清空搜索、返回卡片、详情、复制名称和每张卡的 GUID、Esc 与焦点恢复。1280px 和 320px 下验证 7 个 SVG 可解码、比例及计数留白，四种组合均未观察到外部 HTTP 请求。另验长文案换行和复制失败的手动复制入口。
-- **SPFx 包**。用 ZIP 完整性检查和包内 XML 核对 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`，版本 `1.3.0.0`，solution `6b548792-d67e-40d6-8bea-9050d4a80656`，唯一 Web Part `125b85bf-862e-4c47-b499-c56fc875169c`。解码 Web 产物和包内 ClientSideAssets 的 SVG data URL，均含 7 份原始 SVG 与 MIT 声明。
+- **类型与构建**。类型检查、131 项 Node 回归、生产构建和依赖边界检查通过。Vite 主 JS 为 602.87 kB（gzip 173.52 kB），触发 500 kB 体积提示。核对新增和修改的程序源码及手写类型声明，中文文件头、接口、函数、TSDoc/JSDoc 和关键逻辑说明与代码一致，保留英文领域术语。检查了审批空值、复制反馈、选项请求移除和卡片图标映射。
+- **本地 Chromium**。默认清单通过 46 项，单 resource 和第四个 resource 两项分别用隔离清单补验通过。浏览器套件自行建立内存 SQLite 和临时 JSON。用上面的环境运行 `npm run test:browser -- -g "per-definition approvals"` 可单独复验 [Vite 生产网站](../tests/browser/website-config.spec.ts) 和 [SPFx 本地宿主](../tests/browser/spfx-config.spec.ts) 的 API、JSON 四种组合。用键盘从首页进入 Graph，验证筛选、重置筛选、返回卡片、详情、复制名称、核对各卡片的 GUID 纯文本及无复制按钮、Esc 与焦点恢复。四种组合均未观察到外部 HTTP 请求。另验长文案换行和复制失败的手动复制入口。
+- **SPFx 包**。用 ZIP 完整性检查和包内 XML 核对 `apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg`，版本 `1.3.0.0`，solution `6b548792-d67e-40d6-8bea-9050d4a80656`，唯一 Web Part `125b85bf-862e-4c47-b499-c56fc875169c`。
 
-[模拟 CSV 验收](../tests/browser/approval-assertions.ts)按 DP、Security、Owner 排列。列表中 Yes 对应彩色图标，No 对应线框图标，N/A 保留文字。详情逐项显示下表文案。
+- **审批图标复验**。使用上述模拟 CSV，`PERMISSIONS_OUTPUT_NAME=Commercial npm run build` 和 SPFx 包检查通过。`npm run test:browser -- -g "per-definition approvals"` 在本地网站和 SPFx 的 API、JSON 四种组合均通过，核对 Yes 的双色图层重合、No 的单层图标继承正文颜色、提示和无障碍名称。真实 SharePoint 页面待验。
 
-| resource 与 permission | Application | Delegated |
-| --- | --- | --- |
-| Graph Mail.Read | Yes / Yes / Yes | No / No / No |
-| Graph Sites.Read.All | N/A / N/A / N/A | No / No / Yes |
+[模拟 CSV 验收](../tests/browser/approval-assertions.ts)按 DP、Security、Owner 排列。列表按 [Fluent UI 多色图标示例](https://storybooks.fluentui.dev/react/?path=/docs/fluent-system-icons_icons-recipes--docs)使用蓝色文档锁、青绿色盾牌和紫色人群。Yes 在 Filled 底色上叠加 Regular 轮廓，No 仅显示继承正文颜色的 Regular 轮廓，N/A 保留文字。详情逐项显示下表文案。
+
+| resource 与 permission           | Application     | Delegated       |
+| -------------------------------- | --------------- | --------------- |
+| Graph Mail.Read                  | Yes / Yes / Yes | No / No / No    |
+| Graph Sites.Read.All             | N/A / N/A / N/A | No / No / Yes   |
 | SharePoint Online Sites.Read.All | N/A / N/A / N/A | 无此 definition |
-| Graph Contracts.Read.All | No / Yes / N/A | No / No / Yes |
+| Graph Contracts.Read.All         | No / Yes / N/A  | No / No / Yes   |
 
-#### 素材缺口与真实环境
+#### Permission 列表与详情排版
 
-- [素材来源、许可与逐卡缺口](../common/ui/src/assets/README.md)列出 7 个已嵌入的 Fluent SVG。首页 Graph、SharePoint Online、Power BI Service 及 Graph 的 Entra ID、Exchange、SharePoint、Teams、Copilot、Intune、Viva、OneNote、Bookings、Universal Print 尚缺可确认用于卡片并随应用分发的产品 SVG，保留文字。获得合适素材后按 Resource App ID 与 Graph category key 接入，SharePoint 两处共用文件，再复验两个宿主。
+- [PermissionGrid](../common/ui/src/permissions/PermissionGrid/PermissionGrid.tsx) 保留合并的 Permission 列。其余四列按匹配的 definition 数等分高度，标签在各自分区顶部对齐，不显示内部分隔线。列表的 Admin consent 列宽为 128px。详情保留 Admin consent required，Application 和 Delegated 表格中的字段名和值均垂直居中。
+- **本地验收**。在 1040px 视口打开 Security & Compliance，搜索 `AuditLogsQuery-CRM.Read.All`，五列同时可见，四列中的 Application 和 Delegated 分别对齐。打开 `SubjectRightsRequest.Read.All` 核对两张详情表的 GUID 和多行文案。用上述模拟 CSV 环境运行 `npm run test:browser -- -g "per-definition approvals"`，复验两个宿主的单项及组合筛选重置、标签对齐、详情和键盘操作。
+
+#### 首页与 Graph 分类卡片
+
+[ResourceCards](../common/ui/src/explorer/HomePage/components/ResourceCards.tsx) 和 [CategoryCards](../common/ui/src/explorer/ExplorerShell/components/CategoryCards.tsx) 共用[卡片样式](../common/ui/src/explorer/components/Card.styles.ts)。网格按 230px 最小列宽和 16px 间距排版，保留空列，容器不足 230px 时缩为单列。首页按 Resource App ID 显示 Microsoft Graph、SharePoint、Power BI，按钮可访问名称使用相同短名。侧栏和目录保留原名。
+
+两页在 JSX 中渲染 `@fluentui/react-icons` 的 resizable 组件，SharePoint 共用 `DocumentFolderRegular`。图标设置 `aria-hidden`，点击和键盘操作由整张卡片处理。共享 UI 通过 TypeScript 编译，已移除独立的 SVG 嵌入步骤。检查 Vite 产物与 SPFx 包中的 JavaScript，均未检出原 7 份图标的 Base64 前缀。
+
+卡片统一高 224px，内边距 18px，可容纳两行标题和三行说明。标题、说明和计数的字号与行高分别为 22/30px、15/22px 和 13/18px。标题与说明相隔 12px。标题使用 `colorNeutralForeground1`，说明、计数和图标使用 `colorNeutralForeground2`。底部左侧分两行显示 permissions 和 definitions，仅加粗数字。右下角图标为 40px。仅在 Graph 卡片上精简 Security & Compliance 的简介，保留所有分类原名。极窄容器或自定义文案超出预留空间时，网格各行一起增高，避免裁切。
+
+- **布局复验**。用上述模拟 CSV 环境运行 `npm run typecheck`、`npm run build` 和 `npm run test:browser`。[卡片断言](../tests/browser/approval-assertions.ts)在 1420px、1040px、981px、580px 和 320px 视口下核对首页 3 张和 Graph 17 张卡片的等宽、等高、文字排版、图标位置和两行计数。只有 Security & Compliance 允许换行。用 Enter 进入 Graph 和 Exchange，返回分类后焦点回到 Exchange。
+- **Vite**。本地开发页在 1040px 视口下显示三列，1420px 下显示四列且首页第四列空白。另在 230px 最小卡宽复验 Microsoft Graph、Uncategorized 和 Universal Print 均为单行。
+- **本地 SPFx**。使用生产 AMD 包和模拟 SharePoint 上下文。在 320px 容器中逐张用键盘打开首页卡片，核对资源标题和侧栏当前项，再用空格键返回 Home。
 - 正式审批 CSV 和真实 SharePoint 页面待验。本地宿主使用模拟 SharePoint 上下文，未上传租户文件、安装或部署。
 
 ## 目录类型复用

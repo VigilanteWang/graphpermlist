@@ -1,12 +1,51 @@
 /** service category 卡片集合，显示当前筛选后的计数并发出导航操作。 */
 import * as React from "react";
-import { Body1, Button, Caption1, Title2 } from "@fluentui/react-components";
+import { Body1, Button, Caption1, Subtitle1 } from "@fluentui/react-components";
 import type { CatalogCategorySummary } from "@graph/contracts";
-import { categoryCardIcons } from "../../../assets/card-icon-sources.js";
-import { useCategoryStyles } from "./CategoryCards.styles.js";
+import {
+  AppsRegular,
+  CalendarClockRegular,
+  ClipboardTaskRegular,
+  DocumentFolderRegular,
+  HatGraduationRegular,
+  MailRegular,
+  NotebookRegular,
+  OrganizationRegular,
+  PeopleCommunityRegular,
+  PeopleTeamRegular,
+  PersonKeyRegular,
+  PhoneLaptopRegular,
+  PrintRegular,
+  SearchRegular,
+  ShieldCheckmarkRegular,
+  SparkleRegular,
+  TagRegular,
+} from "@fluentui/react-icons";
+import { useCardStyles } from "../../components/Card.styles.js";
 
 /** Microsoft Graph 的 Resource App ID，限定 category key 的图标映射范围。 */
 const graphResourceId = "00000003-0000-0000-c000-000000000000";
+
+/** Graph category 的辅助图标，按目录中的稳定 key 匹配。 */
+const categoryCardIcons = new Map([
+  ["bookings", CalendarClockRegular],
+  ["copilot", SparkleRegular],
+  ["education", HatGraduationRegular],
+  ["entra", OrganizationRegular],
+  ["exchange", MailRegular],
+  ["devices-windows", PhoneLaptopRegular],
+  ["onenote", NotebookRegular],
+  ["openid", PersonKeyRegular],
+  ["platform", AppsRegular],
+  ["search", SearchRegular],
+  ["security-compliance", ShieldCheckmarkRegular],
+  ["sharepoint-onedrive", DocumentFolderRegular],
+  ["tasks", ClipboardTaskRegular],
+  ["teams", PeopleTeamRegular],
+  ["uncategorized", TagRegular],
+  ["print", PrintRegular],
+  ["viva", PeopleCommunityRegular],
+]);
 
 /** category 卡片的数据和点击操作。点击时把整条 category 摘要交给外壳。 */
 interface CategoryCardsProps {
@@ -21,12 +60,17 @@ export function CategoryCards({
   items,
   onOpen,
 }: CategoryCardsProps): React.ReactElement {
-  const styles = useCategoryStyles();
+  const styles = useCardStyles();
   const isGraph = resourceId.toLowerCase() === graphResourceId;
   return (
     <div className={styles.cards}>
       {items.map((item) => {
-        const icon = isGraph ? categoryCardIcons.get(item.category) : undefined;
+        const Icon = isGraph ? categoryCardIcons.get(item.category) : undefined;
+        // 仅缩短双行标题下的卡片简介，进入 category 后仍使用目录原文。
+        const description =
+          isGraph && item.category === "security-compliance"
+            ? "Threat protection, security operations, audit and compliance."
+            : item.description;
         return (
           <Button
             key={item.category}
@@ -35,27 +79,20 @@ export function CategoryCards({
             className={styles.card}
             onClick={() => onOpen(item)}
           >
-            <Title2 as="h2">{item.displayName}</Title2>
-            <Body1>{item.description}</Body1>
+            <Subtitle1 as="h2" className={styles.title}>
+              {item.displayName}
+            </Subtitle1>
+            <Body1 className={styles.description}>{description}</Body1>
             <span className={styles.footer}>
               <Caption1
                 className={styles.counts}
                 data-testid={`category-counts-${item.category}`}
               >
-                {item.permissionCount} permissions · {item.definitionCount}{" "}
-                definitions
+                <strong>{item.permissionCount}</strong> permissions
+                <br />
+                <strong>{item.definitionCount}</strong> definitions
               </Caption1>
-              {icon && (
-                <span
-                  aria-hidden="true"
-                  className={styles.icon}
-                  data-testid="category-card-icon"
-                  style={{
-                    maskImage: `url("${icon}")`,
-                    WebkitMaskImage: `url("${icon}")`,
-                  }}
-                />
-              )}
+              {Icon && <Icon aria-hidden="true" className={styles.icon} />}
             </span>
           </Button>
         );

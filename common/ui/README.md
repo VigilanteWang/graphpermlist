@@ -16,7 +16,7 @@
 - **Home** 和侧栏共用 `CatalogClient.resources()` 返回的目录。Home 为各 resource 显示浏览卡片、permission 数和包含禁用项的 definition 总数。侧栏显示目录更新时间和已配置的云标签。
 - Microsoft Graph 先显示 category 卡片，进入 category 后按 family 分组。Power BI Service 和 SharePoint Online 直接按 family 浏览。新增 resource 由目录返回的浏览方式决定如何展示。
 - **筛选框** 在 category 卡片页和 permission 列表页共用一份条件。进入 category 会缩小查询范围。切换 resource 时保留搜索词、permission 类型、admin consent 和 Show disabled，清除 family 筛选、当前 category 和打开的详情。普通浏览的 family 展开记录按 resource 和 category 保存。
-- **permission 列表与 details**分别展示匹配当前筛选的定义和该 permission 的全部定义。details 面板支持复制名称和 GUID。
+- **permission 列表与 details**分别展示匹配当前筛选的定义和该 permission 的全部定义。details 面板支持复制名称，GUID 以纯文本显示。
 
 ## 组件与 Hook 架构
 
@@ -61,7 +61,7 @@ flowchart LR
 | [`CatalogToolbar`](src/explorer/components/CatalogToolbar.tsx)                                                                                                                                                                        | 显示当前筛选条件，并把用户修改交给 `updateCriteria`。                                                                                                                                                           |
 | [`CatalogContent`](src/explorer/ExplorerShell/components/CatalogContent.tsx)                                                                                                                                                          | 根据 resource 的浏览方式和当前 category 显示 [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx) 或 [`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)。 |
 | [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx)、[`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)、[`PermissionGrid`](src/permissions/PermissionGrid/PermissionGrid.tsx) | 分别显示 category 卡片、可展开的 family 分组和 permission 表格。                                                                                                                                                |
-| [`DetailsPanel`](src/permissions/DetailsPanel/DetailsPanel.tsx)、[`DefinitionDetails`](src/permissions/DetailsPanel/components/DefinitionDetails.tsx)、[`CopyValue`](src/permissions/DetailsPanel/components/CopyValue.tsx)           | 展示选中 permission 的完整定义，并提供名称和 GUID 的复制操作。                                                                                                                                                  |
+| [`DetailsPanel`](src/permissions/DetailsPanel/DetailsPanel.tsx)、[`DefinitionDetails`](src/permissions/DetailsPanel/components/DefinitionDetails.tsx)、[`CopyValue`](src/permissions/DetailsPanel/components/CopyValue.tsx)           | 展示选中 permission 的完整定义，并提供名称复制操作。                                                                                                                                                            |
 | [`DefinitionLabel`](src/permissions/components/DefinitionLabel.tsx)、[`MetadataTable`](src/components/MetadataTable.tsx)、[`RequestError`](src/components/RequestError.tsx)                                                           | 提供可复用的定义标签、元数据表和请求错误提示。                                                                                                                                                                  |
 
 ### Hook 与数据访问

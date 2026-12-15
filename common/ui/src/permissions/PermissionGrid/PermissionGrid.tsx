@@ -53,7 +53,7 @@ export function PermissionGrid({
     }),
     createTableColumn<MergedPermissionRow>({
       columnId: "admin",
-      renderHeaderCell: () => "Admin consent required",
+      renderHeaderCell: () => "Admin consent",
       renderCell: (row) => (
         <DefinitionField row={row} field="adminConsentRequired" />
       ),
@@ -75,7 +75,7 @@ export function PermissionGrid({
         focusMode="composite"
       >
         <DataGridHeader>
-          <DataGridRow>
+          <DataGridRow className={styles.row}>
             {({ renderHeaderCell }) => (
               <DataGridHeaderCell>{renderHeaderCell()}</DataGridHeaderCell>
             )}
@@ -83,7 +83,10 @@ export function PermissionGrid({
         </DataGridHeader>
         <DataGridBody<MergedPermissionRow>>
           {({ item, rowId }) => (
-            <DataGridRow<MergedPermissionRow> key={rowId}>
+            <DataGridRow<MergedPermissionRow>
+              key={rowId}
+              className={styles.row}
+            >
               {({ renderCell, columnId }) => (
                 <DataGridCell
                   className={styles.cell}

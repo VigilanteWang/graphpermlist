@@ -32,27 +32,50 @@ export function DefinitionField({
           />
           {field === "approval" ? (
             <div className={styles.approvals}>
-              {approvalFields.map(({ key, label, color, regular }) => {
-                // 只读取当前 definition 的这一项，缺失值不能按 false 显示。
-                const required = definition[key];
-                const Icon = required ? color : regular;
-                const hint = label + ": " + approvalText(required);
-                return (
-                  <span
-                    key={key}
-                    role="img"
-                    aria-label={hint}
-                    title={hint}
-                    className={styles.approval}
-                  >
-                    {required === null ? (
-                      "N/A"
-                    ) : (
-                      <Icon aria-hidden="true" fontSize={24} />
-                    )}
-                  </span>
-                );
-              })}
+              {approvalFields.map(
+                ({
+                  key,
+                  label,
+                  filled: Filled,
+                  regular: Regular,
+                  fill,
+                  outline,
+                }) => {
+                  // 只读取当前 definition 的这一项，缺失值不能按 false 显示。
+                  const required = definition[key];
+                  const hint = label + ": " + approvalText(required);
+                  return (
+                    <span
+                      key={key}
+                      role="img"
+                      aria-label={hint}
+                      title={hint}
+                      className={styles.approval}
+                    >
+                      {required === null ? (
+                        "N/A"
+                      ) : (
+                        <>
+                          {required && (
+                            <Filled
+                              aria-hidden="true"
+                              className={styles.approvalIcon}
+                              fontSize={24}
+                              color={fill}
+                            />
+                          )}
+                          <Regular
+                            aria-hidden="true"
+                            className={styles.approvalIcon}
+                            fontSize={24}
+                            color={required ? outline : undefined}
+                          />
+                        </>
+                      )}
+                    </span>
+                  );
+                },
+              )}
             </div>
           ) : (
             <Text>

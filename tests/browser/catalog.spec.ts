@@ -148,7 +148,9 @@ test("category totals and global search use current real API filters", async ({
     page.getByText("No catalog imported yet.", { exact: false }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear search", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Reset filters", exact: true })
+    .click();
   await expect(search).toHaveValue("");
   await assertCounts(page, initial);
 });
@@ -435,22 +437,9 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
   await expect(
     drawer.getByText("permission name copied.", { exact: true }),
   ).toBeVisible();
-  const copyButtons = drawer.getByRole("button", {
-    name: "Copy GUID",
-    exact: true,
-  });
-  await expect(copyButtons).toHaveCount(2);
-  for (const definition of detail.allDefinitions) {
-    const card = drawer.getByRole("region", {
-      name: `${definition.permissionType} ${definition.id}`,
-      exact: true,
-    });
-    await card.getByRole("button", { name: "Copy GUID", exact: true }).click();
-    await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(definition.id);
-    await expect(card.getByRole("status")).toHaveText("GUID copied.");
-  }
+  await expect(drawer.getByRole("button", { name: "Copy GUID" })).toHaveCount(
+    0,
+  );
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -518,7 +507,9 @@ test("search expansion is temporary and clearing restores the previous family st
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Clear search", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Reset filters", exact: true })
+    .click();
   await expect(mailFamily).toHaveAttribute("aria-expanded", "true");
   await page
     .getByTestId("catalog-body")
@@ -539,7 +530,9 @@ test("search expansion is temporary and clearing restores the previous family st
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Clear search", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Reset filters", exact: true })
+    .click();
   await expect(mailFamily).toHaveAttribute("aria-expanded", "false");
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
@@ -690,7 +683,7 @@ test("320/360px screens and a 320px embedded host wrap long real details without
       page.getByRole("checkbox", { name: "Show disabled", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Clear search", exact: true }),
+      page.getByRole("button", { name: "Reset filters", exact: true }),
     ).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
@@ -918,7 +911,7 @@ test("search toolbar keeps its controls on one row across category navigation", 
     page.getByRole("textbox", { name: "Search permissions", exact: true }),
     page.getByLabel("Permission type", { exact: true }),
     page.getByRole("checkbox", { name: "Show disabled", exact: true }),
-    page.getByRole("button", { name: "Clear search", exact: true }),
+    page.getByRole("button", { name: "Reset filters", exact: true }),
   ];
   const permissionTypeWidth = () =>
     controls[1].evaluate((element) => element.getBoundingClientRect().width);
@@ -1014,7 +1007,7 @@ for (const q of [
     ).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(
-      page.getByRole("button", { name: "Clear search", exact: true }),
+      page.getByRole("button", { name: "Reset filters", exact: true }),
     ).toBeFocused();
   });
 }

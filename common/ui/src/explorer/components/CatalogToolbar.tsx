@@ -17,12 +17,15 @@ interface CatalogToolbarProps {
   updateCriteria: (patch: Partial<PermissionQueryOptions>) => void;
 }
 
-/** 搜索和筛选控件。每次只把变化的字段交给外壳，例如输入 mail 时传入 { q: "mail" }，其他筛选继续保留。 */
+/** 搜索和筛选控件。单项修改保留其他条件，重置时一次恢复全部筛选，保留当前 resource 和 category。 */
 export function CatalogToolbar({
   criteria,
   updateCriteria,
 }: CatalogToolbarProps): React.ReactElement {
   const styles = useToolbarStyles();
+  const hasFilters = Boolean(
+    criteria.q || criteria.permissionType || criteria.showDisabled,
+  );
   return (
     <div className={styles.toolbar}>
       <Field label="Search permissions" className={styles.searchField}>
@@ -61,10 +64,16 @@ export function CatalogToolbar({
       />
       <Button
         icon={<ArrowResetRegular />}
-        aria-label="Clear search"
-        title="Clear search"
-        disabled={!criteria.q}
-        onClick={() => updateCriteria({ q: "" })}
+        aria-label="Reset filters"
+        title="Reset filters"
+        disabled={!hasFilters}
+        onClick={() =>
+          updateCriteria({
+            q: "",
+            permissionType: undefined,
+            showDisabled: false,
+          })
+        }
       />
     </div>
   );

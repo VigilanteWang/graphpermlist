@@ -45,10 +45,10 @@ snapshot, not tenant authorization state.
    Check every column against official fields from the API; type badges include text.
    Under a Delegated filter, Mail.Read's row has that type but details retain both
    GUIDs and official descriptions, per-type admin consent, enabled state and
-   Delegated user consent fields. Copy name/GUID and paste; deny Clipboard and expect
+   Delegated user consent fields. Copy the permission name and paste it; deny Clipboard and expect
    a manual selection field, never a false success. Check long official text.
 5. **Browsing and keyboard.** Open/collapse individual families and Expand all/Collapse
-   all; search should hide non-matching groups and open matches. Clear search restores
+   all; search should hide non-matching groups and open matches. Reset filters restores
    the prior expansion state. Entering/returning keeps all current criteria and restores
    card focus on return. Revisit Exchange after selecting Delegated + EWS globally;
    the family/type/text/admin/disabled controls must not revert to old category values.

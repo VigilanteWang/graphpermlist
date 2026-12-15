@@ -66,7 +66,7 @@ npm run test:browser
 | 网站和 SharePoint 选源、部署与回退 | [宿主配置手册](docs/catalog-hosts.md)                   |
 | HTTP 查询路由与结果说明            | [API README](apps/api/README.md)                        |
 | 共享 UI 结构与交互开发             | [共享 UI README](common/ui/README.md)                   |
-| 审批图标选色与对比                 | [离线选色页](docs/approval-icon-palettes/README.md)      |
+| 审批图标选色与对比                 | [离线选色页](docs/approval-icon-palettes/README.md)     |
 | ETL 流程与产物                     | [ETL README](catalog/etl/src/README.md)                 |
 | 读取和校验 permission 源文件       | [Extract README](catalog/etl/src/extract/README.md)     |
 | 建模与分类                         | [Transform README](catalog/etl/src/transform/README.md) |

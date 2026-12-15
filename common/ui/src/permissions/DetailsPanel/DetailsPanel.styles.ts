@@ -39,6 +39,8 @@ export const useDetailStyles = makeStyles({
   },
   copyIcon: { color: tokens.colorBrandForeground1 },
   copy: {
+    // 复制反馈为空时不占用间距。
+    "& > [role=status]:empty": { position: "absolute" },
     display: "flex",
     flexDirection: "column",
     gap: tokens.spacingVerticalXS,

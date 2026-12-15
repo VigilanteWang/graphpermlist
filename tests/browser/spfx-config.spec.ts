@@ -10,7 +10,7 @@ import {
   trackExternalRequests,
   usingExample,
 } from "./approval-assertions.js";
-import { expectHomeContent } from "./home-assertions.js";
+import { expectHomeContent, homeTitle } from "./home-assertions.js";
 
 test.use({ timezoneId: "Asia/Shanghai" });
 
@@ -122,7 +122,10 @@ test("packaged Web Part shows Home content and supports keyboard navigation in a
   const cards = part.getByRole("group", { name: "API resources" });
   for (const { displayName } of resources.items) {
     await cards
-      .getByRole("button", { name: `Browse ${displayName}`, exact: true })
+      .getByRole("button", {
+        name: `Browse ${homeTitle(displayName)}`,
+        exact: true,
+      })
       .press("Enter");
     await expect(
       part.getByRole("heading", { name: displayName, exact: true }),

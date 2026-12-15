@@ -116,7 +116,8 @@ test("loading is visible while the real resource response is pending", async ({
 test("desktop sidebar spans the viewport and stays put when the main catalog scrolls", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1754, height: 1055 });
+  // Four columns keep the category grid taller than the viewport.
+  await page.setViewportSize({ width: 1420, height: 1055 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Resources" });
   const main = page.getByRole("main");
@@ -156,11 +157,15 @@ test("desktop sidebar spans the viewport and stays put when the main catalog scr
 test("Home resource cards resize within bounds with keyboard access", async ({
   page,
 }) => {
-  for (const width of [1754, 1000, 800, 360, 320]) {
+  for (const width of [1754, 1420, 1000, 800, 360, 320]) {
     await page.setViewportSize({ width, height: 1055 });
     await page.goto("/");
     const cards = page.getByLabel("API resources").getByRole("button");
     await expect(cards).toHaveCount(3);
+    const gridWidth = await page
+      .getByLabel("API resources")
+      .evaluate((el) => el.getBoundingClientRect().width);
+    const columns = Math.max(1, Math.floor((gridWidth + 16) / (230 + 16)));
     const boxes = await cards.evaluateAll((elements) =>
       elements.map((el) => {
         const rect = el.getBoundingClientRect();
@@ -173,15 +178,13 @@ test("Home resource cards resize within bounds with keyboard access", async ({
       }),
     );
     for (const box of boxes) {
-      expect(box.width).toBeGreaterThanOrEqual(240);
-      expect(box.width).toBeLessThanOrEqual(340);
-      expect(box.height).toBeGreaterThanOrEqual(200);
+      expect(box.width).toBeCloseTo((gridWidth + 16) / columns - 16, 1);
+      expect(box.height).toBe(224);
       expect(box.scroll).toBeLessThanOrEqual(box.client);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    if (width === 800) expect(boxes[0].width).toBeLessThan(340);
   }
   const main = page.getByRole("main");
   expect(
@@ -189,11 +192,11 @@ test("Home resource cards resize within bounds with keyboard access", async ({
   ).toBeLessThanOrEqual(0);
   const cards = page.getByLabel("API resources");
   await expect(
-    cards.getByRole("button", { name: "Browse Power BI Service", exact: true }),
+    cards.getByRole("button", { name: "Browse Power BI", exact: true }),
   ).toBeEnabled();
   await expect(
     cards.getByRole("button", {
-      name: "Browse SharePoint Online",
+      name: "Browse SharePoint",
       exact: true,
     }),
   ).toBeEnabled();

@@ -4,7 +4,7 @@ import * as React from "react";
 /** 当前复制操作的状态；只有 Clipboard 写入成功才进入 copied。 */
 type CopyStatus = "idle" | "copying" | "copied" | "failed";
 
-/** 单个复制按钮的操作和状态。复制一个 GUID 只会更新它旁边的提示。 */
+/** permission 名称复制按钮的操作和反馈状态。 */
 export function useCopyValue(value: string) {
   const [status, setStatus] = React.useState<CopyStatus>("idle");
 

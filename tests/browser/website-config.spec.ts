@@ -300,7 +300,7 @@ test("production API and JSON websites share Home content, filtering, details, a
     ).toBeVisible();
     await expect(
       page.getByRole("button", {
-        name: "Browse SharePoint Online",
+        name: "Browse SharePoint",
         exact: true,
       }),
     ).toHaveCount(0);

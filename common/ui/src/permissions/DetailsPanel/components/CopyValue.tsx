@@ -21,7 +21,7 @@ export function CopyValue({
   return (
     <div className={styles.copy}>
       <div className={styles.copyRow}>
-        <Text weight={label === "GUID" ? "regular" : "semibold"}>{value}</Text>
+        <Text weight="semibold">{value}</Text>
         <Button
           appearance="subtle"
           icon={<CopyRegular className={styles.copyIcon} />}

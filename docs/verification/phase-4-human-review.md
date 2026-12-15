@@ -33,7 +33,7 @@ Do not publish tenant IDs, local paths, credentials or grants.
 - [ ] **Keyboard return fix.** Enter Exchange, search User.Read GUID
       `e1fe6dd8-ba31-4d61-89e7-88639da4683d`, focus Back and press Enter. Expect global
       User.Read results, retained query and focus on the Microsoft Graph heading because
-      Exchange is absent. Shift+Tab should reach Clear search. Repeat with an unmatched
+      Exchange is absent. Shift+Tab should reach Reset filters. Repeat with an unmatched
       string (zero global results). With a query that keeps Exchange, return still focuses
       its card. Clearing search restores ordinary expansion; revisiting Exchange after
       global Delegated/EWS selection must retain current criteria.

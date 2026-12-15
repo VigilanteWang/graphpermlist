@@ -12,6 +12,7 @@ const HEADER = [
   "ownerApproval",
   "deprecated",
 ];
+
 const COLUMN_MAP = "PERMISSIONS_APPROVALS_COLUMN_MAP";
 
 /** 审批文件的读取或结构错误。消息可以直接显示给 CLI 使用者。 */

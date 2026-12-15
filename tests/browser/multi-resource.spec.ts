@@ -1,3 +1,4 @@
+import { homeTitle } from "./home-assertions.js";
 import {
   expect,
   test,
@@ -192,13 +193,13 @@ test("Home and navigation discover real API resources with their own definition 
     totalDefinitionCount,
   } of resources) {
     const browseCard = cards.getByRole("button", {
-      name: `Browse ${displayName}`,
+      name: `Browse ${homeTitle(displayName)}`,
       exact: true,
     });
     await expect(browseCard).toBeEnabled();
     await expect(browseCard).toHaveAccessibleDescription(
       new RegExp(
-        `${permissionCount} permissions · ${totalDefinitionCount} definitions$`,
+        `${permissionCount} permissions ${totalDefinitionCount} definitions$`,
       ),
     );
     await expect(resourceNav(page, displayName)).toBeEnabled();
@@ -215,7 +216,7 @@ test("Home and navigation discover real API resources with their own definition 
   }
 
   await cards
-    .getByRole("button", { name: "Browse Power BI Service", exact: true })
+    .getByRole("button", { name: "Browse Power BI", exact: true })
     .press("Enter");
   await expect(page.getByRole("button", { name: /^Tenant \(/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(0);
@@ -345,7 +346,7 @@ test("a configured fourth resource keeps expansion separate for the same family"
   });
   await expect(extraCard).toBeEnabled();
   await expect(extraCard).toHaveAccessibleDescription(
-    /^\d+ permissions · \d+ definitions$/,
+    /^\d+ permissions \d+ definitions$/,
   );
 
   const tenantFamily = page.getByRole("button", { name: /^Tenant \(/ });

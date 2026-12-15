@@ -77,10 +77,12 @@ export interface CategoryListResult
   extends CatalogQueryMetadata, PermissionCounts {
   items: CatalogCategorySummary[];
 }
+
 /** family 元数据查询结果，保留 category 与 family 的配对，包含仅被 disabled definitions 引用的 pair。 */
 export interface FamilyListResult extends CatalogQueryMetadata {
   items: CatalogFamily[];
 }
+
 /** permission 列表的中立查询结果，包含合并行和筛选数量。 */
 export interface PermissionListResult
   extends CatalogQueryMetadata, PermissionCounts {
