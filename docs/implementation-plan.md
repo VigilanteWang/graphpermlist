@@ -49,6 +49,8 @@
 
 ### 第三步 · Permission 列表与详情
 
+[审批图标离线选色页](approval-icon-palettes/README.md) 独立存放于文档目录。用 Playwright Chromium 的离线模式打开本地 `index.html`，逐套对照原网页，100 套方案的编号、文字、SVG 路径和颜色一致。复验 23 套纯色、77 套双色、混排预览、跨组收藏与刷新、复制 HEX 和 320px 窄屏布局。此次仅收录设计参考，未构建或部署产品。
+
 [#26](https://github.com/VigilanteWang/graphpermlist/issues/26) 从已合并 [PR #28](https://github.com/VigilanteWang/graphpermlist/pull/28) 的 `origin/main` `0e821a8` 建立 `codex/permission-approval-ui`。共享 UI 继续使用 `CatalogClient` 和 schema 6。[列表和详情的审批映射](../common/ui/src/permissions/approvals.ts)按单条 definition 读取三个字段。页面移除 Admin consent 与 Permission family 筛选及其选项请求，保留 family 浏览、Admin consent 信息和客户端查询能力。重置只清空搜索词。
 
 #### 本地复验

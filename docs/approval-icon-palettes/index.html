@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>审批图标 · 100 套配色</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <span>
+        <h1>审批图标 · 100 套配色</h1>
+        <small>10 种风格 × 10 套　 /　上行为填充，下行为轮廓</small>
+      </span>
+      <aside>No · Regular 原色</aside>
+    </header>
+    <nav aria-label="设计风格"></nav>
+    <div id="tools">
+      <span id="caption"></span>
+      <button id="saved">☆ 收藏</button>
+      <select aria-label="配色类型" id="filter">
+        <option>全部配色</option>
+        <option>双色</option>
+        <option>纯色</option>
+      </select>
+      <button id="all">查看全部</button>
+    </div>
+    <section>
+      <span>方案</span>
+      <span>DP Approval</span>
+      <span>Security</span>
+      <span>Owner Approval</span>
+      <span>实际大小 · 24px</span>
+    </section>
+    <main></main>
+    <details>
+      <summary>关于配色与操作</summary>
+      <small>
+        每组为原创配色，设计师或工作室仅作为灵感参考。A 组保留原版
+        01–10。点击行切换混排，星号用于跨组收藏。纯色只绘制
+        Filled。收藏尽量保存在本机当前浏览器。复制顺序为
+        DP、Security、Owner，每项先填充后轮廓。
+      </small>
+    </details>
+    <textarea hidden id="copybox" readonly aria-label="配色文本"></textarea>
+    <footer></footer>
+    <script src="palettes.js"></script>
+    <script src="icons.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
