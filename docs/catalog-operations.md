@@ -87,7 +87,7 @@ curl -fsS "$graph_url/permissions/Mail.Read"
 | 单个 resource         | 256 个 category，2,048 个 family 配对。          |
 | 文本长度              | 标签 256 个 UTF-16 代码单元，官方文案 8,192 个。 |
 
-浏览器在 HTTPS 或本机 loopback 等安全上下文中通过 Web Crypto 校验摘要。普通查询复用已校验的快照，主动刷新会重新读取发布文件，失败时继续使用最近一次通过校验的版本。
+浏览器在 HTTPS 或本机 loopback 等安全上下文中通过 Web Crypto 校验摘要。普通查询复用已校验的快照，主动刷新会重新读取发布文件，失败时继续使用最近一次通过校验的版本。 [发布物读取和校验](../catalog/publication-reader/README.md)
 
 <a name="manual-switch-and-rollback-in-sharepoint"></a>
 <a name="sharepoint-中切换与回退"></a>

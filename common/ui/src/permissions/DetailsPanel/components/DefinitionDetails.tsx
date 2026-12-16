@@ -1,13 +1,13 @@
-/** 单条 permission definition 的完整官方字段与 GUID 复制入口。 */
+/** 单条 permission definition 的官方文案、审批要求与 GUID。 */
 import * as React from "react";
 import { Card } from "@fluentui/react-components";
 import type { PermissionDefinition } from "@graph/contracts";
+import { approvalFields, approvalText } from "../../PermissionGrid/approvals.js";
 import { MetadataTable } from "../../../components/MetadataTable.js";
 import { DefinitionLabel } from "../../components/DefinitionLabel.js";
 import { useDetailStyles } from "../DetailsPanel.styles.js";
-import { CopyValue } from "./CopyValue.js";
 
-/** 一张 definition 详情卡。每条显示自己的 GUID 和官方文案，只有 Delegated 会多显示用户同意相关字段。 */
+/** 一张 definition 详情卡。每条显示自己的 GUID 和官方文案及独立的审批状态。 */
 export function DefinitionDetails({
   definition,
 }: {
@@ -17,14 +17,9 @@ export function DefinitionDetails({
   const fields = [
     {
       label: "GUID",
-      value: (
-        <>
-          {definition.id}
-          <CopyValue value={definition.id} label="GUID" />
-        </>
-      ),
+      value: definition.id,
     },
-    { label: "Summary (official title)", value: definition.title },
+    { label: "Description", value: definition.title },
     { label: "Consent message", value: definition.description },
     {
       label: "Admin consent required",
@@ -33,17 +28,10 @@ export function DefinitionDetails({
         : "No (Not required)",
     },
     { label: "Enabled", value: definition.isEnabled ? "Yes" : "No (disabled)" },
-    // Delegated 专有字段保持原始定义的取值，不通过 UI 推算 consent 规则。
-    ...(definition.permissionType === "Delegated"
-      ? [
-          { label: "Consent type", value: definition.consentType },
-          { label: "User consent title", value: definition.userConsentTitle },
-          {
-            label: "User consent description",
-            value: definition.userConsentDescription,
-          },
-        ]
-      : []),
+    ...approvalFields.map(({ key, label }) => ({
+      label,
+      value: approvalText(definition[key]),
+    })),
   ];
   return (
     <Card
@@ -52,7 +40,7 @@ export function DefinitionDetails({
       aria-label={`${definition.permissionType} ${definition.id}`}
     >
       <DefinitionLabel definition={definition} />
-      <MetadataTable label="Definition fields" fields={fields} />
+      <MetadataTable label="Definition fields" fields={fields} centered />
     </Card>
   );
 }

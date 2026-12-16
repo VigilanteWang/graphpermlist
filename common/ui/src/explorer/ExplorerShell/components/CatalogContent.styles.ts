@@ -9,6 +9,7 @@ export const useContentStyles = makeStyles({
     gap: "16px",
     minWidth: "0",
   },
+  back: { alignSelf: "flex-start" },
   heading: { margin: "0", outlineOffset: "4px" },
   body: {
     animationName: {

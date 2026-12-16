@@ -1,7 +1,8 @@
 /** 读取版本化目录快照，核对文件字节、resource 和导航引用。 */
-import type {
-  CatalogJsonManifest,
-  CatalogJsonSnapshot,
+import {
+  ALL_PERMISSIONS_CATEGORY,
+  type CatalogJsonManifest,
+  type CatalogJsonSnapshot,
 } from "@graph/contracts";
 import { validateDefinition } from "./permission-definition.js";
 import {
@@ -101,8 +102,8 @@ function validateResource(
   // family 浏览复用内部 category；category 浏览的配置不能占用这个保留标识。
   expect(
     resource.browseMode === "family"
-      ? families.size === 1 && families.has("all-permissions")
-      : !families.has("all-permissions"),
+      ? families.size === 1 && families.has(ALL_PERMISSIONS_CATEGORY)
+      : !families.has(ALL_PERMISSIONS_CATEGORY),
     "Categories do not match the resource browse mode.",
   );
   for (const value of array(resource.families, MAX_FAMILIES_PER_RESOURCE)) {

@@ -93,9 +93,9 @@ flowchart TD
 
 ### 2. 选择分类规则
 
-Graph 的权限在源文件中统一放在同一个 resource 下。为了让读者更容易找到想看的权限，目录按产品和用途定义了 Exchange、Microsoft Teams 等 category，再在里面按 family 分组。比如想查邮件权限，可以进入 **Exchange → Mail**，找到 `Mail.Read`。[`resolveResourceNavigation()`](resource-classification.ts#L90) 为当前 resource 选择分类规则，权限说明和 consent 要求在下一步根据源记录整理。 [Graph 内置规则](graph-classification.ts)
+Graph 的权限在源文件中统一放在同一个 resource 下。为了让读者更容易找到想看的权限，目录按产品和用途定义了 Exchange、Microsoft Teams 等 category，再在里面按 family 分组。比如想查邮件权限，可以进入 **Exchange → Mail**，找到 `Mail.Read`。[`resolveResourceNavigation()`](resource-classification.ts#L92) 为当前 resource 选择分类规则，权限说明和 consent 要求在下一步根据源记录整理。 [Graph 内置规则](graph-classification.ts)
 
-- **`classification` 决定这个 resource 用哪套分组规则。** Graph 已有一套整理好的规则，清单写 `mode: "graph"` 就能使用。其他 resource 有自己的分组需求时，可以在清单里写 `custom-categories`。两种规则都用 family 列表说明常规归属（默认 family 都取权限全名按点号分开的第一段），用 `exactMatches` 单独指定个别权限的归属，并交给同一个 [`createNavigation()`](resource-classification.ts#L43)。
+- **`classification` 决定这个 resource 用哪套分组规则。** Graph 已有一套整理好的规则，清单写 `mode: "graph"` 就能使用。其他 resource 有自己的分组需求时，可以在清单里写 `custom-categories`。两种规则都用 family 列表说明常规归属（默认 family 都取权限全名按点号分开的第一段），用 `exactMatches` 单独指定个别权限的归属，并交给同一个 [`createNavigation()`](resource-classification.ts#L45)。
 
   ```ts
   // resolveResourceNavigation()，节选。省略配置时使用默认的 family 导航。
@@ -123,7 +123,7 @@ Graph 的权限在源文件中统一放在同一个 resource 下。为了让读�
   resolveResourceNavigation(undefined).browseMode; // "family"
   ```
 
-- **[`classify(value)`](resource-classification.ts#L67) 给单条权限确定位置。** `value` 是权限全名，例如 `User.Read.All`。程序先看这条权限有没有单独指定位置，再按首段 `User` 找整个 family 所属的 category。两者都没匹配时，Graph 和自定义分类把它放进 `uncategorized`，这样仍能在页面找到它。纯 family 浏览用内部的 `all-permissions` 存放各个 family。
+- **[`classify(value)`](resource-classification.ts#L69) 给单条权限确定位置。** `value` 是权限全名，例如 `User.Read.All`。程序先看这条权限有没有单独指定位置，再按首段 `User` 找整个 family 所属的 category。两者都没匹配时，Graph 和自定义分类把它放进 `uncategorized`，这样仍能在页面找到它。纯 family 浏览用内部的 `all-permissions` 存放各个 family。这两个保留标识定义在[共享契约](../../../../common/contracts/src/constants.ts)。
 
   ```ts
   // classify()，节选。例如 User.Read.All 的默认 family 是 User。
@@ -319,7 +319,7 @@ permValue,permLevel,dpApproval,securityApproval,ownerApproval,deprecated
 User.Read.All,Application,YES,,PRE-APPROVED,
 ```
 
-[`indexRows()`](permission-approvals.ts#L31) 去掉单元格两端的空白，按 `permValue` 和 `permLevel` 分组。它也把审批值转成模型里的 `true`、`false` 或 `null`，分别表示需要审批、无需审批和信息不可用。无效匹配键的 warning 显示键值，无效审批值的 warning 显示键值及无效字段名，重复键的 warning 显示键值和记录数。
+[`indexRows()`](permission-approvals.ts#L26) 去掉单元格两端的空白，按 `permValue` 和 `permLevel` 分组。它也把审批值转成模型里的 `true`、`false` 或 `null`，分别表示需要审批、无需审批和信息不可用。无效匹配键的 warning 显示键值，无效审批值的 warning 显示键值及无效字段名，重复键的 warning 显示键值和记录数。
 
 - DP、Security 的 `YES` 表示需要审批，空白表示无需审批。
 

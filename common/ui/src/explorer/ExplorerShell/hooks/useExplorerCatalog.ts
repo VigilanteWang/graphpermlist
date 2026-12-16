@@ -1,4 +1,4 @@
-/** 为目录浏览准备各路查询，并从查询结果中整理筛选框的 family 选项。 */
+/** 为目录浏览准备 resource、category 和 permission 查询。 */
 import * as React from "react";
 import type {
   CatalogClient,
@@ -8,7 +8,7 @@ import type {
 import { useCatalogRequest } from "../../../hooks/useCatalogRequest.js";
 
 /**
- * 当前浏览范围内各路查询的状态，以及筛选框可选的 family。
+ * 当前浏览范围内各路查询的状态。
  *
  * @param client - 前端提供的目录客户端。
  * @param resourceId - 当前 Resource App ID。停留在 Home 时为 undefined。
@@ -27,7 +27,7 @@ export function useExplorerCatalog(
   );
   // 刷新快照后的重查期间保留 Home 和刷新按钮，也就保留了键盘焦点。
   const resources = useCatalogRequest(resourcesLoad, true);
-  // Home 和侧栏来自同一份列表。切换 resource 以后，三路浏览查询都用新的 Resource App ID。
+  // Home 和侧栏来自同一份列表。切换 resource 以后，两路浏览查询都用新的 Resource App ID。
   const items = resources.data?.items;
   const resource = items?.find((item) => item.resourceId === resourceId);
   const selectedId = resource?.resourceId ?? "";
@@ -42,11 +42,6 @@ export function useExplorerCatalog(
     (signal: AbortSignal) => client.permissions(selectedId, query, signal),
     [client, selectedId, query],
   );
-  // 每次进入 resource 读取一次元数据。切换 category 或筛选条件时，继续使用同一份 family 选项。
-  const familiesLoad = React.useCallback(
-    (signal: AbortSignal) => client.families(selectedId, undefined, signal),
-    [client, selectedId],
-  );
   // 每次渲染都按相同顺序调用各路 Hook。传入 undefined 时，该路的 Effect 会跳过请求。
   // 直接按 family 浏览时不请求 category；当前没有 category 筛选，查询覆盖整个 resource。
   const categories = useCatalogRequest(
@@ -55,26 +50,11 @@ export function useExplorerCatalog(
   const rows = useCatalogRequest(
     resource && showFamilies ? rowsLoad : undefined,
   );
-  const familySource = useCatalogRequest(resource ? familiesLoad : undefined);
-  // 进入 category 后在本地限定范围，再对 family 名称去重和排序。
-  const families = React.useMemo(
-    () =>
-      [
-        ...new Set(
-          familySource.data?.items
-            .filter((pair) => !category || pair.category === category.category)
-            .map((pair) => pair.family) ?? [],
-        ),
-      ].sort(),
-    [familySource.data, category],
-  );
   return {
     resources,
     resource,
     showFamilies,
     categories,
     rows,
-    familySource,
-    families,
   };
 }

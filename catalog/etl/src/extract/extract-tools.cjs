@@ -1,12 +1,16 @@
 /** 读取本地 resource 清单，校验源文件标识、摘要和可选的 category 分类规则。 */
 const { resolve, dirname } = require("node:path");
 const { readFile } = require("node:fs/promises");
+const {
+  ALL_PERMISSIONS_CATEGORY,
+  GRAPH_APP_ID,
+  UNCATEGORIZED_CATEGORY,
+} = require("@graph/contracts");
 
 const DEFAULT_CONFIG = resolve(
   __dirname,
   "../../../../data/commercial/catalog-resources.json",
 );
-const GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DIGEST = /^[a-f0-9]{64}$/i;
 const FILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,122}\.json$/;
@@ -89,7 +93,11 @@ function validateClassification(classification, appId) {
       Array.isArray(exactMatches),
     "Invalid category classification rules.",
   );
-  const usedCategories = new Set(["uncategorized", "all-permissions"]);
+  /** @type {Set<string>} */
+  const usedCategories = new Set([
+    UNCATEGORIZED_CATEGORY,
+    ALL_PERMISSIONS_CATEGORY,
+  ]);
   // 没有 family 规则的 category，需要至少一条完整 value 特例指向它。
   const categoriesNeedingExactMatch = new Set();
   /** @type {Set<string>} */
@@ -140,7 +148,7 @@ function validateClassification(classification, appId) {
       isLabel(value) &&
         !matchedValues.has(value) &&
         typeof category === "string" &&
-        category !== "all-permissions" &&
+        category !== ALL_PERMISSIONS_CATEGORY &&
         usedCategories.has(category) &&
         (family === undefined || isLabel(family)),
       "Invalid or duplicate exact permission classification.",
@@ -249,7 +257,6 @@ async function loadResourceConfig(path = DEFAULT_CONFIG) {
 }
 
 module.exports = {
-  GRAPH_APP_ID,
   UUID,
   isLabel,
   isRecord,

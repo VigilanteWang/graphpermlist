@@ -3,7 +3,7 @@ import * as React from "react";
 import { ExplorerShell } from "@graph/ui";
 import { createApiCatalogClient } from "@graph/api-client";
 import { JsonCatalogClient } from "@graph/json-client";
-import type { CatalogClient } from "@graph/contracts";
+import { JSON_MANIFEST_FILE, type CatalogClient } from "@graph/contracts";
 import {
   parseCatalogConfiguration,
   resolveCatalogFile,
@@ -114,7 +114,7 @@ async function loadClient(
   const manifest = resolveCatalogFile(configUrl, config.manifestPath);
   return new JsonCatalogClient((file, abort) =>
     readFile(
-      file === "current.json"
+      file === JSON_MANIFEST_FILE
         ? manifest.href
         : resolveCatalogFile(manifest, file).href,
       abort,

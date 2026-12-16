@@ -44,7 +44,7 @@ snapshot_name=$(node -p 'require("./release/permissions/catalog/current.json").s
 cp ./release/permissions/catalog/current.json "./release/permissions/catalog/$snapshot_name" apps/web/dist/catalog/
 ```
 
-将 `apps/web/dist/` 交给静态服务器。JSON 文件与页面使用同一个 HTTPS origin，本机可用 HTTP loopback。以 `/` 开头的 `VITE_CATALOG_MANIFEST_PATH` 从网站根路径解析，其余路径从页面所在目录解析。构建变量随 JS 发出，修改变量后需重新构建。
+将 `apps/web/dist/` 交给静态服务器。JSON 文件与页面使用同一个 HTTPS origin，本机可用 HTTP loopback。以 `/` 开头的 `VITE_CATALOG_MANIFEST_PATH` 从网站根路径解析，其余路径从页面所在目录解析。填写以 `.json` 结尾的路径，省略 URL 编码、查询参数和 fragment。构建变量随 JS 发出，修改变量后需重新构建。 [网站选源实现](../apps/web/src/catalog-client.ts)
 
 ### 3. 检查网站选源
 
@@ -116,7 +116,7 @@ LOCAL_HTTPS_KEY="$TLS_KEY" LOCAL_HTTPS_CERT="$TLS_CERT" npm run dev:api:https
 
 ### 4. 检查、切换或回退数据来源
 
-保存并重新打开页面，检查每个实例的 Home 和详情。API 模式请求配置的 API，JSON 模式从文档库读取指针和快照。同一页面上的实例各自使用自己的配置。真实页面的文件权限、主题和焦点等项目见[宿主验收清单](verification/spfx-json-5-human-review.md)。
+保存并重新打开页面，检查每个实例的 Home 和详情。API 模式请求配置的 API，JSON 模式从文档库读取指针和快照。同一页面上的实例各自使用自己的配置。
 
 从 schema 3 升级或回退时，网站构建或 SPFx 包须与所读取的指针和快照使用同一 schema。为新版快照使用独立发布路径，在同一次发布中启用相应读取端和选源配置。跨 schema 回退时一并恢复旧版读取端、选源设置和目录发布物，再重新打开页面验证。[跨 schema 切换步骤](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)
 
@@ -126,3 +126,12 @@ LOCAL_HTTPS_KEY="$TLS_KEY" LOCAL_HTTPS_CERT="$TLS_CERT" npm run dev:api:https
 | 配置文件读取失败 | 检查路径、格式和当前用户的文件权限，修正后点 **Retry configuration**。                                                                                                                        |
 | 初次快照读取失败 | 修正发布文件或读取权限，点 **Retry**。                                                                                                                                                        |
 | 切换或回退快照   | 使用对应的已校验指针和快照，按[发布与回退步骤](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)更新指针，再点 **Refresh snapshot**。刷新失败时，页面保留最近一次已验证的目录。 |
+
+<a name="sharepoint-runtime-checks"></a>
+
+### 5. 在实际页面核对
+
+1. **核对原有 API 实例。** 在目标站点重新打开已配置 `apiBaseUrl`、未设置选源文件的实例。从 Network 检查实际请求的地址，打开一条 permission 的详情。
+2. **核对同页实例和页面形式。** 普通页面同时放置 API 与 JSON 实例，逐个验证 Home、筛选和详情。检查站点主题、窄列及键盘操作，包括关闭详情后焦点返回。使用单部件应用页时，重新打开页面核对实际来源。
+3. **核对文档库权限和重试。** 用实际读者账号检查选源文件、指针和快照的读取权限。遇到配置文件错误时修正路径或权限，再点 **Retry configuration**。修复初次快照错误后点 **Retry**。用有权限和无权限的账号分别核对。
+4. **核对更新与回退。** 更新选源配置后重载页面。更新指针后点 **Refresh snapshot**，核对实际请求的版本和详情。再按发布步骤回退，确认旧版本可用。JSON 搜索和筛选复用已加载快照，刷新失败时仍可浏览当前有效版本。 [发布与回退步骤](catalog-operations.md#manual-switch-and-rollback-in-sharepoint)

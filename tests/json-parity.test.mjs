@@ -230,6 +230,12 @@ test("versioned offline export matches the source, SQLite rows and all four HTTP
     .findOneByOrFail({ active: true });
   assert.equal(snapshot.resources.length, 1);
   const [resource] = snapshot.resources;
+  assert.equal(
+    resource.categories.find(
+      ({ category }) => category === "security-compliance",
+    )?.description,
+    "Threat protection, security operations, audit and compliance.",
+  );
   assert.equal(resource.classificationHash, active.classificationHash);
   assert.match(resource.classificationHash, /^[0-9a-f]{64}$/);
   assert.deepEqual(resource.source, {

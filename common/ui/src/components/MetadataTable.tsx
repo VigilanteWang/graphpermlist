@@ -8,10 +8,11 @@ import {
   TableRow,
   Text,
   makeStyles,
+  mergeClasses,
   tokens,
 } from "@fluentui/react-components";
 
-/** 一个元数据字段；value 可包含官方文本、GUID 或其复制控件。 */
+/** 一个元数据字段；value 可包含官方文本或 GUID。 */
 export interface MetadataField {
   label: string;
   value: React.ReactNode;
@@ -21,20 +22,22 @@ export interface MetadataField {
 interface MetadataTableProps {
   label: string;
   fields: MetadataField[];
+  /** 详情表让字段名和值垂直居中，首页术语表仍顶部对齐。 */
+  centered?: boolean;
 }
 
 /** 字段表的局部样式；固定列布局使长 GUID 和官方文案在窄容器中换行。 */
 const useMetadataStyles = makeStyles({
   table: { width: "100%", tableLayout: "fixed" },
+  top: { verticalAlign: "top" },
+  middle: { verticalAlign: "middle" },
   label: {
     width: "34%",
-    verticalAlign: "top",
     overflowWrap: "anywhere",
     paddingTop: tokens.spacingVerticalS,
     paddingBottom: tokens.spacingVerticalS,
   },
   value: {
-    verticalAlign: "top",
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
     paddingTop: tokens.spacingVerticalS,
@@ -46,8 +49,10 @@ const useMetadataStyles = makeStyles({
 export function MetadataTable({
   label,
   fields,
+  centered = false,
 }: MetadataTableProps): React.ReactElement {
   const styles = useMetadataStyles();
+  const alignment = centered ? styles.middle : styles.top;
   return (
     <Table aria-label={label} className={styles.table}>
       <TableBody>
@@ -56,11 +61,13 @@ export function MetadataTable({
             <TableHeaderCell
               scope="row"
               role="rowheader"
-              className={styles.label}
+              className={mergeClasses(styles.label, alignment)}
             >
               <Text weight="semibold">{field.label}</Text>
             </TableHeaderCell>
-            <TableCell className={styles.value}>{field.value}</TableCell>
+            <TableCell className={mergeClasses(styles.value, alignment)}>
+              {field.value}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

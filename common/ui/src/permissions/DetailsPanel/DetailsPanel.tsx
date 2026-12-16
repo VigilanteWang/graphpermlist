@@ -11,6 +11,7 @@ import {
   Spinner,
   Text,
 } from "@fluentui/react-components";
+import { DismissRegular } from "@fluentui/react-icons";
 import type { CatalogClient, PermissionQueryOptions } from "@graph/contracts";
 import { CopyValue } from "./components/CopyValue.js";
 import { DefinitionDetails } from "./components/DefinitionDetails.js";
@@ -65,9 +66,8 @@ export function DetailsPanel({
               appearance="subtle"
               onClick={onClose}
               aria-label="Close details"
-            >
-              Close
-            </Button>
+              icon={<DismissRegular />}
+            />
           }
         >
           Permission details
@@ -75,7 +75,6 @@ export function DetailsPanel({
       </DrawerHeader>
       <DrawerBody className={styles.body}>
         <div className={styles.stack}>
-          <Text weight="semibold">{value}</Text>
           {value !== undefined && (
             <CopyValue key={value} value={value} label="permission name" />
           )}

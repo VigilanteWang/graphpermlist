@@ -31,7 +31,7 @@ export function useExplorerController(
   const [resourceId, setResourceId] = React.useState<string>();
   // category 保存当前打开的类别。直接浏览 family 的 resource 无需选择 category。
   const [category, setCategory] = React.useState<CatalogCategorySummary>();
-  // criteria 保存当前的搜索词和筛选选项，例如 permission 类型、family 和是否显示禁用项。
+  // criteria 保存当前的搜索词和筛选选项，例如 permission 类型和是否显示禁用项。
   // 筛选框读取 criteria，并通过 updateCriteria 更新它。当前 category 由导航单独管理。
   const [criteria, setCriteria] = React.useState<PermissionQueryOptions>({});
   // 保存当前详情里的 permission 名称，例如 User.Read。undefined 表示详情关闭。
@@ -75,7 +75,7 @@ export function useExplorerController(
    */
   function navigate(nextResourceId?: string, fromHomeCard = false): void {
     if (nextResourceId && nextResourceId !== lastResourceId.current) {
-      // 回到 Home 再打开同一 resource 时可以继续使用原 family；打开另一个 resource 时重新选择。
+      // family 属于特定 resource，切换时清理可能由应用层传入的限定条件。
       setCriteria((previous) =>
         previous.family === undefined
           ? previous
