@@ -1,5 +1,5 @@
 /** 将 TypeORM 中已发布的目录版本转换成查询服务使用的普通目录数据。 */
-import { Injectable } from "@nestjs/common";
+import { Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, type SelectQueryBuilder } from "typeorm";
 import type { CategoryCounts } from "@graph/catalog-core";
@@ -135,6 +135,9 @@ function toVersion({
 /** 启用 definition 的 SQLite 条件。json_extract 将已规范化的 JSON 布尔值读为 1 或 0。 */
 const enabledDefinition = "json_extract(entry.definition, '$.isEnabled') = 1";
 
+/** 列表和 category 文本搜索共享的单次 definition 候选上限。 */
+const candidateDefinitionLimit = 2_000;
+
 /** SQLite 的读取适配器。活动版本固定后，每条内容查询都使用该版本 ID。 */
 @Injectable()
 export class TypeOrmCatalogReader implements CatalogReader {
@@ -230,22 +233,26 @@ export class TypeOrmCatalogReader implements CatalogReader {
     );
   }
 
-  /** 列表的 definition 候选。category 或 family 为空字符串时仍按该值匹配。 */
+  /** 在候选上限内完整读取列表。category 或 family 为空字符串时仍按该值匹配。 */
   listCandidates(
     versionId: string,
     scope: Pick<PermissionQueryOptions, "category" | "family">,
   ): Promise<CatalogEntry[]> {
     return this.readDefinitions(
       this.scopedDefinitions(versionId, scope).orderBy("entry.rowid", "ASC"),
+      candidateDefinitionLimit,
     );
   }
 
-  /** category 文本匹配的候选。SQL 只应用精确筛选，搜索的 trim 和大小写语义留给查询核心。 */
+  /** 在候选上限内读取 category 文本搜索的精确筛选候选，文本匹配留给查询核心。 */
   categoryCandidates(
     versionId: string,
     filters: Omit<PermissionQueryOptions, "q">,
   ): Promise<CatalogEntry[]> {
-    return this.readDefinitions(this.filteredDefinitions(versionId, filters));
+    return this.readDefinitions(
+      this.filteredDefinitions(versionId, filters),
+      candidateDefinitionLimit,
+    );
   }
 
   /** 无搜索词时在 SQLite 中对同一批 definitions 聚合。整体和各 category 分别按精确 value 去重。 */
@@ -331,10 +338,13 @@ export class TypeOrmCatalogReader implements CatalogReader {
     return query;
   }
 
-  /** 查询核心所需的字段。列表和详情的上游查询用 rowid 保留导入顺序。 */
+  /** 读取查询核心所需的字段。集合查询可以指定候选上限，详情读取同名的全部 definitions。 */
   private async readDefinitions(
     query: SelectQueryBuilder<CatalogDefinition>,
+    candidateLimit?: number,
   ): Promise<CatalogEntry[]> {
+    // 多取一行用于识别超限。判断通过后才解析 definition，确保返回的是完整候选集合。
+    if (candidateLimit !== undefined) query.limit(candidateLimit + 1);
     const rows = await query
       .select("entry.value", "value")
       .addSelect("entry.category", "category")
@@ -344,6 +354,11 @@ export class TypeOrmCatalogReader implements CatalogReader {
       .addSelect("entry.securityApprovalRequired", "securityApprovalRequired")
       .addSelect("entry.ownerApprovalRequired", "ownerApprovalRequired")
       .getRawMany<StoredDefinition>();
+    if (candidateLimit !== undefined && rows.length > candidateLimit) {
+      throw new UnprocessableEntityException(
+        `This query requires reading more than ${candidateLimit.toLocaleString("en-US")} candidate definitions. Narrow the filters and try again.`,
+      );
+    }
     // 规范化字段与审批列合并为 API 模型。rawDefinition 只供源数据追溯。
     return rows.map((row) => ({
       value: row.value,

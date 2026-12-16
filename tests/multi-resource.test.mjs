@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -349,6 +350,68 @@ test("default SQLite and schema 6 preserve all three sources, identity, metadata
   await assert.rejects(json.detail(graph, "Tenant.Read.All"), {
     code: "not-found",
   });
+});
+
+test("collection reads return complete results at the candidate limit and reject broader queries", async (t) => {
+  const { http, database, importer } = await openDatabase(t, ":memory:");
+  const imported = await importer.importFile();
+  const graphVersion = imported.resources.find(
+    (resource) => resource.resourceId === graph,
+  );
+  assert.ok(graphVersion);
+  const definitions = database.getRepository(CatalogDefinition);
+  const sample = await definitions.findOneByOrFail({
+    versionId: graphVersion.versionId,
+    value: "User.Read",
+  });
+  const fillCount = 2_000 - graphVersion.definitionCount;
+  assert.ok(fillCount > 0);
+  const copyDefinition = (index) => {
+    const id = randomUUID();
+    const value = `QueryLimit.Read.${index}`;
+    return {
+      ...sample,
+      id,
+      value,
+      definition: { ...sample.definition, id, isEnabled: true },
+      rawDefinition: { ...sample.rawDefinition, id, value, isEnabled: true },
+    };
+  };
+  await definitions.insert(
+    Array.from({ length: fillCount }, (_, index) => copyDefinition(index)),
+  );
+  const all = { showDisabled: true };
+  const search = { ...all, q: "QueryLimit.Read" };
+  const atLimit = await http.permissions(graph, all);
+  assert.equal(atLimit.definitionCount, 2_000);
+  assert.equal(
+    atLimit.items.reduce((sum, item) => sum + item.definitions.length, 0),
+    2_000,
+  );
+  assert.equal(
+    (await http.categories(graph, search)).definitionCount,
+    fillCount,
+  );
+
+  await definitions.insert(copyDefinition(fillCount));
+  const tooBroad = {
+    status: 422,
+    message:
+      "This query requires reading more than 2,000 candidate definitions. Narrow the filters and try again.",
+  };
+  await assert.rejects(http.permissions(graph, search), tooBroad);
+  await assert.rejects(http.categories(graph, search), tooBroad);
+  assert.equal((await http.categories(graph, all)).definitionCount, 2_001);
+  assert.equal(
+    (
+      await http.permissions(graph, {
+        ...search,
+        category: sample.category,
+        family: sample.family,
+      })
+    ).definitionCount,
+    fillCount + 1,
+  );
 });
 
 test("fourth resource uses files and config only; failed batches and publications keep predecessor active", async (t) => {
