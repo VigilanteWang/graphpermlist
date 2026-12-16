@@ -1,6 +1,6 @@
 # Microsoft Graph Permissions Explorer
 
-Microsoft Graph Permissions Explorer 是一个全球云只读权限目录。默认使用[三资源清单](data/commercial/catalog-resources.json)和随仓库提供的脱敏快照，覆盖 Microsoft Graph、Power BI Service 和 SharePoint Online。
+Microsoft Graph Permissions Explorer 是一个全球商业云只读权限目录。默认使用[三资源清单](data/commercial/catalog-resources.json)和随仓库提供的脱敏 permission 源文件，覆盖 Microsoft Graph、Power BI Service 和 SharePoint Online。目录收录 Application 和 Delegated definitions，另行统计 RSC。
 
 独立网站使用 Vite，SharePoint 使用一套 SPFx solution、Web Part 和 `.sppkg`。两个宿主通过 `CatalogClient` 共用 Fluent UI v9 界面，可从 HTTP API 或已校验的 JSON 快照读取目录。
 
@@ -15,7 +15,7 @@ npm run build:shared
 
 任选一种数据来源。两种模式默认都使用网站端口 `5173`，切换前请停止当前 Vite 进程。
 
-默认目录的三项审批字段均为 `null`。可设置 `PERMISSIONS_APPROVALS_CSV`，在导入 SQLite 或导出 JSON 时读取正式审批 CSV 或显式选用模拟示例。[CSV 格式与示例](data/README.md#permission-approvals-csv)
+省略审批 CSV 时，三项审批在页面上显示为 **N/A**。可设置 `PERMISSIONS_APPROVALS_CSV`，在导入 SQLite 或导出 JSON 时补充 Data Protection、Security 和 Service Owner 审批要求，也可显式选用模拟示例。 [CSV 格式与示例](data/README.md#permission-approvals-csv)
 
 ### API 模式（默认）
 
@@ -32,7 +32,7 @@ npm run start:api
 
 ### JSON 模式
 
-网站直接读取静态快照，只需启动 Vite。首次运行或修改目录源码后，先执行 `npm run build:catalog-core`。以下命令依次生成和校验 schema 6 快照，再以 `vscode-json` 模式启动网站。
+网站直接读取静态快照。执行上面的 `npm run build:shared` 后，生成并校验 schema 6 快照，再以 `vscode-json` 模式启动 Vite。修改 ETL 或目录读取源码后，先重新执行 `npm run build:catalog-core`。
 
 ```sh
 npm run export:json
@@ -43,7 +43,7 @@ VITE_CATALOG_SOURCE=json VITE_API_BASE_URL= VITE_CATALOG_MANIFEST_PATH=/current.
 
 打开[网站](http://localhost:5173)。Vite 从 `release/permissions/catalog/` 提供 `/current.json` 和对应的快照。生产网站的静态文件路径与放置方式见[宿主配置手册](docs/catalog-hosts.md#手动构建)。
 
-两种模式的 Home 均按 resource 展示来源和计数。Microsoft Graph 先选择 category 再浏览 family，Power BI Service 和 SharePoint Online 直接按 family 浏览。
+两种模式的 Home 均按 resource 展示名称、简介和计数。Microsoft Graph 先选择 category 再浏览 family，Power BI Service 和 SharePoint Online 直接按 family 浏览。进入目录可搜索、按 permission 类型筛选、显示禁用项，并打开同名 permission 的完整 definitions。JSON 模式可在 Home 使用 **Refresh snapshot** 更新数据。
 
 ## 本地验证
 
@@ -59,14 +59,15 @@ npm run test:browser
 
 ## 项目文档
 
-| 主题                               | 入口                                                    |
-| ---------------------------------- | ------------------------------------------------------- |
-| 数据来源、摘要与分类配置           | [数据说明](data/README.md)                              |
-| SQLite 迁移与导入、JSON 发布与校验 | [目录操作手册](docs/catalog-operations.md)              |
-| 网站和 SharePoint 选源、部署与回退 | [宿主配置手册](docs/catalog-hosts.md)                   |
-| HTTP 查询路由与结果说明            | [API README](apps/api/README.md)                        |
-| 共享 UI 结构与交互开发             | [共享 UI README](common/ui/README.md)                   |
-| 审批图标选色与对比                 | [离线选色页](docs/approval-icon-palettes/README.md)     |
-| ETL 流程与产物                     | [ETL README](catalog/etl/src/README.md)                 |
-| 读取和校验 permission 源文件       | [Extract README](catalog/etl/src/extract/README.md)     |
-| 建模与分类                         | [Transform README](catalog/etl/src/transform/README.md) |
+| 主题                               | 入口                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| 数据来源、摘要与分类配置           | [数据说明](data/README.md)                                               |
+| SQLite 迁移与导入、JSON 发布与校验 | [目录操作手册](docs/catalog-operations.md)                               |
+| 网站和 SharePoint 选源、部署与回退 | [宿主配置手册](docs/catalog-hosts.md)                                    |
+| HTTP 查询路由与结果说明            | [API README](apps/api/README.md)                                         |
+| 共享 UI 结构与交互开发             | [共享 UI README](common/ui/README.md)                                    |
+| ETL 流程与产物                     | [ETL README](catalog/etl/src/README.md)                                  |
+| 读取和校验 permission 源文件       | [Extract README](catalog/etl/src/extract/README.md)                      |
+| 建模与分类                         | [Transform README](catalog/etl/src/transform/README.md)                  |
+| 审批匹配过程与中间数据             | [审批匹配示例](catalog/etl/src/transform/guides/permission-approvals.md) |
+| 读取和校验目录发布物               | [Publication Reader README](catalog/publication-reader/README.md)        |

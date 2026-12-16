@@ -8,6 +8,13 @@ type CopyStatus = "idle" | "copying" | "copied" | "failed";
 export function useCopyValue(value: string) {
   const [status, setStatus] = React.useState<CopyStatus>("idle");
 
+  // 只让成功提示自动消失。再次复制或关闭详情时取消旧计时器，保留失败时的手动复制入口。
+  React.useEffect(() => {
+    if (status !== "copied") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   /** 当前文本的 Clipboard 写入操作；浏览器拒绝或不支持时转为手动复制提示。 */
   async function copy(): Promise<void> {
     // 等待浏览器确认时跳过重复点击。按钮仍保留键盘焦点。

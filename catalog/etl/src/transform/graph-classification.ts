@@ -1,5 +1,8 @@
 /** Microsoft Graph 的内置目录分类规则，授权规则仍使用 permission 定义本身的字段。 */
-import type { CatalogExactMatch } from "@graph/contracts";
+import {
+  UNCATEGORIZED_CATEGORY,
+  type CatalogExactMatch,
+} from "@graph/contracts";
 
 /** 分类规则版本，随导入或发布结果一起保存。 */
 const CLASSIFICATION_VERSION = "2026-11-13.1";
@@ -39,7 +42,7 @@ const CATEGORIES = [
     category: "security-compliance",
     displayName: "Security & Compliance",
     description:
-      "Threat protection, security operations, audit, information protection and compliance.",
+      "Threat protection, security operations, audit and compliance.",
   },
   {
     category: "devices-windows",
@@ -96,7 +99,7 @@ const CATEGORIES = [
     description: "OpenID Connect sign-in scopes and offline access.",
   },
   {
-    category: "uncategorized",
+    category: UNCATEGORIZED_CATEGORY,
     displayName: "Uncategorized",
     description:
       "Unknown families or permissions with insufficient evidence for a product assignment.",
@@ -539,6 +542,6 @@ export const GRAPH_RULES = {
     ...metadata,
     families: familiesByCategory.get(metadata.category),
   })),
-  fallbackCategory: "uncategorized",
+  fallbackCategory: UNCATEGORIZED_CATEGORY,
   exactMatches: EXACT_MATCHES,
 };

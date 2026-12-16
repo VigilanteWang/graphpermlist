@@ -381,6 +381,7 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
   request,
   context,
 }) => {
+  await page.clock.install();
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openGraph(page);
   await page
@@ -434,9 +435,20 @@ test("Mail.Read details retain both official definitions despite a Delegated fil
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe("Mail.Read");
-  await expect(
-    drawer.getByText("permission name copied.", { exact: true }),
-  ).toBeVisible();
+  const copied = drawer.getByText("Copied", { exact: true });
+  await expect(copied.locator("svg")).toBeVisible();
+  const textColor = await drawer
+    .getByText("Mail.Read", { exact: true })
+    .evaluate((name) => getComputedStyle(name).color);
+  await expect(copied).toHaveCSS("color", textColor);
+  await expect(copied.locator("svg")).not.toHaveCSS("color", textColor);
+  await page.clock.fastForward(1200);
+  await drawer.getByRole("button", { name: "Copy permission name" }).click();
+  await expect(copied).toBeVisible();
+  await page.clock.fastForward(1100);
+  await expect(copied).toBeVisible();
+  await page.clock.fastForward(1000);
+  await expect(copied).toBeHidden();
   await expect(drawer.getByRole("button", { name: "Copy GUID" })).toHaveCount(
     0,
   );
@@ -843,7 +855,7 @@ test("clipboard failure offers the actual value for manual copying without claim
     drawer.getByText("Copy failed.", { exact: false }),
   ).toBeVisible();
   await expect(
-    drawer.getByText("permission name copied.", { exact: true }),
+    drawer.getByText("Copied", { exact: true }),
   ).toHaveCount(0);
 });
 

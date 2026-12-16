@@ -1,5 +1,4 @@
 /** 列表与详情共用的审批字段顺序、标签和三态文案。 */
-import { tokens } from "@fluentui/react-components";
 import {
   DocumentLockFilled,
   DocumentLockRegular,
@@ -9,31 +8,31 @@ import {
   PeopleCommunityRegular,
 } from "@fluentui/react-icons";
 
-/** 单条 definition 的三项审批。需要审批时叠加底色和轮廓，无需审批时由 Regular 继承正文颜色。 */
+/** 单条 definition 的三项审批。需要审批时按 H05「蓝调时刻」叠加底色和轮廓，无需审批时由 Regular 继承正文颜色。 */
 export const approvalFields = [
   {
     key: "dpApprovalRequired",
     label: "DP Approval",
     filled: DocumentLockFilled,
     regular: DocumentLockRegular,
-    fill: tokens.colorPaletteBlueBackground2,
-    outline: tokens.colorPaletteBlueBorderActive,
+    fill: "#1267FF",
+    outline: "#2C136F",
   },
   {
     key: "securityApprovalRequired",
     label: "Security",
     filled: ShieldFilled,
     regular: ShieldRegular,
-    fill: tokens.colorPaletteTealBackground2,
-    outline: tokens.colorPaletteTealBorderActive,
+    fill: "#00DBF8",
+    outline: "#6219C1",
   },
   {
     key: "ownerApprovalRequired",
     label: "Owner Approval",
     filled: PeopleCommunityFilled,
     regular: PeopleCommunityRegular,
-    fill: tokens.colorPaletteLavenderBackground2,
-    outline: tokens.colorPaletteLavenderBorderActive,
+    fill: "#A958FF",
+    outline: "#361EA7",
   },
 ] as const;
 

@@ -1,18 +1,27 @@
 /** Home 的 API resource 卡片，展示每个目录的入口和计数。 */
 import * as React from "react";
 import { Body1, Button, Caption1, Subtitle1 } from "@fluentui/react-components";
-import type { CatalogResourceSummary } from "@graph/contracts";
+import {
+  GRAPH_APP_ID,
+  POWER_BI_APP_ID,
+  SHAREPOINT_APP_ID,
+  type CatalogResourceSummary,
+} from "@graph/contracts";
 import {
   BranchRegular,
   ChartMultipleRegular,
   DocumentFolderRegular,
+  type FluentIcon,
 } from "@fluentui/react-icons";
 import { useCardStyles } from "../../components/Card.styles.js";
 
 /** 按 Resource App ID 匹配首页卡片文案和图标，侧栏仍使用目录中的名称。 */
-const resourceCards = new Map([
+const resourceCards = new Map<
+  string,
+  { title: string; description: string; Icon: FluentIcon }
+>([
   [
-    "00000003-0000-0000-c000-000000000000",
+    GRAPH_APP_ID,
     {
       title: "Microsoft Graph",
       description: "Microsoft 365 and Microsoft Entra.",
@@ -20,7 +29,7 @@ const resourceCards = new Map([
     },
   ],
   [
-    "00000003-0000-0ff1-ce00-000000000000",
+    SHAREPOINT_APP_ID,
     {
       title: "SharePoint",
       description: "SharePoint sites, lists, and files.",
@@ -28,7 +37,7 @@ const resourceCards = new Map([
     },
   ],
   [
-    "00000009-0000-0000-c000-000000000000",
+    POWER_BI_APP_ID,
     {
       title: "Power BI",
       description: "Power BI workspaces, reports, and semantic models.",

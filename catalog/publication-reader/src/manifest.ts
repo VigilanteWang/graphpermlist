@@ -8,9 +8,6 @@ import {
   pattern,
 } from "./validation-common.js";
 
-/** current.json 的固定文件名，loader 从前端配置的同一目录读取此文件和它指向的快照。 */
-export const JSON_MANIFEST_FILE = "current.json";
-
 /** current.json 的读取上限，单位为字节。 */
 export const JSON_MANIFEST_MAX_BYTES = 4096;
 

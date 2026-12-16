@@ -1,5 +1,5 @@
 /** 网站的选源入口：校验 Vite 构建配置，并通过公开工厂创建同一 CatalogClient 契约。 */
-import type { CatalogClient } from "@graph/contracts";
+import { JSON_MANIFEST_FILE, type CatalogClient } from "@graph/contracts";
 import { createApiCatalogClient } from "@graph/api-client";
 import { JsonCatalogClient } from "@graph/json-client";
 
@@ -90,7 +90,7 @@ export function createWebsiteCatalogClient(
         "Catalog file must be a filename in the manifest directory.",
       );
     const url =
-      file === "current.json" ? manifestUrl : new URL(file, directory);
+      file === JSON_MANIFEST_FILE ? manifestUrl : new URL(file, directory);
     return fetch(url, {
       signal,
       cache: "no-store",

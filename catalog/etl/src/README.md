@@ -86,10 +86,12 @@ flowchart TD
 
 1. **生成快照。** [`generate()`](export/publish-catalog.mjs#L175) 将整批 resource 序列化成 schema 6 快照。每个 `resources[].source` 使用对应模型的文件名和摘要，三项审批随各条 definition 写入。
 
-2. **校验发布文件。** [`publish()`](export/publish-catalog.mjs#L100) 校验暂存的快照及指针文件。
+2. **校验发布文件。** [`publish()`](export/publish-catalog.mjs#L100) 通过 [Publication Reader](../../publication-reader/README.md) 校验暂存的快照及指针文件，浏览器读取时也执行同一套校验。
 
 3. **发布版本快照。** 将校验通过的版本快照放进发布目录。
 
-4. **更新当前指针。** 最后替换 `current.json`，确保读取方拿到新指针时，已能读取对应快照。
+4. **写入 SharePoint 选源文件。** 使用默认发布目录时，在上一级写入 `source.json`，供 SharePoint 实例定位 `catalog/current.json`。
+
+5. **更新当前指针。** 最后替换 `current.json`，确保读取方拿到新指针时，已能读取对应快照。
 
 > 附注：文中的 `import:data` 和 `export:json` 是仓库根目录定义的 npm task。

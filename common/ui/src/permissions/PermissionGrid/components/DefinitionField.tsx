@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Text } from "@fluentui/react-components";
 import type { MergedPermissionRow } from "@graph/contracts";
-import { approvalFields, approvalText } from "../../approvals.js";
+import { approvalFields, approvalText } from "../approvals.js";
 import { DefinitionLabel } from "../../components/DefinitionLabel.js";
 import { useGridStyles } from "../PermissionGrid.styles.js";
 

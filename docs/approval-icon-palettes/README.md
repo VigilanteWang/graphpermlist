@@ -9,7 +9,7 @@
 3. 点击 ☆ 收藏候选，再点「收藏」跨组比较。收藏保存在当前浏览器，移动文件或切换浏览器后可能无法沿用。浏览器禁止本地存储时，收藏仅在当前页面有效。
 4. 点击「复制 HEX」取得固定编号及配色。若浏览器拒绝复制，可手动复制选中的文本。
 
-每项上方是填充色，下方是轮廓色。双色将 Regular 叠在 Filled 上，纯色仅绘制 Filled。选色页不会写入[产品审批配置](../../common/ui/src/permissions/approvals.ts)，也不会进入网站或 SPFx 构建。
+每项上方是填充色，下方是轮廓色。双色将 Regular 叠在 Filled 上，纯色仅绘制 Filled。产品当前使用 H05「蓝调时刻」。应用配色时请更新[产品审批配置](../../common/ui/src/permissions/PermissionGrid/approvals.ts)并重新构建宿主。
 
 ## 维护
 

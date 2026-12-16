@@ -35,7 +35,7 @@ export const useCardStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
   },
   description: {
-    fontSize: "15px",
+    fontSize: "14px",
     lineHeight: "22px",
     color: tokens.colorNeutralForeground2,
   },

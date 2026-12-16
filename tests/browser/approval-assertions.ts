@@ -6,6 +6,12 @@ export const usingExample =
   resolve("data/commercial/permission-approvals.example.csv");
 
 const labels = ["DP Approval", "Security", "Owner Approval"];
+// H05「蓝调时刻」按 DP、Security、Owner 排列，每项先核对 Filled，再核对 Regular。
+const approvalColors = [
+  ["rgb(18, 103, 255)", "rgb(44, 19, 127)"],
+  ["rgb(0, 219, 248)", "rgb(98, 25, 193)"],
+  ["rgb(169, 88, 255)", "rgb(57, 29, 167)"],
+];
 const missing = ["N/A", "N/A", "N/A"];
 const mixed = ["No", "No", "Yes"];
 
@@ -77,7 +83,7 @@ async function measureCards(cards: Locator, count: number) {
       numberWeights: ["700", "700"],
       typography: [
         ["22px", "30px", "600"],
-        ["15px", "22px", "400"],
+        ["14px", "22px", "400"],
         ["13px", "18px", "400"],
       ],
     });
@@ -229,8 +235,7 @@ export async function checkApprovals(page: Page) {
                   getComputedStyle(node.querySelector("path") ?? node).fill,
               ),
             );
-            expect(new Set(colors).size).toBe(2);
-            expect(colors).not.toContain("rgb(0, 0, 0)");
+            expect(colors).toEqual(approvalColors[i]);
           } else {
             const inherited = await icon.evaluate(
               (node) => getComputedStyle(node).color,
@@ -244,7 +249,7 @@ export async function checkApprovals(page: Page) {
     await expect(dialog).toHaveAccessibleName(value + " details");
     await button("Copy permission name").press("Enter");
     await expect.poll(clipboard).toBe(value);
-    await expect(dialog.getByText("permission name copied.")).toBeVisible();
+    await expect(dialog.getByText("Copied")).toBeVisible();
     for (const [kind, values] of definitions) {
       if (!values) continue;
       const card = dialog.getByRole("region", {

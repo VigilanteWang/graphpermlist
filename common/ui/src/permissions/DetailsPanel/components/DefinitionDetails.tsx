@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Card } from "@fluentui/react-components";
 import type { PermissionDefinition } from "@graph/contracts";
-import { approvalFields, approvalText } from "../../approvals.js";
+import { approvalFields, approvalText } from "../../PermissionGrid/approvals.js";
 import { MetadataTable } from "../../../components/MetadataTable.js";
 import { DefinitionLabel } from "../../components/DefinitionLabel.js";
 import { useDetailStyles } from "../DetailsPanel.styles.js";

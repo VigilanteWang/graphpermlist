@@ -37,6 +37,13 @@ export const useDetailStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     "& > button": { flexShrink: 0 },
   },
+  copySuccess: {
+    display: "inline-flex",
+    alignItems: "center",
+    flexShrink: 0,
+    gap: tokens.spacingHorizontalXXS,
+    "& > svg": { color: tokens.colorPaletteGreenForeground1 },
+  },
   copyIcon: { color: tokens.colorBrandForeground1 },
   copy: {
     // 复制反馈为空时不占用间距。
