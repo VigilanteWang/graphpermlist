@@ -112,7 +112,7 @@ npm run prepare:data
 }
 ```
 
-分类时，先按区分大小写的完整 value 查 `exactMatches`，再查 family 映射，最后放入 **Uncategorized**。上例把 `Mail.Send` 归到 `mail-sending` 并改用 `Mail sending` family，`Mail.Read` 仍按 `Mail` family 归到 `mail`。每个 family、每个完整 value 在各自规则表中只能登记一次。特例的 category 必须已声明或为 `uncategorized`。特例省略 `family` 时使用默认 family，只有特例使用的 category 可省略 `families`。没有特例时可省略 `exactMatches`。修改规则后可更新 `version` 以便追溯。[Graph 内置分类规则](../catalog/etl/src/transform/graph-classification.ts)
+分类时，先按区分大小写的完整 value 查 `exactMatches`，再查 family 映射，最后放入 **Uncategorized**。上例把 `Mail.Send` 归到 `mail-sending` 并改用 `Mail sending` family，`Mail.Read` 仍按 `Mail` family 归到 `mail`。每个 family、每个完整 value 在各自规则表中只能登记一次。`all-permissions` 和 `uncategorized` 是保留的 category 标识。特例的 category 必须已声明或为 `uncategorized`。特例省略 `family` 时使用默认 family，只有特例使用的 category 可省略 `families`。没有特例时可省略 `exactMatches`。修改规则后可更新 `version` 以便追溯，并重新导入 SQLite 或重新导出 JSON。 [Graph 内置分类规则](../catalog/etl/src/transform/graph-classification.ts)
 
 ## 6. 导出并校验 JSON
 

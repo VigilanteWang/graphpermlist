@@ -7,6 +7,7 @@ import {
   Text,
   mergeClasses,
 } from "@fluentui/react-components";
+import { ArrowLeftRegular } from "@fluentui/react-icons";
 import type { CatalogCategorySummary } from "@graph/contracts";
 import { RequestError } from "../../../components/RequestError.js";
 import type { useExplorerCatalog } from "../hooks/useExplorerCatalog.js";
@@ -17,6 +18,7 @@ import { useContentStyles } from "./CatalogContent.styles.js";
 
 /** 浏览区需要的数据和点击操作。headingRef 指向页面标题，外壳切换视图时可以把键盘焦点移到这里。 */
 interface CatalogContentProps {
+  resourceId: string;
   resourceName: string;
   category?: CatalogCategorySummary;
   catalog: ReturnType<typeof useExplorerCatalog>;
@@ -29,6 +31,7 @@ interface CatalogContentProps {
 
 /** 目录浏览区。统计数字跟随当前视图，显示匹配筛选的 permission 和 definition 数量。 */
 export function CatalogContent({
+  resourceId,
   resourceName,
   category,
   catalog,
@@ -39,9 +42,9 @@ export function CatalogContent({
   onOpenPermission,
 }: CatalogContentProps): React.ReactElement {
   const styles = useContentStyles();
-  const { categories, rows, familySource, showFamilies } = catalog;
+  const { categories, rows, showFamilies } = catalog;
   const visibleRequest = showFamilies ? rows : categories;
-  const error = visibleRequest.error ?? familySource.error;
+  const error = visibleRequest.error;
   const count = visibleRequest.data;
   const description =
     category?.description ??
@@ -53,7 +56,15 @@ export function CatalogContent({
       className={mergeClasses(styles.stack, styles.body)}
       data-testid="catalog-body"
     >
-      {category && <Button onClick={onBack}>Back to categories</Button>}
+      {category && (
+        <Button
+          className={styles.back}
+          icon={<ArrowLeftRegular />}
+          aria-label="Back to categories"
+          title="Back to categories"
+          onClick={onBack}
+        />
+      )}
       <Text
         as="h1"
         size={600}
@@ -65,15 +76,7 @@ export function CatalogContent({
         {category?.displayName ?? resourceName}
       </Text>
       {description && <Body1>{description}</Body1>}
-      {error && (
-        <RequestError
-          error={error}
-          retry={() => {
-            visibleRequest.retry();
-            familySource.retry();
-          }}
-        />
-      )}
+      {error && <RequestError error={error} retry={visibleRequest.retry} />}
       {!error && visibleRequest.loading && (
         <Spinner label="Loading permissions" />
       )}
@@ -88,6 +91,7 @@ export function CatalogContent({
       )}
       {!showFamilies && !error && (
         <CategoryCards
+          resourceId={resourceId}
           items={categories.data?.items ?? []}
           onOpen={onOpenCategory}
         />

@@ -1,22 +1,48 @@
 /** Home 的 API resource 卡片，展示每个目录的入口和计数。 */
 import * as React from "react";
-import { Body1, Button, Title2 } from "@fluentui/react-components";
-import type { CatalogResourceSummary } from "@graph/contracts";
-import { useResourceCardsStyles } from "./ResourceCards.styles.js";
+import { Body1, Button, Caption1, Subtitle1 } from "@fluentui/react-components";
+import {
+  GRAPH_APP_ID,
+  POWER_BI_APP_ID,
+  SHAREPOINT_APP_ID,
+  type CatalogResourceSummary,
+} from "@graph/contracts";
+import {
+  BranchRegular,
+  ChartMultipleRegular,
+  DocumentFolderRegular,
+  type FluentIcon,
+} from "@fluentui/react-icons";
+import { useCardStyles } from "../../components/Card.styles.js";
 
-/** 已知 API 的首页简介，按 Resource App ID 匹配，允许清单自定义显示名称。 */
-const resourceDescriptions = new Map([
+/** 按 Resource App ID 匹配首页卡片文案和图标，侧栏仍使用目录中的名称。 */
+const resourceCards = new Map<
+  string,
+  { title: string; description: string; Icon: FluentIcon }
+>([
   [
-    "00000003-0000-0000-c000-000000000000",
-    "Microsoft 365 and Microsoft Entra.",
+    GRAPH_APP_ID,
+    {
+      title: "Microsoft Graph",
+      description: "Microsoft 365 and Microsoft Entra.",
+      Icon: BranchRegular,
+    },
   ],
   [
-    "00000003-0000-0ff1-ce00-000000000000",
-    "SharePoint sites, lists, and files.",
+    SHAREPOINT_APP_ID,
+    {
+      title: "SharePoint",
+      description: "SharePoint sites, lists, and files.",
+      Icon: DocumentFolderRegular,
+    },
   ],
   [
-    "00000009-0000-0000-c000-000000000000",
-    "Power BI workspaces, reports, and semantic models.",
+    POWER_BI_APP_ID,
+    {
+      title: "Power BI",
+      description: "Power BI workspaces, reports, and semantic models.",
+      Icon: ChartMultipleRegular,
+    },
   ],
 ]);
 
@@ -31,38 +57,44 @@ export function ResourceCards({
   resources,
   onBrowse,
 }: ResourceCardsProps): React.ReactElement {
-  const styles = useResourceCardsStyles();
+  const styles = useCardStyles();
   const idPrefix = React.useId();
   return (
-    <div
-      className={styles.resourceCards}
-      role="group"
-      aria-label="API resources"
-    >
+    <div className={styles.cards} role="group" aria-label="API resources">
       {resources.map((resource) => {
-        const description = resourceDescriptions.get(
-          resource.resourceId.toLowerCase(),
-        );
+        const {
+          title = resource.displayName,
+          description,
+          Icon,
+        } = resourceCards.get(resource.resourceId.toLowerCase()) ?? {};
         const descriptionId = `${idPrefix}-${resource.resourceId}-description`;
         const countsId = `${idPrefix}-${resource.resourceId}-counts`;
         return (
           <Button
             key={resource.resourceId}
-            className={styles.resourceCard}
-            aria-label={`Browse ${resource.displayName}`}
+            className={styles.card}
+            aria-label={`Browse ${title}`}
             aria-describedby={
               description ? `${descriptionId} ${countsId}` : countsId
             }
             onClick={() => onBrowse(resource.resourceId)}
           >
-            <span className={styles.cardIntro}>
-              <Title2>{resource.displayName}</Title2>
-              {description && <Body1 id={descriptionId}>{description}</Body1>}
+            <Subtitle1 as="h2" className={styles.title}>
+              {title}
+            </Subtitle1>
+            {description && (
+              <Body1 className={styles.description} id={descriptionId}>
+                {description}
+              </Body1>
+            )}
+            <span className={styles.footer}>
+              <Caption1 className={styles.counts} id={countsId}>
+                <strong>{resource.permissionCount}</strong> permissions
+                <br />
+                <strong>{resource.totalDefinitionCount}</strong> definitions
+              </Caption1>
+              {Icon && <Icon aria-hidden="true" className={styles.icon} />}
             </span>
-            <Body1 id={countsId}>
-              {resource.permissionCount} permissions ·{" "}
-              {resource.totalDefinitionCount} definitions
-            </Body1>
           </Button>
         );
       })}

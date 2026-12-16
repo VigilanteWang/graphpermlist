@@ -12,20 +12,24 @@ import type {
 export interface CatalogClient {
   /** 可选的快照刷新操作。成功后查询使用新版本，失败时仍可查询上一次验证通过的版本。 */
   refresh?(signal?: AbortSignal): Promise<void>;
+
   /** resource 列表查询方法，返回列表与目录状态。 */
   resources(signal?: AbortSignal): Promise<ResourceListResult>;
+
   /** category 查询方法，返回指定 resource 在筛选条件下的分类列表和数量。 */
   categories(
     resourceId: string,
     query?: PermissionQueryOptions,
     signal?: AbortSignal,
   ): Promise<CategoryListResult>;
+
   /** family 元数据查询方法，可限定 category，其余 permission 筛选不影响该列表。 */
   families(
     resourceId: string,
     category?: string,
     signal?: AbortSignal,
   ): Promise<FamilyListResult>;
+
   /** permission 列表查询方法，返回指定 resource 中按名称合并的行。 */
   permissions(
     resourceId: string,

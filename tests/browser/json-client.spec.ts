@@ -6,21 +6,15 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
 async function browseExchange(page: Page) {
-  const family = page.getByLabel("Permission family", { exact: true });
-  const readOptions = () => family.locator("option").allTextContents();
   await page
     .getByRole("button", { name: "Browse Microsoft Graph", exact: true })
     .click();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
-  const resourceOptions = await readOptions();
   await page
     .getByRole("button", { name: "Open Exchange", exact: true })
     .click();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(0);
-  await expect(family.locator('option:text-is("Mail")')).toHaveCount(1);
-  const categoryOptions = await readOptions();
-
-  await family.selectOption("Mail");
+  const mailFamily = page.getByRole("button", { name: /^Mail \(\d+\)$/ });
+  await expect(mailFamily).toHaveAttribute("aria-expanded", "false");
+  const familyName = await mailFamily.textContent();
   await page
     .getByLabel("Permission type", { exact: true })
     .selectOption("Delegated");
@@ -32,10 +26,9 @@ async function browseExchange(page: Page) {
   const row = page.getByRole("row").filter({ has: mail });
   await expect(row).toContainText("Delegated");
   await expect(row).not.toContainText("Application");
-  expect(await readOptions()).toEqual(categoryOptions);
+  await expect(mailFamily).toHaveAttribute("aria-expanded", "true");
   return {
-    resourceOptions,
-    categoryOptions,
+    familyName,
     counts: await page.getByTestId("catalog-counts").textContent(),
   };
 }

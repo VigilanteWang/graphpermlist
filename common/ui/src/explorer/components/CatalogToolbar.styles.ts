@@ -5,27 +5,20 @@ import { makeStyles, tokens } from "@fluentui/react-components";
 export const useToolbarStyles = makeStyles({
   toolbar: {
     display: "flex",
-    flexDirection: "column",
+    flexWrap: "wrap",
+    alignItems: "end",
     gap: "12px",
     paddingBottom: "20px",
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
     marginBottom: "24px",
   },
-  // 明确各列的基础宽度与伸展比例，避免 family 选项长度改变两级页面的布局。
-  filters: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "12px",
-    alignItems: "end",
-    "& > *": { minWidth: "0" },
-  },
-  filterField: { flexGrow: 1, flexShrink: 1, flexBasis: "160px" },
-  familyField: { flexGrow: 1.6, flexBasis: "256px" },
+  // 搜索框优先利用空余宽度，放不下的控件按原顺序换行。
+  searchField: { flex: "2 1 260px", minWidth: "0" },
+  filterField: { flex: "1 1 148px", minWidth: "0" },
   filterSelect: {
     width: "100%",
     minWidth: "0",
     "& select": { width: "100%", minWidth: "0" },
   },
-  clearSearch: { flexGrow: 1, flexShrink: 1, flexBasis: "140px" },
   search: { width: "100%", minWidth: "0", boxSizing: "border-box" },
 });

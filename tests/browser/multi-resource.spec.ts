@@ -1,3 +1,4 @@
+import { homeTitle } from "./home-assertions.js";
 import {
   expect,
   test,
@@ -47,11 +48,10 @@ function trackCatalogRequests(page: Page): string[] {
   return calls;
 }
 
-test("modern HTTP sends one family metadata request per resource and keeps filter queries scoped", async ({
+test("modern HTTP keeps filter queries scoped without requesting family metadata", async ({
   page,
 }) => {
   const calls = trackCatalogRequests(page);
-  const family = page.getByLabel("Permission family", { exact: true });
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: "Browse Microsoft Graph", exact: true }),
@@ -71,39 +71,19 @@ test("modern HTTP sends one family metadata request per resource and keeps filte
         name: new RegExp(`^${firstFamily} \\(\\d+\\)$`),
       }),
     ).toBeVisible();
-    await expect(
-      family.locator(`option:text-is("${firstFamily}")`),
-    ).toHaveCount(1);
-    expect(calls.splice(0).sort()).toEqual([
-      `${resourcePath}/families`,
-      `${resourcePath}/permissions`,
-    ]);
+    expect(calls.splice(0)).toEqual([`${resourcePath}/permissions`]);
   }
 
   await resourceNav(page, "Microsoft Graph").click();
   await expect(
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeVisible();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
-  // RoleManagement belongs to multiple Graph categories and appears once in the dropdown.
-  await expect(family.locator('option:text-is("RoleManagement")')).toHaveCount(
-    1,
-  );
-  expect(calls.splice(0).sort()).toEqual([
-    `${graphPath}/categories`,
-    `${graphPath}/families`,
-  ]);
+  expect(calls.splice(0)).toEqual([`${graphPath}/categories`]);
 
   await page
     .getByRole("button", { name: "Open Exchange", exact: true })
     .click();
   await expect(page.getByRole("button", { name: /^Mail \(/ })).toBeVisible();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(0);
-  await expect(family.locator('option:text-is("RoleManagement")')).toHaveCount(
-    1,
-  );
-  const readFamilyOptions = () => family.locator("option").allTextContents();
-  const exchangeOptions = await readFamilyOptions();
   const permissionsPath = `${graphPath}/permissions`;
   expect(calls.splice(0)).toEqual([`${permissionsPath}?category=exchange`]);
 
@@ -125,13 +105,6 @@ test("modern HTTP sends one family metadata request per resource and keeps filte
           .getByLabel("Permission type", { exact: true })
           .selectOption("Delegated"),
     ],
-    [
-      "adminConsentRequired",
-      "false",
-      () =>
-        page.getByLabel("Admin consent", { exact: true }).selectOption("false"),
-    ],
-    ["family", "Mail", () => family.selectOption("Mail")],
     [
       "showDisabled",
       "true",
@@ -155,7 +128,6 @@ test("modern HTTP sends one family metadata request per resource and keeps filte
   await expect(
     page.getByRole("button", { name: "Mail.Read", exact: true }),
   ).toBeVisible();
-  expect(await readFamilyOptions()).toEqual(exchangeOptions);
 
   await page
     .getByRole("button", { name: "Back to categories", exact: true })
@@ -163,12 +135,11 @@ test("modern HTTP sends one family metadata request per resource and keeps filte
   await expect(
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeVisible();
-  await expect(family.locator('option:text-is("User")')).toHaveCount(1);
   query.delete("category");
   expect(calls).toEqual([`${graphPath}/categories?${query}`]);
 });
 
-test("a single-entry manifest uses the same Home and family queries", async ({
+test("a single-entry manifest uses the same Home and category queries", async ({
   page,
   request,
 }) => {
@@ -194,12 +165,7 @@ test("a single-entry manifest uses the same Home and family queries", async ({
   await expect(
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeVisible();
-  const family = page.getByLabel("Permission family", { exact: true });
-  await expect(family.locator('option:text-is("Mail")')).toHaveCount(1);
-  expect(calls.sort()).toEqual([
-    `${graphPath}/categories`,
-    `${graphPath}/families`,
-  ]);
+  expect(calls).toEqual([`${graphPath}/categories`]);
 });
 
 test("Home and navigation discover real API resources with their own definition totals and card destinations", async ({
@@ -227,13 +193,13 @@ test("Home and navigation discover real API resources with their own definition 
     totalDefinitionCount,
   } of resources) {
     const browseCard = cards.getByRole("button", {
-      name: `Browse ${displayName}`,
+      name: `Browse ${homeTitle(displayName)}`,
       exact: true,
     });
     await expect(browseCard).toBeEnabled();
     await expect(browseCard).toHaveAccessibleDescription(
       new RegExp(
-        `${permissionCount} permissions · ${totalDefinitionCount} definitions$`,
+        `${permissionCount} permissions ${totalDefinitionCount} definitions$`,
       ),
     );
     await expect(resourceNav(page, displayName)).toBeEnabled();
@@ -250,7 +216,7 @@ test("Home and navigation discover real API resources with their own definition 
   }
 
   await cards
-    .getByRole("button", { name: "Browse Power BI Service", exact: true })
+    .getByRole("button", { name: "Browse Power BI", exact: true })
     .press("Enter");
   await expect(page.getByRole("button", { name: /^Tenant \(/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(0);
@@ -285,7 +251,7 @@ test("Power BI merges Application and Delegated Tenant.Read.All on the same row"
   await expect(trigger).toBeFocused();
 });
 
-test("resource changes keep shared criteria and isolate category, family and permission details", async ({
+test("resource changes keep shared criteria and isolate categories and permission details", async ({
   page,
 }) => {
   await page.goto("/");
@@ -295,25 +261,21 @@ test("resource changes keep shared criteria and isolate category, family and per
     exact: true,
   });
   const permissionType = page.getByLabel("Permission type", { exact: true });
-  const adminConsent = page.getByLabel("Admin consent", { exact: true });
   const showDisabled = page.getByRole("checkbox", {
     name: "Show disabled",
     exact: true,
   });
-  const family = page.getByLabel("Permission family", { exact: true });
   await search.fill("Sites.Read.All");
   await permissionType.selectOption("Application");
-  await adminConsent.selectOption("true");
   await showDisabled.check();
-  await family.selectOption("Sites");
 
   const graphCategory = page.getByRole("button", {
-    name: "Open SharePoint / OneDrive",
+    name: "Open SharePoint",
     exact: true,
   });
   await graphCategory.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "SharePoint / OneDrive", exact: true }),
+    page.getByRole("heading", { name: "SharePoint", exact: true }),
   ).toBeFocused();
   const trigger = page.getByRole("button", {
     name: "Sites.Read.All",
@@ -328,6 +290,7 @@ test("resource changes keep shared criteria and isolate category, family and per
   await trigger.press("Enter");
   await expect(drawer).toContainText(graphDefinitionId);
   await expect(drawer).not.toContainText(spoDefinitionId);
+  await expect(drawer.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 
@@ -341,20 +304,18 @@ test("resource changes keep shared criteria and isolate category, family and per
   await expect(drawer).toHaveCount(0);
   await expect(search).toHaveValue("Sites.Read.All");
   await expect(permissionType).toHaveValue("Application");
-  await expect(adminConsent).toHaveValue("true");
   await expect(showDisabled).toBeChecked();
-  await expect(family).toHaveValue("");
   await trigger.press("Enter");
   await expect(drawer).toContainText(spoDefinitionId);
   await expect(drawer).not.toContainText(graphDefinitionId);
+  await expect(drawer.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
 
-  await family.selectOption("Sites");
   await resourceNav(page, "Home").press("Enter");
   await page
     .getByRole("button", { name: "Browse Microsoft Graph", exact: true })
     .press("Enter");
-  await expect(family).toHaveValue("");
   await expect(search).toHaveValue("Sites.Read.All");
   await graphCategory.press("Enter");
   await page
@@ -385,7 +346,7 @@ test("a configured fourth resource keeps expansion separate for the same family"
   });
   await expect(extraCard).toBeEnabled();
   await expect(extraCard).toHaveAccessibleDescription(
-    /^\d+ permissions · \d+ definitions$/,
+    /^\d+ permissions \d+ definitions$/,
   );
 
   const tenantFamily = page.getByRole("button", { name: /^Tenant \(/ });

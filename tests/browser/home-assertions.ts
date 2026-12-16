@@ -1,6 +1,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { CatalogResourceSummary } from "../../common/contracts/src/index.js";
 
+export function homeTitle(displayName: string) {
+  if (displayName === "SharePoint Online") return "SharePoint";
+  if (displayName === "Power BI Service") return "Power BI";
+  return displayName;
+}
+
 const introductions = new Map([
   ["Microsoft Graph", "Microsoft 365 and Microsoft Entra."],
   ["SharePoint Online", "SharePoint sites, lists, and files."],
@@ -45,14 +51,17 @@ export async function expectHomeContent(
     totalDefinitionCount,
   } of resources) {
     const card = cards.getByRole("button", {
-      name: `Browse ${displayName}`,
+      name: `Browse ${homeTitle(displayName)}`,
       exact: true,
     });
+    await expect(card.locator("h2")).toHaveText(homeTitle(displayName));
     const intro = introductions.get(displayName);
-    const counts = `${permissionCount} permissions · ${totalDefinitionCount} definitions`;
+    const counts = `${permissionCount} permissions ${totalDefinitionCount} definitions`;
     if (intro)
       await expect(card.getByText(intro, { exact: true })).toBeVisible();
-    await expect(card.getByText(counts, { exact: true })).toBeVisible();
+    await expect(card.locator('[id$="-counts"]')).toHaveText(counts, {
+      useInnerText: true,
+    });
     await expect(card).toHaveAccessibleDescription(
       intro ? `${intro} ${counts}` : counts,
     );

@@ -101,7 +101,7 @@ flowchart TD
 
 permission JSON 的加载从 [`loadPermissionsSources()`](load-sources.cjs#L183) 开始。本例通过 `configPath` 传入 `/example/catalog/catalog-resources.json`。也可以用 `PERMISSIONS_CONFIG` 指定路径，未指定时使用[默认 manifest](../../../../data/commercial/catalog-resources.json)。
 
-[`loadPermissionsSources()`](load-sources.cjs#L183) 先调用 [`loadResourceConfig()`](extract-tools.cjs#L193) 读取 manifest。源文件在第 3 步才打开。代码中的 [`requireCondition()`](extract-tools.cjs#L20) 会在规则验证失败时抛出错误。
+[`loadPermissionsSources()`](load-sources.cjs#L183) 先调用 [`loadResourceConfig()`](extract-tools.cjs#L201) 读取 manifest。源文件在第 3 步才打开。代码中的 [`requireCondition()`](extract-tools.cjs#L24) 会在规则验证失败时抛出错误。
 
 ```js
 // extract-tools.cjs 中的 loadResourceConfig()，节选。
@@ -157,13 +157,13 @@ return resourceEntries.map((entry) => {
 
 #### 分类配置如何校验
 
-[`validateClassification()`](extract-tools.cjs#L67) 在读取 permission 源文件之前校验规则。省略 `classification` 表示使用默认 family 浏览。`{ "mode": "graph" }` 只适用于 Microsoft Graph 的公开 Resource App ID，并且这个对象只能有 `mode` 字段。
+[`validateClassification()`](extract-tools.cjs#L71) 在读取 permission 源文件之前校验规则。省略 `classification` 表示使用默认 family 浏览。`{ "mode": "graph" }` 只适用于 Microsoft Graph 的公开 Resource App ID，并且这个对象只能有 `mode` 字段。
 
 `custom-categories` 用 `categories[].families` 指定每个 category 包含哪些 family。要为某条 permission 手动指定 family，就用 `exactMatches` 按全名匹配。例如，`value` 填 `Mail.Send`，`family` 填 `Mail sending`。省略 `family` 时，本例仍用默认的 `Mail`。[清单填写示例](../../../../data/README.md#登记已审查的新-resource)
 
 `custom-categories` 的校验规则包括：
 
-- 必须有 `version` 和至少一个 category。
+- 必须有 `version` 和至少一个 category。自定义 category 不能占用共享的保留标识 `all-permissions` 和 `uncategorized`。
 - 同一个 family 只能列在一个 category 的 `families` 里，且不能重复。同一个 permission 全名在 `exactMatches` 中也只能出现一次。
 - 每条 `exactMatches` 规则都要指定目标 `category`。它必须是该 resource 已声明的 category 或 `uncategorized`。
 - category 的 `families` 为空或省略时，至少要有一条 `exactMatches` 规则指向它。
@@ -187,7 +187,7 @@ requireCondition(
 const data = parse();
 ```
 
-这次 [`readJsonInput()`](extract-tools.cjs#L163) 读的是 `exchange-example.json`。它先读取字节，再把 [`parse()`](extract-tools.cjs#L178) 和字节一起交回调用方。
+这次 [`readJsonInput()`](extract-tools.cjs#L171) 读的是 `exchange-example.json`。它先读取字节，再把 [`parse()`](extract-tools.cjs#L186) 和字节一起交回调用方。
 
 ```js
 // extract-tools.cjs 中的 readJsonInput()，节选，省略异常处理。
@@ -210,7 +210,7 @@ bytes: <Buffer 7b 0a 20 20 22 61 70 70 49 64 ...>
 parse: [Function: parse]
 ```
 
-字节示例只列出文件开头。`7b` 对应文本里的 `{`，`0a` 对应换行。在实际调用 [`parse()`](extract-tools.cjs#L178) 前，调用方手里已有文件内容的字节，可以直接拿它算摘要。
+字节示例只列出文件开头。`7b` 对应文本里的 `{`，`0a` 对应换行。在实际调用 [`parse()`](extract-tools.cjs#L186) 前，调用方手里已有文件内容的字节，可以直接拿它算摘要。
 
 如果文件只改了空格或换行，字节也会改变，原来登记的摘要就可能对不上。
 

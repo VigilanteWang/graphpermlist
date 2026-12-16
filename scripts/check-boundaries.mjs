@@ -85,6 +85,7 @@ const allowedDependencies = {
   "common/ui": [
     "@graph/contracts",
     "@fluentui/react-components",
+    "@fluentui/react-icons",
     "react",
     "react-dom",
   ],
@@ -211,7 +212,7 @@ for (const [pkg, allowed] of Object.entries(allowedDependencies)) {
     );
   }
 }
-// 分别检查供 import 和 require 使用的构建产物，明确列出 JSON client 入口与快照加载模块的依赖。
+// 分别检查供 import 和 require 使用的构建产物。分类和发布物校验可读取目录契约中的共享常量。
 const dualModules = [
   ["catalog/query", "index", ".", []],
   [
@@ -221,18 +222,23 @@ const dualModules = [
     ["./permission-approvals.js", "./resource-classification.js"],
   ],
   [transformPackage, "permission-approvals", undefined, []],
-  [transformPackage, "graph-classification", undefined, []],
+  [transformPackage, "graph-classification", undefined, ["@graph/contracts"]],
   [
     transformPackage,
     "resource-classification",
     undefined,
-    ["./graph-classification.js"],
+    ["./graph-classification.js", "@graph/contracts"],
   ],
   [
     "catalog/publication-reader",
     "index",
     ".",
-    ["./manifest.js", "./snapshot.js", "./validation-common.js"],
+    [
+      "./manifest.js",
+      "./snapshot.js",
+      "./validation-common.js",
+      "@graph/contracts",
+    ],
   ],
   [
     "catalog/publication-reader",
@@ -250,7 +256,11 @@ const dualModules = [
     "catalog/publication-reader",
     "snapshot",
     undefined,
-    ["./permission-definition.js", "./validation-common.js"],
+    [
+      "./permission-definition.js",
+      "./validation-common.js",
+      "@graph/contracts",
+    ],
   ],
   ["catalog/publication-reader", "validation-common", undefined, []],
   [

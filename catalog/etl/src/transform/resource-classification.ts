@@ -1,20 +1,22 @@
 /** 将 resource 的内置、清单和默认规则整理为统一的分类导航。 */
-import type {
-  CatalogBrowseMode,
-  CatalogCategoryMetadata,
-  CatalogClassification,
-  CatalogExactMatch,
-  CatalogFamily,
+import {
+  ALL_PERMISSIONS_CATEGORY,
+  UNCATEGORIZED_CATEGORY,
+  type CatalogBrowseMode,
+  type CatalogCategoryMetadata,
+  type CatalogClassification,
+  type CatalogExactMatch,
+  type CatalogFamily,
 } from "@graph/contracts";
 import { GRAPH_RULES } from "./graph-classification.js";
 
 const ALL_PERMISSIONS: CatalogCategoryMetadata = {
-  category: "all-permissions",
+  category: ALL_PERMISSIONS_CATEGORY,
   displayName: "All permissions",
   description: "Browse permissions by family.",
 };
 const UNCATEGORIZED: CatalogCategoryMetadata = {
-  category: "uncategorized",
+  category: UNCATEGORIZED_CATEGORY,
   displayName: "Uncategorized",
   description: "Permissions without a configured category.",
 };

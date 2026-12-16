@@ -42,7 +42,7 @@ export function ExplorerShell({
   const styles = useExplorerStyles();
   // 目录外壳保留筛选和展开记录，切换子页面时可以继续用同一份状态。
   const model = useExplorerController(client, viewportLayout);
-  const { resources, resource, families } = model.catalog;
+  const { resources, resource } = model.catalog;
   return (
     <FluentProvider
       ref={model.root}
@@ -115,11 +115,11 @@ export function ExplorerShell({
             <>
               <CatalogToolbar
                 criteria={model.criteria}
-                families={families}
                 updateCriteria={model.updateCriteria}
               />
               <CatalogContent
                 key={model.browseKey}
+                resourceId={resource.resourceId}
                 resourceName={resource.displayName}
                 category={model.category}
                 catalog={model.catalog}
