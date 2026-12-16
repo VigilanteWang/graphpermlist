@@ -6,11 +6,11 @@ export const usingExample =
   resolve("data/commercial/permission-approvals.example.csv");
 
 const labels = ["DP Approval", "Security", "Owner Approval"];
-// H05「蓝调时刻」按 DP、Security、Owner 排列，每项先核对 Filled，再核对 Regular。
+// 按产品当前的 DP、Security、Owner 配色排列，每项先核对 Filled，再核对 Regular。
 const approvalColors = [
-  ["rgb(18, 103, 255)", "rgb(44, 19, 127)"],
+  ["rgb(18, 103, 255)", "rgb(44, 19, 111)"],
   ["rgb(0, 219, 248)", "rgb(98, 25, 193)"],
-  ["rgb(169, 88, 255)", "rgb(57, 29, 167)"],
+  ["rgb(169, 88, 255)", "rgb(54, 30, 167)"],
 ];
 const missing = ["N/A", "N/A", "N/A"];
 const mixed = ["No", "No", "Yes"];
