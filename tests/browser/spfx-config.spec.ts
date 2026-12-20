@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -11,6 +11,7 @@ import {
   usingExample,
 } from "./approval-assertions.js";
 import { expectHomeContent, homeTitle } from "./home-assertions.js";
+import type { MountOptions } from "./spfx-host.js";
 
 test.use({ timezoneId: "Asia/Shanghai" });
 
@@ -84,17 +85,43 @@ async function openHost(page: Page) {
   await page.goto("/@fs" + resolve("tests/browser/spfx-host.html"));
   await page.waitForFunction(() => !!window.spfx);
 }
-async function mount(page: Page, id: string, catalogConfigPath?: string) {
-  await page.evaluate((args) => window.spfx.mount(args.id, args.properties), {
-    id,
-    properties: { apiBaseUrl: api, catalogConfigPath },
-  });
+async function mount(
+  page: Page,
+  id: string,
+  catalogConfigPath?: string,
+  options?: MountOptions,
+) {
+  await page.evaluate(
+    (args) => window.spfx.mount(args.id, args.properties, args.options),
+    { id, properties: { apiBaseUrl: api, catalogConfigPath }, options },
+  );
 }
 const home = (page: Page, id: string) =>
   page
     .locator("#" + id)
     .getByRole("button", { name: "Browse Microsoft Graph" });
 const reads = (page: Page) => page.evaluate(() => window.spfx.reads());
+const navFor = (page: Page, id: string) =>
+  page.locator("#" + id).getByRole("navigation", { name: "Resources" });
+const toggle = (nav: Locator) =>
+  nav.getByRole("button", { name: /^(Collapse|Expand) navigation$/ });
+
+async function resize(page: Page, id: string, width: number) {
+  await page.locator("#" + id).evaluate((el, value) => {
+    el.style.width = `${value}px`;
+  }, width);
+}
+
+async function expectDesktop(nav: Locator, collapsed: boolean) {
+  await expect(toggle(nav)).toHaveAccessibleName(
+    collapsed ? "Expand navigation" : "Collapse navigation",
+  );
+  await expect(toggle(nav)).toHaveAttribute(
+    "aria-expanded",
+    String(!collapsed),
+  );
+  await expect(nav).toHaveCSS("width", collapsed ? "64px" : "200px");
+}
 
 test("packaged Web Part shows Home content and supports keyboard navigation in a narrow container", async ({
   page,
@@ -111,15 +138,31 @@ test("packaged Web Part shows Home content and supports keyboard navigation in a
   await part.evaluate((el) => {
     el.style.width = "320px";
   });
-  await expectHomeContent(part, resources.items);
+  await expectHomeContent(part, resources.items, { cloudVisible: false });
   await expect.poll(() => part.evaluate((el) => el.scrollWidth)).toBe(320);
 
-  const nav = part.getByRole("navigation", { name: "Resources" });
-  await expect(nav.locator("time")).toBeVisible();
+  const nav = navFor(page, "narrow");
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(nav).toHaveCSS("flex-direction", "row");
+  await expect(nav.locator("time")).toBeHidden();
+  await expect(toggle(nav)).toHaveCount(0);
   await expect(
     nav.getByRole("button", { name: "Refresh snapshot" }),
   ).toHaveCount(0);
   const cards = part.getByRole("group", { name: "API resources" });
+  const navHome = nav.getByRole("button", { name: "Home", exact: true });
+  await expect(navHome.locator("svg")).toBeVisible();
+  await expect(navHome.getByText("Home", { exact: true })).toBeHidden();
+  const graph = nav.getByRole("button", {
+    name: "Microsoft Graph",
+    exact: true,
+  });
+  await graph.press("Enter");
+  await expect(
+    part.getByRole("heading", { name: "Microsoft Graph", exact: true }),
+  ).toBeVisible();
+  await expect(graph).toBeFocused();
+  await navHome.press("Space");
   for (const { displayName } of resources.items) {
     await cards
       .getByRole("button", {
@@ -138,6 +181,12 @@ test("packaged Web Part shows Home content and supports keyboard navigation in a
   await expect(
     part.getByRole("heading", { name: "Select an API", exact: true }),
   ).toBeVisible();
+  await resize(page, "narrow", 640);
+  await expectDesktop(nav, false);
+  await expect(nav.locator("time")).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: "Refresh snapshot" }),
+  ).toHaveCount(0);
 });
 
 test("packaged Web Part isolates direct API and configured clients, rereads config on page reload", async ({
@@ -455,3 +504,556 @@ for (const source of ["api", "json"]) {
     expect(external).toEqual([]);
   });
 }
+
+const preferencePrefix = "graphpermlist:v1:navCollapsed:";
+const unrelatedKey = "test-unrelated-setting";
+const accountA = {
+  loginName: "test-user-a@example.test",
+  isAnonymousGuestUser: false,
+};
+const accountB = {
+  loginName: "test-user-b@example.test",
+  isAnonymousGuestUser: false,
+};
+const instanceX = "instance-x";
+const instanceY = "instance-y";
+
+type Fault = "getter" | "read" | "write" | "digest";
+type StorageCall =
+  | { method: "read" | "remove"; key: string }
+  | { method: "write"; key: string; value: string }
+  | { method: "clear" | "getter" | "digest" };
+
+declare global {
+  interface Window {
+    navStorage: {
+      calls: StorageCall[];
+      entries: () => [string, string | null][];
+      seed: (key: string, value: string) => void;
+    };
+  }
+}
+
+async function probeStorage(page: Page, fault?: Fault) {
+  await page.addInitScript((failure) => {
+    const nativeStorage = window.localStorage;
+    const { getItem, setItem, removeItem, clear } = Storage.prototype;
+    const calls: StorageCall[] = [];
+    window.navStorage = {
+      calls,
+      entries: () =>
+        Object.keys(nativeStorage).map((key) => [
+          key,
+          getItem.call(nativeStorage, key),
+        ]),
+      seed: (key, value) => setItem.call(nativeStorage, key, value),
+    };
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        calls.push({ method: "getter" });
+        if (failure === "getter") throw new Error("Storage access denied");
+        return nativeStorage;
+      },
+    });
+    Storage.prototype.getItem = function (key) {
+      if (this === nativeStorage) {
+        calls.push({ method: "read", key });
+        if (failure === "read") throw new Error("Storage read denied");
+      }
+      return getItem.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (this === nativeStorage) {
+        calls.push({ method: "write", key, value });
+        if (failure === "write") throw new Error("Storage quota exceeded");
+      }
+      setItem.call(this, key, value);
+    };
+    Storage.prototype.removeItem = function (key) {
+      if (this === nativeStorage) calls.push({ method: "remove", key });
+      removeItem.call(this, key);
+    };
+    Storage.prototype.clear = function () {
+      if (this === nativeStorage) calls.push({ method: "clear" });
+      clear.call(this);
+    };
+    if (failure === "digest") {
+      Object.defineProperty(crypto.subtle, "digest", {
+        value: async () => {
+          calls.push({ method: "digest" });
+          throw new Error("Digest unavailable");
+        },
+      });
+    }
+  }, fault);
+}
+
+const storageCalls = (page: Page) =>
+  page.evaluate(() => window.navStorage.calls);
+const storageEntries = (page: Page) =>
+  page.evaluate(() => window.navStorage.entries());
+async function mutations(page: Page) {
+  return (await storageCalls(page)).filter(
+    ({ method }) =>
+      method === "write" || method === "remove" || method === "clear",
+  );
+}
+
+function preferenceKey(entries: [string, string | null][], instanceId: string) {
+  const keys = entries
+    .map(([key]) => key)
+    .filter((key) => key.startsWith(preferencePrefix));
+  expect(keys).toHaveLength(1);
+  const [key] = keys;
+  if (!key) throw new Error("Expected a persisted preference");
+  const [userKey, instance] = key.slice(preferencePrefix.length).split(":");
+  expect(/^[a-f\d]{64}$/.test(userKey ?? "") && instance === instanceId).toBe(
+    true,
+  );
+  return key;
+}
+
+async function expectFirstDesktop(page: Page, id: string, collapsed: boolean) {
+  await expect
+    .poll(() => page.evaluate((part) => window.spfx.firstFrame(part), id))
+    .toEqual({
+      expanded: String(!collapsed),
+      width: collapsed ? 64 : 200,
+      transitionDuration: "0s",
+    });
+}
+
+async function reloadHost(page: Page) {
+  await page.reload();
+  await page.waitForFunction(() => !!window.spfx);
+}
+
+test("the packaged Web Part restores the first desktop frame across phone reload and A/X, B/X, A/Y, A/X", async ({
+  page,
+}) => {
+  await probeStorage(page);
+  await openHost(page);
+  const nav = navFor(page, "preference");
+  const primary = { user: accountA, instanceId: instanceX, width: 915 };
+  async function mountPreference(options: MountOptions = primary) {
+    await mount(page, "preference", undefined, options);
+    await expect(home(page, "preference")).toBeVisible();
+  }
+  await mountPreference();
+  await expectDesktop(nav, false);
+  await expectFirstDesktop(page, "preference", false);
+  expect(await mutations(page)).toEqual([]);
+  await toggle(nav).press("Enter");
+  await expectDesktop(nav, true);
+  await expect(toggle(nav)).toBeFocused();
+  const keyA = preferenceKey(await storageEntries(page), instanceX);
+  expect(await mutations(page)).toEqual([
+    { method: "write", key: keyA, value: "true" },
+  ]);
+
+  await resize(page, "preference", 320);
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(toggle(nav)).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Home" })).toBeFocused();
+  expect(await mutations(page)).toHaveLength(1);
+  await reloadHost(page);
+  await mountPreference({ ...primary, width: 320 });
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(toggle(nav)).toHaveCount(0);
+  await resize(page, "preference", 915);
+  await expectDesktop(nav, true);
+  expect(await mutations(page)).toEqual([]);
+
+  await reloadHost(page);
+  await mountPreference({ ...primary, user: accountB });
+  await expectDesktop(nav, false);
+  await expectFirstDesktop(page, "preference", false);
+  expect(await mutations(page)).toEqual([]);
+  await toggle(nav).click();
+  await expectDesktop(nav, true);
+  await toggle(nav).click();
+  await expectDesktop(nav, false);
+  const choicesB = await mutations(page);
+  expect(
+    choicesB.map((entry) =>
+      entry.method === "write" ? entry.value : entry.method,
+    ),
+  ).toEqual(["true", "false"]);
+  const entries = await storageEntries(page);
+  const keyB = preferenceKey(
+    entries.filter(([key]) => key !== keyA),
+    instanceX,
+  );
+  expect(
+    choicesB.every((entry) => entry.method === "write" && entry.key === keyB),
+  ).toBe(true);
+  expect(new Map(entries).get(keyA)).toBe("true");
+
+  await reloadHost(page);
+  await mountPreference({ ...primary, instanceId: instanceY });
+  await expectDesktop(nav, false);
+  await expectFirstDesktop(page, "preference", false);
+  expect(await mutations(page)).toEqual([]);
+
+  await reloadHost(page);
+  await mountPreference();
+  await expectDesktop(nav, true);
+  await expectFirstDesktop(page, "preference", true);
+  expect(await mutations(page)).toEqual([]);
+  await toggle(nav).press("Space");
+  await expectDesktop(nav, false);
+  expect(await mutations(page)).toEqual([
+    { method: "write", key: keyA, value: "false" },
+  ]);
+
+  await reloadHost(page);
+  await mountPreference();
+  await expectDesktop(nav, false);
+  await expectFirstDesktop(page, "preference", false);
+  expect(await mutations(page)).toEqual([]);
+  expect(new Map(await storageEntries(page)).get(keyA)).toBe("false");
+});
+
+test("two Web Parts on the same page retain independent desktop choices after disposal and remount", async ({
+  page,
+}) => {
+  await probeStorage(page);
+  await openHost(page);
+  const x = navFor(page, "part-x");
+  const y = navFor(page, "part-y");
+  async function mountBoth() {
+    await mount(page, "part-x", undefined, { instanceId: instanceX });
+    await mount(page, "part-y", undefined, { instanceId: instanceY });
+    await expect(home(page, "part-x")).toBeVisible();
+    await expect(home(page, "part-y")).toBeVisible();
+  }
+  await mountBoth();
+  await expectDesktop(x, false);
+  await expectDesktop(y, false);
+  expect(await mutations(page)).toEqual([]);
+  await toggle(x).click();
+  await expectDesktop(x, true);
+  await expectDesktop(y, false);
+  const keyX = preferenceKey(await storageEntries(page), instanceX);
+  await toggle(y).click();
+  await expectDesktop(y, true);
+  await toggle(y).click();
+  await expectDesktop(y, false);
+  const keyY = preferenceKey(
+    (await storageEntries(page)).filter(([key]) => key !== keyX),
+    instanceY,
+  );
+  expect(await mutations(page)).toEqual([
+    { method: "write", key: keyX, value: "true" },
+    { method: "write", key: keyY, value: "true" },
+    { method: "write", key: keyY, value: "false" },
+  ]);
+  await page.evaluate(() => {
+    window.spfx.dispose("part-x");
+    window.spfx.dispose("part-y");
+    window.navStorage.calls.length = 0;
+  });
+  await mountBoth();
+  await expectFirstDesktop(page, "part-x", true);
+  await expectFirstDesktop(page, "part-y", false);
+  expect(await mutations(page)).toEqual([]);
+});
+
+const unavailable: [string, MountOptions, Fault?, StorageCall["method"]?][] = [
+  ["missing user", { user: null, instanceId: instanceX }],
+  [
+    "missing login name",
+    { user: { isAnonymousGuestUser: false }, instanceId: instanceX },
+  ],
+  [
+    "anonymous guest",
+    {
+      user: { ...accountA, isAnonymousGuestUser: true },
+      instanceId: instanceX,
+    },
+  ],
+  ["missing instance", { user: accountA }],
+  [
+    "blocked localStorage getter",
+    { instanceId: instanceX },
+    "getter",
+    "getter",
+  ],
+  ["failed read", { instanceId: instanceX }, "read", "read"],
+  ["failed write", { instanceId: instanceX }, "write", "write"],
+  ["unavailable digest", { instanceId: instanceX }, "digest", "digest"],
+];
+
+for (const [scenario, options, fault, attempted] of unavailable) {
+  test(`navigation stays usable with ${scenario}`, async ({ page }) => {
+    await probeStorage(page, fault);
+    await openHost(page);
+    await page.evaluate(
+      (key) => window.navStorage.seed(key, "keep"),
+      unrelatedKey,
+    );
+    await mount(page, "fallback", undefined, options);
+    await expect(home(page, "fallback")).toBeVisible();
+    const nav = navFor(page, "fallback");
+    await expectDesktop(nav, false);
+    expect(await mutations(page)).toEqual([]);
+    await toggle(nav).click();
+    await expectDesktop(nav, true);
+    await expect(nav.getByRole("button", { name: "Home" })).toBeVisible();
+    const calls = await storageCalls(page);
+    const changes = await mutations(page);
+    if (fault === "write") {
+      expect(changes).toHaveLength(1);
+      expect(
+        changes.every(
+          (entry) =>
+            entry.method === "write" &&
+            entry.key.startsWith(preferencePrefix) &&
+            entry.value === "true",
+        ),
+      ).toBe(true);
+      expect(await storageEntries(page)).toEqual([[unrelatedKey, "keep"]]);
+    } else if (fault === "read") {
+      const key = preferenceKey(
+        (await storageEntries(page)).filter(([name]) => name !== unrelatedKey),
+        instanceX,
+      );
+      expect(changes).toEqual([{ method: "write", key, value: "true" }]);
+    } else {
+      expect(changes).toEqual([]);
+      expect(
+        calls.filter(({ method }) => method === "read" || method === "remove"),
+      ).toEqual([]);
+      expect(await storageEntries(page)).toEqual([[unrelatedKey, "keep"]]);
+    }
+    if (attempted)
+      expect(calls.some(({ method }) => method === attempted)).toBe(true);
+    else expect(calls).toEqual([]);
+    expect(new Map(await storageEntries(page)).get(unrelatedKey)).toBe("keep");
+    await reloadHost(page);
+    await mount(page, "fallback", undefined, options);
+    await expectDesktop(nav, false);
+    expect(await mutations(page)).toEqual([]);
+  });
+}
+
+test("an invalid saved value and a legacy value leave navigation expanded without changing storage", async ({
+  page,
+}) => {
+  await probeStorage(page);
+  await openHost(page);
+  const options = { instanceId: instanceX };
+  await mount(page, "invalid-value", undefined, options);
+  const nav = navFor(page, "invalid-value");
+  await toggle(nav).click();
+  await expectDesktop(nav, true);
+  const key = preferenceKey(await storageEntries(page), instanceX);
+  const legacy = "graphpermlist:navCollapsed";
+  await page.evaluate(
+    ({ current, old, unrelated }) => {
+      window.navStorage.seed(current, "TRUE");
+      window.navStorage.seed(old, "true");
+      window.navStorage.seed(unrelated, "keep");
+    },
+    { current: key, old: legacy, unrelated: unrelatedKey },
+  );
+  await reloadHost(page);
+  await mount(page, "invalid-value", undefined, options);
+  await expectFirstDesktop(page, "invalid-value", false);
+  await expectDesktop(nav, false);
+  expect(await mutations(page)).toEqual([]);
+  expect(
+    (await storageCalls(page)).some(
+      (entry) => entry.method === "read" && entry.key === legacy,
+    ),
+  ).toBe(false);
+  const stored = new Map(await storageEntries(page));
+  expect(stored.get(key)).toBe("TRUE");
+  expect(stored.get(legacy)).toBe("true");
+  expect(stored.get(unrelatedKey)).toBe("keep");
+});
+
+test("dark navigation preserves the selected keyboard focus, family state and request count", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await probeStorage(page);
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(api + "/")) calls.push(request.url());
+  });
+  await openHost(page);
+  await mount(page, "dark", undefined, { instanceId: instanceX, width: 915 });
+  const part = page.locator("#dark");
+  const nav = navFor(page, "dark");
+  const root = part.getByTestId("explorer-root");
+  const graph = nav.getByRole("button", { name: "Microsoft Graph" });
+  const originalTheme = await root.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await graph.press("Enter");
+  await part
+    .getByRole("button", { name: "Open Bookings", exact: true })
+    .click();
+  const type = part.getByLabel("Permission type", { exact: true });
+  const search = part.getByRole("textbox", { name: "Search permissions" });
+  await type.selectOption("Application");
+  await search.fill("on behalf");
+  await expect(part.getByTestId("catalog-counts")).toHaveText(
+    "2 permissions · 2 definitions",
+  );
+  const family = part.getByRole("button", { name: /^Bookings \(\d+\)$/ });
+  const grid = part.getByRole("grid", { name: "Permissions" });
+  await expect(grid).toBeVisible();
+  await family.click();
+  await expect(family).toHaveAttribute("aria-expanded", "false");
+  const originalCalls = [...calls];
+  expect(await mutations(page)).toEqual([]);
+  await page.evaluate(() => window.spfx.theme("dark"));
+  await expect(root).not.toHaveCSS("background-color", originalTheme);
+
+  await toggle(nav).press("Enter");
+  await expectDesktop(nav, true);
+  await expect(nav).toHaveCSS("transition-duration", "0s");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expectDesktop(nav, true);
+  const key = preferenceKey(await storageEntries(page), instanceX);
+  expect(await mutations(page)).toEqual([
+    { method: "write", key, value: "true" },
+    { method: "write", key, value: "false" },
+    { method: "write", key, value: "true" },
+  ]);
+  await graph.focus();
+  await expect(graph).toBeFocused();
+  await expect(graph).toHaveAttribute("aria-current", "page");
+  await expect(graph).toHaveCSS("outline-style", "solid");
+  const homeItem = nav.getByRole("button", { name: "Home", exact: true });
+  await expect(graph).not.toHaveCSS(
+    "background-color",
+    await homeItem.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  const indicator = await graph.evaluate((el) => {
+    const marker = getComputedStyle(el, "::after");
+    return [marker.width, marker.height, marker.backgroundColor];
+  });
+  expect(indicator[0]).toBe("4px");
+  expect(indicator[1]).toBe("20px");
+  expect(indicator[2]).not.toBe("rgba(0, 0, 0, 0)");
+  await resize(page, "dark", 320);
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(graph).toBeFocused();
+  await expect(graph).toHaveCSS("outline-style", "solid");
+  await expect
+    .poll(() =>
+      graph.evaluate((el) => {
+        const marker = getComputedStyle(el, "::after");
+        return [marker.width, marker.height];
+      }),
+    )
+    .toEqual(["20px", "3px"]);
+  await resize(page, "dark", 915);
+  await expectDesktop(nav, true);
+  await expect(type).toHaveValue("Application");
+  await expect(search).toHaveValue("on behalf");
+  await expect(family).toHaveAttribute("aria-expanded", "false");
+  expect(calls).toEqual(originalCalls);
+  expect(await mutations(page)).toHaveLength(3);
+});
+
+test("switching to JSON and refreshing while the rail is collapsed only writes for active toggles", async ({
+  page,
+}) => {
+  await probeStorage(page);
+  let active = 1;
+  const current = other + "/publication/current.json";
+  await page.route("**" + other + "/source.json", (route) =>
+    route.fulfill({ json: jsonConfig }),
+  );
+  await page.route("**" + other + "/publication/*", (route) =>
+    route.fulfill({
+      path: join(
+        temp,
+        String(active),
+        basename(new URL(route.request().url()).pathname),
+      ),
+      contentType: "application/json",
+    }),
+  );
+  await openHost(page);
+  await mount(page, "changing");
+  const nav = navFor(page, "changing");
+  await expect(home(page, "changing")).toBeVisible();
+  await toggle(nav).click();
+  await expectDesktop(nav, true);
+  const key = preferenceKey(await storageEntries(page), "changing");
+  await mount(page, "changing", other + "/source.json");
+  await expect(home(page, "changing")).toBeVisible();
+  await expectDesktop(nav, true);
+  expect(await mutations(page)).toEqual([
+    { method: "write", key, value: "true" },
+  ]);
+
+  await toggle(nav).click();
+  await expectDesktop(nav, false);
+  const refresh = nav.getByRole("button", { name: "Refresh snapshot" });
+  await expect(refresh).toBeVisible();
+  active = 0;
+  await page.evaluate((path) => window.spfx.delay(path), current);
+  await refresh.click();
+  await expect
+    .poll(
+      async () =>
+        (await reads(page)).filter(({ path }) => path === current).length,
+    )
+    .toBe(2);
+  await toggle(nav).press("Enter");
+  await expectDesktop(nav, true);
+  await page.evaluate(() => {
+    window.spfx.theme("changing");
+    window.spfx.resume();
+  });
+  const cards = page
+    .getByRole("group", { name: "API resources" })
+    .getByRole("button");
+  await expect(cards).toHaveCount(1);
+  await expectDesktop(nav, true);
+  expect((await reads(page)).map(({ path }) => basename(path))).toEqual([
+    "source.json",
+    "current.json",
+    releases[1].snapshot,
+    "current.json",
+    releases[0].snapshot,
+  ]);
+  expect(await mutations(page)).toEqual([
+    { method: "write", key, value: "true" },
+    { method: "write", key, value: "false" },
+    { method: "write", key, value: "true" },
+  ]);
+});
+
+test("the standalone website ignores SharePoint preferences and reloads expanded without preference access", async ({
+  page,
+}) => {
+  await probeStorage(page);
+  await openHost(page);
+  await mount(page, "same-origin", undefined, { instanceId: instanceX });
+  await toggle(navFor(page, "same-origin")).click();
+  const key = preferenceKey(await storageEntries(page), instanceX);
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  await expectDesktop(nav, false);
+  await toggle(nav).click();
+  await expectDesktop(nav, true);
+  expect(await mutations(page)).toEqual([]);
+  await page.reload();
+  await expectDesktop(nav, false);
+  expect(await mutations(page)).toEqual([]);
+  expect(
+    (await storageCalls(page)).some(
+      (entry) => "key" in entry && entry.key.startsWith(preferencePrefix),
+    ),
+  ).toBe(false);
+  expect(new Map(await storageEntries(page)).get(key)).toBe("true");
+});

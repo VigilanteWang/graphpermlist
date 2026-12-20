@@ -55,11 +55,10 @@ async function assertCounts(
   page: Page,
   counts: { permissionCount: number; definitionCount: number },
 ): Promise<void> {
-  await expect(page.getByTestId("catalog-counts")).toContainText(
-    `${counts.permissionCount} permissions`,
-  );
-  await expect(page.getByTestId("catalog-counts")).toContainText(
-    `${counts.definitionCount} definitions`,
+  const status = page.getByTestId("catalog-counts");
+  await expect(status).toHaveCount(1);
+  await expect(status).toHaveText(
+    `${counts.permissionCount} permissions · ${counts.definitionCount} definitions`,
   );
 }
 
@@ -233,6 +232,22 @@ test("category search stays scoped, filters by permission type and shares curren
   );
   expect(scoped.items).toEqual([]);
   await assertCounts(page, scoped);
+  const body = page.getByTestId("catalog-body");
+  await expect(
+    body.getByText("No permissions match your search and filters.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const controls = body.getByRole("group", {
+    name: "Family controls",
+    exact: true,
+  });
+  await expect(
+    controls.getByRole("button", { name: "Expand all" }),
+  ).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Collapse all" }),
+  ).toBeVisible();
 });
 
 test("criteria stay synchronized when revisiting a category after changing all global filters", async ({
@@ -557,6 +572,68 @@ test("search expansion is temporary and clearing restores the previous family st
   await expect(
     page.getByRole("button", { name: /^Calendars \(/ }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Back to categories", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Open Exchange", exact: true }),
+  ).toBeFocused();
+});
+
+test("the Family heading remains usable while a filtered response is pending", async ({
+  page,
+  request,
+}) => {
+  await openGraph(page);
+  await openCategory(page, "Exchange");
+  await expect(page.getByTestId("catalog-counts")).toBeVisible();
+  const expected = await readApi<CatalogApiPermissionListResponse>(
+    request,
+    "permissions",
+    { category: "exchange", q: "Mail.Read" },
+  );
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) =>
+      url.pathname.endsWith("/permissions") &&
+      url.searchParams.get("category") === "exchange" &&
+      url.searchParams.get("q") === "Mail.Read",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+  const body = page.getByTestId("catalog-body");
+  const controls = body.getByRole("group", {
+    name: "Family controls",
+    exact: true,
+  });
+  try {
+    await page
+      .getByRole("textbox", { name: "Search permissions" })
+      .fill("Mail.Read");
+    await expect(
+      body.getByText("Loading permissions", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      body.getByRole("heading", { name: "Exchange", exact: true }),
+    ).toBeVisible();
+    await expect(
+      body.getByRole("button", { name: "Back to categories" }),
+    ).toBeEnabled();
+    await expect(body.getByTestId("catalog-counts")).toHaveCount(0);
+    await expect(controls).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await assertCounts(page, expected);
+  await expect(controls).toBeVisible();
+  await expect(
+    body.getByRole("button", { name: "Mail.Read", exact: true }),
+  ).toBeVisible();
 });
 
 for (const endpoint of ["categories", "permissions", "detail"] as const) {
@@ -599,6 +676,14 @@ for (const endpoint of ["categories", "permissions", "detail"] as const) {
     await expect(
       page.getByText("No catalog imported yet.", { exact: false }),
     ).toHaveCount(0);
+    const familyControls = page.getByTestId("catalog-body").getByRole("group", {
+      name: "Family controls",
+      exact: true,
+    });
+    if (endpoint === "permissions") {
+      await expect(page.getByTestId("catalog-counts")).toHaveCount(0);
+      await expect(familyControls).toHaveCount(0);
+    }
     await page.unroute(pattern);
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     await expect(
@@ -608,11 +693,13 @@ for (const endpoint of ["categories", "permissions", "detail"] as const) {
       await expect(
         page.getByRole("button", { name: "Open Exchange", exact: true }),
       ).toBeVisible();
-    else if (endpoint === "permissions")
+    else if (endpoint === "permissions") {
       await expect(
         page.getByRole("button", { name: "Mail.Read", exact: true }),
       ).toBeVisible();
-    else
+      await expect(page.getByTestId("catalog-counts")).toHaveCount(1);
+      await expect(familyControls).toBeVisible();
+    } else
       await expect(
         page.getByRole("dialog", { name: "Mail.Read details", exact: true }),
       ).toContainText("810c84a8-4a9e-49e6-bf7d-12d183f40d01");

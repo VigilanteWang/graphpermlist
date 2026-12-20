@@ -1,4 +1,4 @@
-/** SharePoint 的目录宿主组件，读取选源配置并管理实例私有 client 和配置重试。 */
+/** SharePoint 的目录宿主组件，管理实例私有 client、配置重试和桌面导航偏好的接入。 */
 import * as React from "react";
 import { ExplorerShell } from "@graph/ui";
 import { createApiCatalogClient } from "@graph/api-client";
@@ -10,6 +10,7 @@ import {
   resolveConfigUrl,
   validateApiBaseUrl,
 } from "./config";
+import { readNavCollapsed, writeNavCollapsed } from "./navPreference";
 
 /** SPFx 构建时从根目录环境配置写入的目录输出名称。 */
 declare const PERMISSIONS_OUTPUT_NAME: string;
@@ -20,13 +21,47 @@ export type SharePointFileReader = (
   signal: AbortSignal,
 ) => Promise<Response>;
 
-/** 单个 Web Part 实例提供的配置及主题；配置改变时由调用方重新挂载此组件。 */
+/** 单个 Web Part 实例提供的配置、主题和导航偏好键，配置改变时由调用方重新挂载此组件。 */
 export interface SharePointCatalogHostProps {
   webUrl: string;
   apiBaseUrl: string;
   catalogConfigPath?: string;
   themeMode: "light" | "dark";
   readFile: SharePointFileReader;
+  navPreferenceKey?: string;
+}
+
+/** 目录 client 就绪后才能挂载的宿主参数，包含当前实例的主题和可用的偏好键。 */
+interface ReadyCatalogProps {
+  client: CatalogClient;
+  themeMode: SharePointCatalogHostProps["themeMode"];
+  navPreferenceKey?: string;
+}
+
+/** 当前目录的 UI 入口，每次挂载时读取导航初值，共享 UI 持有操作后的状态。 */
+function ReadyCatalog({
+  client,
+  themeMode,
+  navPreferenceKey,
+}: ReadyCatalogProps): React.ReactElement {
+  const [initialNavCollapsed] = React.useState(() =>
+    readNavCollapsed(navPreferenceKey),
+  );
+
+  /** 桌面开关的保存回调，由共享 UI 在用户主动切换时调用。 */
+  function saveNavPreference(collapsed: boolean): void {
+    writeNavCollapsed(navPreferenceKey, collapsed);
+  }
+
+  return (
+    <ExplorerShell
+      client={client}
+      themeMode={themeMode}
+      permissionsOutputName={PERMISSIONS_OUTPUT_NAME}
+      initialNavCollapsed={initialNavCollapsed}
+      onNavCollapsedChange={saveNavPreference}
+    />
+  );
 }
 
 /** 配置正文读取函数，分段限制为 64 KiB，并区分权限、缺失文件和登录 HTML。 */
@@ -174,10 +209,10 @@ export function SharePointCatalogHost(
     );
   if (!client) return <p role="status">Loading catalog configuration</p>;
   return (
-    <ExplorerShell
+    <ReadyCatalog
       client={client}
       themeMode={props.themeMode}
-      permissionsOutputName={PERMISSIONS_OUTPUT_NAME}
+      navPreferenceKey={props.navPreferenceKey}
     />
   );
 }

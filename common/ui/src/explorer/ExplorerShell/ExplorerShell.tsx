@@ -22,13 +22,17 @@ import { CatalogContent } from "./components/CatalogContent.js";
 import { useExplorerController } from "./hooks/useExplorerController.js";
 import { useExplorerStyles } from "./ExplorerShell.styles.js";
 
-/** 共享外壳接收的前端配置，包括目录客户端、构建时的云标签、主题和布局选项。 */
+/** 共享外壳接收的前端配置，包括目录客户端、构建时的云标签、主题、布局与可选的桌面导航偏好。 */
 export interface ExplorerShellProps {
   client: CatalogClient;
   permissionsOutputName?: string;
   theme?: Theme;
   themeMode?: "light" | "dark";
   viewportLayout?: boolean;
+  /** 宿主在挂载前恢复的桌面选择，未提供时展开。 */
+  initialNavCollapsed?: boolean;
+  /** 仅在用户主动收放桌面导航时通知宿主。 */
+  onNavCollapsedChange?: (collapsed: boolean) => void;
 }
 
 /** 目录页面的入口。外壳记住当前页面、筛选条件和打开的详情，再把数据和点击操作传给各个区块。 */
@@ -38,11 +42,33 @@ export function ExplorerShell({
   theme,
   themeMode = "light",
   viewportLayout = false,
+  initialNavCollapsed,
+  onNavCollapsedChange,
 }: ExplorerShellProps): React.ReactElement {
   const styles = useExplorerStyles();
   // 目录外壳保留筛选和展开记录，切换子页面时可以继续用同一份状态。
   const model = useExplorerController(client, viewportLayout);
   const { resources, resource } = model.catalog;
+  // 手机布局只改变呈现方式，返回桌面时仍使用本实例最近一次选择。
+  const [desktopCollapsed, setDesktopCollapsed] = React.useState(
+    () => initialNavCollapsed ?? false,
+  );
+  // 首载和从手机返回桌面均直接定位，只有主动操作才开启桌面过渡。
+  const [animate, setAnimate] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (model.narrow) setAnimate(false);
+  }, [model.narrow]);
+  const rail = !model.narrow && desktopCollapsed;
+
+  /** 桌面开关的统一事件处理器。鼠标与键盘激活都只通知宿主一次。 */
+  function toggleNavigation(): void {
+    if (model.narrow) return;
+    const next = !desktopCollapsed;
+    setAnimate(true);
+    setDesktopCollapsed(next);
+    onNavCollapsedChange?.(next);
+  }
+
   return (
     <FluentProvider
       ref={model.root}
@@ -56,15 +82,21 @@ export function ExplorerShell({
       <div
         className={mergeClasses(
           styles.layout,
+          rail && styles.rail,
+          animate && !model.narrow && styles.animate,
           viewportLayout && styles.viewportLayout,
           model.narrow && styles.narrowLayout,
           model.narrow && viewportLayout && styles.narrowViewportLayout,
         )}
       >
         <ResourceNavigation
+          mountNode={model.root.current}
           resourceId={model.resourceId}
           resources={resources.data?.items ?? []}
           narrow={model.narrow}
+          collapsed={rail}
+          animate={animate && !model.narrow}
+          onToggle={toggleNavigation}
           viewportLayout={viewportLayout}
           onNavigate={model.navigate}
           permissionsOutputName={permissionsOutputName}

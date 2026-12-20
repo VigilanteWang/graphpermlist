@@ -8,12 +8,13 @@ import * as React from "react";
  */
 export function useExplorerLayout() {
   const root = React.useRef<HTMLDivElement>(null);
-  // 第一次测量前先用普通布局，收到实际宽度后再决定是否切换。
+  // 初始值仅用于创建根节点，首帧绘制前按实例宽度校正。
   const [narrow, setNarrow] = React.useState(false);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     // 外壳渲染到页面后，React 会把 FluentProvider 对应的 DOM 元素写入 root.current。
     const element = root.current;
     if (!element) return;
+    setNarrow(element.getBoundingClientRect().width < 640);
     // 观察外壳的内容区，SharePoint 栏宽变化时也能更新布局。小于 640px 时上下排列，正好 640px 时仍然并排。
     const observer = new ResizeObserver((entries) =>
       setNarrow(entries[0].contentRect.width < 640),

@@ -1,4 +1,4 @@
-/** 在 SharePoint 页面启动目录 Web Part，按外置配置选择 client 并管理当前实例的 React root。 */
+/** 在 SharePoint 页面启动目录 Web Part，管理当前实例的 React root、选源配置和导航偏好键。 */
 import * as React from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BaseClientSideWebPart } from "@microsoft/sp-webpart-base";
@@ -11,6 +11,7 @@ import {
   SharePointCatalogHost,
   type SharePointFileReader,
 } from "../../catalog/SharePointCatalogHost";
+import { makeNavPreferenceKey } from "../../catalog/navPreference";
 import { createSharePointFileReader } from "../../catalog/sharePointFileReader";
 
 /** Web Part 的可配置属性；未设置选源文件时使用 apiBaseUrl 直接连接目录 API。 */
@@ -19,11 +20,23 @@ export interface IPermissionsExplorerWebPartProps {
   catalogConfigPath?: string;
 }
 
-/** 页面上的单个目录实例，独立维护 React root、读取入口和主题。 */
+/** 页面上的单个目录实例，独立维护 React root、读取入口、主题和导航偏好键。 */
 export default class PermissionsExplorerWebPart extends BaseClientSideWebPart<IPermissionsExplorerWebPartProps> {
   private _root: Root | undefined;
   private _readFile: SharePointFileReader | undefined;
   private _themeMode: "light" | "dark" = "light";
+  private _navPreferenceKey: string | undefined;
+
+  /** SPFx 的实例初始化入口，首次渲染前准备当前用户和实例专用的导航偏好键。 */
+  protected override async onInit(): Promise<void> {
+    await super.onInit();
+    const user = this.context.pageContext.user;
+    this._navPreferenceKey = await makeNavPreferenceKey(
+      user?.loginName,
+      this.context.instanceId,
+      user?.isAnonymousGuestUser !== false,
+    );
+  }
 
   /** 渲染当前配置，配置变更时重新挂载宿主以取消旧请求并隔离 client。 */
   public render(): void {
@@ -46,6 +59,7 @@ export default class PermissionsExplorerWebPart extends BaseClientSideWebPart<IP
         catalogConfigPath: this.properties.catalogConfigPath,
         readFile: this._readFile,
         themeMode: this._themeMode,
+        navPreferenceKey: this._navPreferenceKey,
       }),
     );
   }

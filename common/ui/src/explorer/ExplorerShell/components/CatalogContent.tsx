@@ -7,12 +7,12 @@ import {
   Text,
   mergeClasses,
 } from "@fluentui/react-components";
-import { ArrowLeftRegular } from "@fluentui/react-icons";
 import type { CatalogCategorySummary } from "@graph/contracts";
 import { RequestError } from "../../../components/RequestError.js";
 import type { useExplorerCatalog } from "../hooks/useExplorerCatalog.js";
 import type { useFamilyBrowse } from "../hooks/useFamilyBrowse.js";
 import { CategoryCards } from "./CategoryCards.js";
+import { FamilyHeader } from "./FamilyHeader.js";
 import { FamilyPermissions } from "./FamilyPermissions.js";
 import { useContentStyles } from "./CatalogContent.styles.js";
 
@@ -51,41 +51,60 @@ export function CatalogContent({
     (showFamilies
       ? undefined
       : "Browse categories and discover their permission families.");
+  const heading = (
+    <Text
+      as="h1"
+      size={600}
+      weight="semibold"
+      ref={headingRef}
+      tabIndex={-1}
+      className={styles.heading}
+    >
+      {category?.displayName ?? resourceName}
+    </Text>
+  );
+  const counts = count && !error && (
+    <Text role="status" data-testid="catalog-counts">
+      {count.permissionCount} permissions · {count.definitionCount} definitions
+    </Text>
+  );
+  // 批量操作和列表使用同一可见条件，零条结果也保留两个按钮。
+  const showFamilyList = showFamilies && rows.data && !error;
   return (
     <div
-      className={mergeClasses(styles.stack, styles.body)}
+      className={mergeClasses(
+        styles.stack,
+        styles.body,
+        showFamilies && styles.familyBody,
+      )}
       data-testid="catalog-body"
     >
-      {category && (
-        <Button
-          className={styles.back}
-          icon={<ArrowLeftRegular />}
-          aria-label="Back to categories"
-          title="Back to categories"
-          onClick={onBack}
+      {showFamilies ? (
+        <FamilyHeader
+          heading={heading}
+          description={description}
+          onBack={category ? onBack : undefined}
+          counts={counts}
+          actions={
+            showFamilyList && (
+              <>
+                <Button onClick={browse.expandAll}>Expand all</Button>
+                <Button onClick={browse.collapseAll}>Collapse all</Button>
+              </>
+            )
+          }
         />
+      ) : (
+        <>
+          {heading}
+          {description && <Body1>{description}</Body1>}
+        </>
       )}
-      <Text
-        as="h1"
-        size={600}
-        weight="semibold"
-        ref={headingRef}
-        tabIndex={-1}
-        className={styles.heading}
-      >
-        {category?.displayName ?? resourceName}
-      </Text>
-      {description && <Body1>{description}</Body1>}
       {error && <RequestError error={error} retry={visibleRequest.retry} />}
       {!error && visibleRequest.loading && (
         <Spinner label="Loading permissions" />
       )}
-      {count && !error && (
-        <Text role="status" data-testid="catalog-counts">
-          {count.permissionCount} permissions · {count.definitionCount}{" "}
-          definitions
-        </Text>
-      )}
+      {!showFamilies && counts}
       {count?.permissionCount === 0 && !error && (
         <Body1>No permissions match your search and filters.</Body1>
       )}
@@ -96,7 +115,7 @@ export function CatalogContent({
           onOpen={onOpenCategory}
         />
       )}
-      {showFamilies && rows.data && !error && (
+      {showFamilyList && (
         <FamilyPermissions
           browse={browse}
           onOpenPermission={onOpenPermission}
