@@ -281,6 +281,47 @@ test("Home and navigation discover real API resources with their own definition 
   ).toHaveCount(0);
 });
 
+test("expanded navigation reveals distinct clipped names on hover and keyboard focus", async ({
+  page,
+}) => {
+  const names = [
+    "Reporting and analytics for North",
+    "Reporting and analytics for South",
+  ];
+  await page.route(api, async (route) => {
+    const response = await route.fetch();
+    const catalog: CatalogApiResourceListResponse = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...catalog,
+        items: catalog.items.map((item, index) => ({
+          ...item,
+          displayName: names[index] ?? item.displayName,
+        })),
+      },
+    });
+  });
+  await page.goto("/");
+  const first = resourceNav(page, names[0]);
+  const second = resourceNav(page, names[1]);
+  for (const button of [first, second]) {
+    await expect(button).toBeVisible();
+    expect(
+      await button
+        .locator("span[aria-hidden=true]")
+        .evaluate((label) => label.scrollWidth > label.clientWidth),
+    ).toBe(true);
+  }
+  await first.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(names[0]);
+  await page.mouse.move(400, 300);
+  await first.focus();
+  await page.keyboard.press("Tab");
+  await expect(second).toBeFocused();
+  await expect(page.getByRole("tooltip")).toHaveText(names[1]);
+});
+
 test("an unknown resource has a distinct fallback icon and navigates from its center", async ({
   page,
   request,
@@ -299,9 +340,14 @@ test("an unknown resource has a distinct fallback icon and navigates from its ce
     displayName: "Unrecognized API",
     resourceId: "aaaaaaaa-0000-4000-8000-000000000005",
   };
+  const extra = [6, 7, 8].map((suffix) => ({
+    ...powerBi,
+    resourceId: "aaaaaaaa-0000-4000-8000-00000000000" + suffix,
+    displayName: "Additional API " + suffix,
+  }));
   await page.route(api, (route) =>
     route.fulfill({
-      json: { ...resources, items: [...resources.items, unknown] },
+      json: { ...resources, items: [...resources.items, ...extra, unknown] },
     }),
   );
   await page.route(`**/${unknown.resourceId}/permissions`, async (route) => {
@@ -330,7 +376,26 @@ test("an unknown resource has a distinct fallback icon and navigates from its ce
       );
     }
   }
-  await clickDestinationIcon(page, resourceNav(page, unknown.displayName));
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const last = resourceNav(page, unknown.displayName);
+  expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true,
+  );
+  await resourceNav(page, "Home").focus();
+  for (const entry of [...resources.items, ...extra, unknown]) {
+    await page.keyboard.press("Tab");
+    await expect(resourceNav(page, entry.displayName)).toBeFocused();
+  }
+  await expect
+    .poll(() => nav.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => last.evaluate((el) => el.getBoundingClientRect().right))
+    .toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await clickDestinationIcon(page, last);
   await expect(
     page
       .getByRole("main")

@@ -9,9 +9,16 @@
 | [独立网站](../../apps/web/src/main.tsx)                                                         | 构建时选择 HTTP API 或同源静态 JSON。                       |
 | [SPFx Web Part](../../apps/spfx/src/webparts/permissionsExplorer/PermissionsExplorerWebPart.ts) | 通过实例属性指定 SharePoint 选源文件，或沿用已有 API 地址。 |
 
-目录就绪后，如果 client 提供刷新能力，Home 的侧栏底部会显示 **Refresh snapshot**。候选快照通过校验后，页面重新读取 resource 列表并保留刷新按钮焦点。刷新失败时显示错误，仍可浏览此前的快照。 [目录选源与回退](../../docs/catalog-hosts.md) · [SnapshotRefresh](src/explorer/ExplorerShell/components/SnapshotRefresh.tsx)
+目录就绪后，如果 client 提供刷新能力，Home 展开的侧栏底部会显示 **Refresh snapshot**。候选快照通过校验后，页面重新读取 resource 列表并保留刷新按钮焦点。刷新失败时显示错误，仍可浏览此前的快照。 [目录选源与回退](../../docs/catalog-hosts.md) · [SnapshotRefresh](src/explorer/ExplorerShell/components/SnapshotRefresh.tsx)
 
 ## 界面功能
+
+### 导航和 family 页头
+
+1. **按外壳宽度选择导航**。根容器达到 640px 时显示 200px 侧栏。用 **Collapse navigation** 收到 64px，再用 **Expand navigation** 展开。Tab 聚焦开关后也可以按 Enter 或空格。小于 640px 时，顶部只保留一行图标。宽度恢复后沿用桌面选择。在图标模式或名称被截断时，悬停或键盘聚焦可查看全名。 [外壳](src/explorer/ExplorerShell/ExplorerShell.tsx) · [宽度测量](src/explorer/ExplorerShell/hooks/useExplorerLayout.ts)
+2. **在展开的侧栏查看更新信息**。两种图标布局都会隐藏时间、云信息和手动刷新入口。正在执行的刷新会继续，离开 Home 才会取消。收放不改变筛选、分组或数据请求。
+3. **按正文宽度排列页头**。进入 category 或直接浏览 family 后，正文达到 720px 时，标题、计数和批量操作并排，说明与标题左侧对齐。更窄时计数和操作移到说明下方，空间不足时按钮组换行。直接浏览 family 时省去返回按钮及说明。 [FamilyHeader](src/explorer/ExplorerShell/components/FamilyHeader.tsx)
+4. **恢复个人选择**。独立网站重新加载后默认展开。SPFx 在挂载时通过 `initialNavCollapsed` 传入偏好，仅在用户操作开关时通过 `onNavCollapsedChange` 保存。不同用户和实例各自记录，窄屏不改写偏好。
 
 ### Home 与 category 卡片
 
@@ -55,6 +62,7 @@ flowchart LR
     Home --> About["CatalogAbout"]
 
     Content --> Cards["CategoryCards"]
+    Content --> Header["FamilyHeader"]
     Content --> Families["FamilyPermissions"]
     Families --> Grid["PermissionGrid"]
 
@@ -157,6 +165,7 @@ import { ExplorerShell } from "@graph/ui";
 
 先完成本地构建，再按改动范围选择浏览器用例。 [共享 UI 规则](AGENTS.md) · [本地回归与端口配置](../../docs/catalog-operations.md#7-运行本地回归)
 
+- **页头、导航与偏好**。运行 `npm run test:browser -- tests/browser/page-layout.spec.ts tests/browser/shell.spec.ts tests/browser/multi-resource.spec.ts tests/browser/website-config.spec.ts tests/browser/spfx-config.spec.ts`。检查 719/720px 正文、639/640px 外壳、915px 联动、刷新及用户和实例隔离。
 - **卡片与键盘导航**。运行 `npm run test:browser -- -g 'Home content'`，核对首页及 category 卡片的名称、图标和计数，检查窄容器及键盘导航。 [卡片断言](../../tests/browser/approval-assertions.ts)
 - **筛选与详情**。运行 `npm run test:browser -- tests/browser/catalog.spec.ts`，验证重置和返回后的焦点、搜索时的 family 展开、details 全量 definitions、复制及失败回退、窄容器和减少动画。 [目录交互用例](../../tests/browser/catalog.spec.ts)
 - **审批图标**。用下列命令显式选择模拟审批 CSV，检查 Vite 和本地 SPFx 的 API、JSON 四种组合。 [Vite 用例](../../tests/browser/website-config.spec.ts) · [SPFx 用例](../../tests/browser/spfx-config.spec.ts)

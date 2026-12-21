@@ -55,6 +55,7 @@ function ResourceDestination({
   mountNode,
 }: ResourceDestinationProps): React.ReactElement {
   const styles = useNavigationStyles();
+  const labelRef = React.useRef<HTMLSpanElement>(null);
   const [tooltipOpen, setTooltipOpen] = React.useState(false);
   React.useEffect(() => {
     if (!iconOnly) setTooltipOpen(false);
@@ -67,8 +68,13 @@ function ResourceDestination({
       content={label}
       relationship="inaccessible"
       positioning={narrow ? "below" : "after"}
-      visible={iconOnly && tooltipOpen}
-      onVisibleChange={(_, data) => setTooltipOpen(iconOnly && data.visible)}
+      visible={tooltipOpen}
+      onVisibleChange={(_, data) => {
+        // 展开时只为实际被截断的名称显示提示，便于区分前缀相同的 resource。
+        const text = labelRef.current;
+        const clipped = text !== null && text.scrollWidth > text.clientWidth;
+        setTooltipOpen(data.visible && (iconOnly || clipped));
+      }}
     >
       <NavItem
         value={value}
@@ -90,6 +96,7 @@ function ResourceDestination({
           )}
         />
         <span
+          ref={labelRef}
           aria-hidden="true"
           className={mergeClasses(
             styles.destinationLabel,

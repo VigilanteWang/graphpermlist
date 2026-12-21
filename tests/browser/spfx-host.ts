@@ -23,7 +23,13 @@ type WebPartConstructor = new () => Instance;
 const instances = new Map<string, Instance>();
 const firstFrames = new Map<
   string,
-  { expanded: string | null; width: number; transitionDuration: string }
+  {
+    expanded: string | null;
+    width: number;
+    transitionDuration: string;
+    gridDuration: string;
+    gridProperty: string;
+  }
 >();
 const firstFrameObservers = new Map<string, MutationObserver>();
 const navSelector = '[role="navigation"][aria-label="Resources"]';
@@ -128,7 +134,8 @@ const harness = {
         requestAnimationFrame(() => {
           if (instances.get(id) !== mountedPart) return;
           const nav = container.querySelector(navSelector);
-          if (!nav) return;
+          if (!nav?.parentElement) return;
+          const grid = getComputedStyle(nav.parentElement);
           firstFrames.set(id, {
             expanded:
               nav
@@ -136,6 +143,8 @@ const harness = {
                 ?.getAttribute("aria-expanded") ?? null,
             width: Math.round(nav.getBoundingClientRect().width),
             transitionDuration: getComputedStyle(nav).transitionDuration,
+            gridDuration: grid.transitionDuration,
+            gridProperty: grid.transitionProperty,
           });
         });
       });

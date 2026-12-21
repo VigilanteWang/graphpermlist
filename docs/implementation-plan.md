@@ -1,5 +1,49 @@
 # Implementation plan
 
+## Family 页头、响应式资源导航与 SharePoint 导航偏好
+
+[Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。
+
+- [F01 #32](https://github.com/VigilanteWang/graphpermlist/issues/32) 用正文宽度决定 family 页头布局。在 1135×900 打开 Graph → Bookings，选 Application，搜索 `on behalf`。仍为 2 permissions、2 definitions，表头距视口顶部从 387px 变为 239px。719px 正文采用纵排，720px 起操作与标题同排。直接打开 SharePoint Online 或 Power BI Service 时没有返回占位。
+- [F02 #33](https://github.com/VigilanteWang/graphpermlist/issues/33) 在 915×705 重复上述筛选。收放导航时，侧栏 200 → 64 → 200px，正文 667 → 803 → 667px。页头 A → B → A，筛选、分组、计数与请求清单保持不变。根宽小于 640px 时切到 56px 图标行。图标模式下隐藏刷新入口，已启动的刷新继续执行。
+- [F03 #34](https://github.com/VigilanteWang/graphpermlist/issues/34) 在 SPFx 中按用户与实例恢复桌面选择。共享 UI 只接收初值和主动切换回调。独立网站重载后展开。登录名变化可能使原偏好失效。参见[宿主边界和实测步骤](catalog-hosts.md#sharepoint)。
+
+### 本地复验
+
+Node 22.16.0，npm 10.9.2。复用已安装的工作区依赖与 Chromium。修改前 `npm run build` 通过，shell 和 multi-resource 合计 11 项通过，单资源与第四资源用例按清单跳过。以下命令从仓库根目录逐条执行。
+
+```sh
+export CATALOG_TEST_API_PORT=3241 CATALOG_TEST_WEB_PORT=5341
+export PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+unset CATALOG_TEST_RESOURCE_CONFIG
+npm run build:shared
+npm run typecheck
+PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= npm test
+npm run build
+export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+npm run test:browser -- tests/browser/catalog.spec.ts tests/browser/multi-resource.spec.ts tests/browser/page-layout.spec.ts
+npm run test:browser -- tests/browser/shell.spec.ts tests/browser/page-layout.spec.ts
+npm run test:browser -- tests/browser/website-config.spec.ts tests/browser/spfx-config.spec.ts
+npm run test:browser
+git diff --check
+```
+
+单测需要默认空审批输入。将浏览器示例 CSV 传给单测会改变审批值及导入复用结果。浏览器测试通过隔离内存 SQLite 和本地生产包执行。修复了手机提示浮层截获卡片点击的问题，并保留 320px 长文本回归。
+
+[功能提交](https://github.com/VigilanteWang/graphpermlist/commit/0a6c6b6e9b03fe127e2376f2dbda91a654617e8c) 的定向测试通过。Family 与多资源组通过 30 项，另外两项需要不同清单。导航与联动通过 16 项。八个相关浏览器文件另经严格 TypeScript 检查，Playwright 减少动画选项置于 `contextOptions`。
+
+单独复验专用清单时，在空的临时目录使用 `node tests/fixtures/add-verification-resource.mjs "$dir"` 生成第四资源。另存一份只包含第一项 Graph 的清单到同目录。分别将 `CATALOG_TEST_RESOURCE_CONFIG` 指向对应文件，运行 `npm run test:browser -- multi-resource.spec.ts -g 'fourth resource|Home and navigation'` 和 `npm run test:browser -- multi-resource.spec.ts -g single-entry`。两组分别通过 2 项和 1 项。测试夹具仅供隔离验证。
+
+**结果**。类型检查、构建和差异空白检查通过。Node 单测 132 项通过，无失败或跳过。审阅前浏览器全量运行 73 项通过、0 失败、2 项按清单跳过，已按上文分别补验。宿主定向复跑 30 项通过，其中生产网站 9 项，生产 AMD 模拟宿主相关 21 项。模拟场景覆盖同一存储区 A/X → 手机重载 → B/X → A/Y → A/X、同页实例重挂、首帧、存储异常、深色焦点和刷新。复核了新增与改动模块的中文注释、领域术语和英文界面。
+
+**独立审阅与复验**。只读审阅发现展开侧栏中的两个长名称可能显示为相同前缀。新增用例复现了无法查看全名的问题。修复后，名称被截断时可通过悬停和键盘聚焦查看全名。另补两处验收缺口，在 320px 放入八个入口，确认 Tab 到末项时只有导航横向滚动，并在正常动效下同时检查 SPFx 首帧的导航宽度和父网格过渡。四项定向用例通过，独立审阅复核三项修复后未发现新问题。
+
+**最终回归**。修复后重新执行类型检查、132 项单测、生产构建和包校验，均通过。浏览器全量运行 76 项，74 项通过，0 失败。按默认清单跳过的单资源和第四资源用例均已用各自清单补跑通过，另在四资源清单下复验首页和导航。
+
+**包检查**。构建末尾的 React 18.3.1、共享依赖边界和 SPFx 产物校验通过。`apps/spfx/sharepoint/solution/graph-permissions-explorer.sppkg` 包含原有单个 Web Part 及生产脚本。版本与标识未改。
+
+**实际 SharePoint 待验**。按[宿主验收](catalog-hosts.md#sharepoint-runtime-checks)检查同页多实例、重载后的实例 ID、不同账号、站点主题、窄列及文档库权限。当前交付未上传租户文件、部署或合并。
+
 ## Permission approval increment
 
 [父需求 #23](https://github.com/VigilanteWang/graphpermlist/issues/23)由三个阶段交付。远端 `main` 的 `0e821a8` 合入 [PR #28](https://github.com/VigilanteWang/graphpermlist/pull/28)，包含 [#24 首页与导航](https://github.com/VigilanteWang/graphpermlist/issues/24)、[#25 审批数据链路](https://github.com/VigilanteWang/graphpermlist/issues/25)，以及目录模型、JSON client 和发布物读取包拆分。开放的 [PR #29](https://github.com/VigilanteWang/graphpermlist/pull/29) 从该基线继续交付 [#26 Permission 列表与详情](https://github.com/VigilanteWang/graphpermlist/issues/26)，远端分支为 `codex/permission-approval-ui`。

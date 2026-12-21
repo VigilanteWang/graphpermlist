@@ -621,6 +621,8 @@ async function expectFirstDesktop(page: Page, id: string, collapsed: boolean) {
       expanded: String(!collapsed),
       width: collapsed ? 64 : 200,
       transitionDuration: "0s",
+      gridDuration: "0s",
+      gridProperty: "all",
     });
 }
 
@@ -632,6 +634,7 @@ async function reloadHost(page: Page) {
 test("the packaged Web Part restores the first desktop frame across phone reload and A/X, B/X, A/Y, A/X", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await probeStorage(page);
   await openHost(page);
   const nav = navFor(page, "preference");
