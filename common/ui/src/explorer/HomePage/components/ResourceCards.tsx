@@ -1,50 +1,9 @@
 /** Home 的 API resource 卡片，展示每个目录的入口和计数。 */
 import * as React from "react";
 import { Body1, Button, Caption1, Subtitle1 } from "@fluentui/react-components";
-import {
-  GRAPH_APP_ID,
-  POWER_BI_APP_ID,
-  SHAREPOINT_APP_ID,
-  type CatalogResourceSummary,
-} from "@graph/contracts";
-import {
-  BranchRegular,
-  ChartMultipleRegular,
-  DocumentFolderRegular,
-  type FluentIcon,
-} from "@fluentui/react-icons";
+import type { CatalogResourceSummary } from "@graph/contracts";
 import { useCardStyles } from "../../components/Card.styles.js";
-
-/** 按 Resource App ID 匹配首页卡片文案和图标，侧栏仍使用目录中的名称。 */
-const resourceCards = new Map<
-  string,
-  { title: string; description: string; Icon: FluentIcon }
->([
-  [
-    GRAPH_APP_ID,
-    {
-      title: "Microsoft Graph",
-      description: "Microsoft 365 and Microsoft Entra.",
-      Icon: BranchRegular,
-    },
-  ],
-  [
-    SHAREPOINT_APP_ID,
-    {
-      title: "SharePoint",
-      description: "SharePoint sites, lists, and files.",
-      Icon: DocumentFolderRegular,
-    },
-  ],
-  [
-    POWER_BI_APP_ID,
-    {
-      title: "Power BI",
-      description: "Power BI workspaces, reports, and semantic models.",
-      Icon: ChartMultipleRegular,
-    },
-  ],
-]);
+import { getResourcePresentation } from "../../components/resourcePresentation.js";
 
 /** resource 卡片的概览数据和导航操作。 */
 export interface ResourceCardsProps {
@@ -66,7 +25,7 @@ export function ResourceCards({
           title = resource.displayName,
           description,
           Icon,
-        } = resourceCards.get(resource.resourceId.toLowerCase()) ?? {};
+        } = getResourcePresentation(resource.resourceId) ?? {};
         const descriptionId = `${idPrefix}-${resource.resourceId}-description`;
         const countsId = `${idPrefix}-${resource.resourceId}-counts`;
         return (

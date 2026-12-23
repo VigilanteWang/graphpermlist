@@ -1,4 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+async function widthOf(locator: Locator) {
+  return (await locator.boundingBox())?.width ?? 0;
+}
 
 test("Home connects to the imported catalog and resource navigation returns Home", async ({
   page,
@@ -261,4 +265,231 @@ test("Fluent resource navigation supports keyboard selection and preserves catal
     page.getByRole("button", { name: "Open Exchange", exact: true }),
   ).toBeVisible();
   expect(resourceReads).toBe(1);
+});
+
+test("the desktop toggle preserves focus and its choice on both sides of the root breakpoint", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 915, height: 705 });
+  await page.goto("/");
+  const root = page.getByTestId("explorer-root");
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const main = page.getByRole("main");
+  const collapse = nav.getByRole("button", {
+    name: "Collapse navigation",
+    exact: true,
+  });
+  const expand = nav.getByRole("button", {
+    name: "Expand navigation",
+    exact: true,
+  });
+  const home = nav.getByRole("button", { name: "Home", exact: true });
+  await expect(
+    main.getByRole("heading", { name: "Select an API", exact: true }),
+  ).toBeVisible();
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(200, 0);
+  const expandedMainWidth = await widthOf(main);
+  await collapse.click();
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(expand).toBeFocused();
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(64, 0);
+  expect((await widthOf(main)) - expandedMainWidth).toBeCloseTo(136, 0);
+  const layout = nav.locator("..");
+  await expect(layout).toHaveCSS("transition-duration", "0s");
+  const icon = home.locator("svg");
+  await expect(icon).toHaveCSS("transition-duration", "0s");
+  await expect(icon).toHaveCSS("transition-delay", "0s");
+  await expand.press("Enter");
+  await expect(collapse).toBeFocused();
+  await expect(collapse).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(200, 0);
+  await collapse.press("Space");
+  await expect(expand).toBeFocused();
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(64, 0);
+
+  for (const collapsed of [true, false]) {
+    const toggle = collapsed ? expand : collapse;
+    await toggle.focus();
+    await page.setViewportSize({ width: 639, height: 705 });
+    await expect.poll(() => widthOf(root)).toBeCloseTo(639, 0);
+    await expect(nav).toHaveCSS("height", "56px");
+    await expect(toggle).toBeHidden();
+    await expect(home).toBeFocused();
+    await page.setViewportSize({ width: 640, height: 705 });
+    await expect.poll(() => widthOf(root)).toBeCloseTo(640, 0);
+    await expect(toggle).toBeVisible();
+    await expect(home).toBeFocused();
+    await expect.poll(() => widthOf(nav)).toBeCloseTo(collapsed ? 64 : 200, 0);
+    if (collapsed) await expand.press("Space");
+  }
+});
+
+test("the phone navigation is one keyboard-accessible icon row at 498, 390 and 320px", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const destinations = nav.getByTestId("resource-destination");
+  const home = nav.getByRole("button", { name: "Home", exact: true });
+  const graph = nav.getByRole("button", {
+    name: "Microsoft Graph",
+    exact: true,
+  });
+  const title = nav.getByText("Permissions Explorer", { exact: true });
+  const lastUpdate = nav.getByText(/^Updated:/);
+  await expect(lastUpdate).toBeVisible();
+  for (const width of [498, 390, 320]) {
+    await page.setViewportSize({ width, height: 705 });
+    await expect(nav).toHaveCSS("height", "56px");
+    await expect(title).toBeHidden();
+    await expect(
+      nav.getByRole("button", { name: /^(Collapse|Expand) navigation/ }),
+    ).toHaveCount(0);
+    await expect(lastUpdate).toHaveCount(1);
+    await expect(lastUpdate).toBeHidden();
+    const graphics = await destinations.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const icon = button.querySelector("svg");
+        const label = button.querySelector("span[aria-hidden=true]");
+        return {
+          icon: icon && getComputedStyle(icon).visibility,
+          label: label && getComputedStyle(label).visibility,
+        };
+      }),
+    );
+    for (const layers of graphics) {
+      expect(layers).toEqual({ icon: "visible", label: "hidden" });
+    }
+    const boxes = await destinations.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(4);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.y).toBeCloseTo(boxes[0].y, 0);
+      expect(box.height).toBeCloseTo(44, 0);
+      expect(box.width).toBeGreaterThanOrEqual(43);
+      expect(box.width).toBeLessThanOrEqual(101);
+      if (index > 0) expect(box.x).toBeGreaterThan(boxes[index - 1].x);
+    }
+    await expect.poll(() => widthOf(nav)).toBeCloseTo(width, 0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await home.focus();
+  await page.keyboard.press("Tab");
+  await expect(graph).toBeFocused();
+  expect(
+    await graph.evaluate((element) => element.matches(":focus-visible")),
+  ).toBe(true);
+  await expect(graph).toHaveCSS("outline-style", "solid");
+  await expect(page.getByRole("tooltip")).toHaveText("Microsoft Graph");
+  await page.keyboard.press("Enter");
+  await expect(graph).toHaveAttribute("aria-current", "page");
+  await expect(graph).not.toHaveCSS(
+    "background-color",
+    await home.evaluate((element) => getComputedStyle(element).backgroundColor),
+  );
+  const indicator = await graph.evaluate((element) => {
+    const style = getComputedStyle(element, "::after");
+    return [style.width, style.height, style.backgroundColor];
+  });
+  expect(indicator.slice(0, 2)).toEqual(["20px", "3px"]);
+  expect(indicator[2]).not.toBe("rgba(0, 0, 0, 0)");
+  const search = page.getByRole("textbox", {
+    name: "Search permissions",
+    exact: true,
+  });
+  await search.focus();
+  await page.setViewportSize({ width: 915, height: 705 });
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(200, 0);
+  await page.setViewportSize({ width: 320, height: 705 });
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(search).toBeFocused();
+});
+
+test("normal motion interpolates navigation width and fades both layers during rapid reversal", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 915, height: 705 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  await expect(nav.locator("..")).toHaveCSS("transition-duration", "0s");
+  const collapse = nav.getByRole("button", {
+    name: "Collapse navigation",
+    exact: true,
+  });
+  const home = nav.getByRole("button", { name: "Home", exact: true });
+  const samples = await collapse.evaluate(async (toggle) => {
+    if (!(toggle instanceof HTMLElement))
+      throw new Error("Missing desktop toggle");
+    const nav = toggle.closest("nav, [role=navigation]");
+    const home = nav?.querySelector(
+      '[data-testid="resource-destination"][aria-label="Home"]',
+    );
+    const icon = home?.querySelector("svg");
+    const label = home?.querySelector("span[aria-hidden=true]");
+    if (!nav || !icon || !label)
+      throw new Error("Missing Home destination layers");
+    const observations: { width: number; icon: number; label: number }[] = [];
+    const started = performance.now();
+    let reversed = false;
+    toggle.click();
+    while (performance.now() - started < 1600) {
+      await new Promise<number>(requestAnimationFrame);
+      const width = nav.getBoundingClientRect().width;
+      const iconOpacity = Number(getComputedStyle(icon).opacity);
+      const labelOpacity = Number(getComputedStyle(label).opacity);
+      observations.push({ width, icon: iconOpacity, label: labelOpacity });
+      if (
+        !reversed &&
+        width > 65 &&
+        width < 190 &&
+        iconOpacity > 0 &&
+        iconOpacity < 1
+      ) {
+        toggle.click();
+        reversed = true;
+      } else if (
+        reversed &&
+        width >= 199.5 &&
+        iconOpacity === 0 &&
+        labelOpacity === 1
+      ) {
+        break;
+      }
+    }
+    return { observations, reversed };
+  });
+  expect(samples.reversed).toBe(true);
+  expect(samples.observations.some(({ label }) => label > 0 && label < 1)).toBe(
+    true,
+  );
+  await expect(collapse).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => widthOf(nav)).toBeCloseTo(200, 0);
+  await expect(home.locator("svg")).toHaveCSS("opacity", "0");
+  await expect(home.getByText("Home", { exact: true })).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  const graph = nav.getByRole("button", {
+    name: "Microsoft Graph",
+    exact: true,
+  });
+  await graph.click();
+  await expect(graph).toHaveAttribute("aria-current", "page");
+  await expect
+    .poll(() =>
+      nav.locator("..").evaluate((element) => element.getAnimations().length),
+    )
+    .toBe(0);
+  await page.setViewportSize({ width: 639, height: 705 });
+  await expect(nav).toHaveCSS("height", "56px");
+  await expect(nav.locator("..")).toHaveCSS("transition-duration", "0s");
 });

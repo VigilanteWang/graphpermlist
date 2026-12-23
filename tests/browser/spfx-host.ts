@@ -5,16 +5,38 @@ import * as ReactDOM from "react-dom";
 import * as ReactDOMClient from "react-dom/client";
 
 type Properties = { apiBaseUrl: string; catalogConfigPath?: string };
+export interface MountOptions {
+  user?: { loginName?: string; isAnonymousGuestUser?: boolean } | null;
+  instanceId?: string;
+  width?: number;
+}
 interface Instance {
   properties: Properties;
   domElement: HTMLElement;
   context: object;
+  onInit(): Promise<void>;
   render(): void;
   onDispose(): void;
   onThemeChanged(theme: { isInverted: boolean }): void;
 }
 type WebPartConstructor = new () => Instance;
 const instances = new Map<string, Instance>();
+const firstFrames = new Map<
+  string,
+  {
+    expanded: string | null;
+    width: number;
+    transitionDuration: string;
+    gridDuration: string;
+    gridProperty: string;
+  }
+>();
+const firstFrameObservers = new Map<string, MutationObserver>();
+const navSelector = '[role="navigation"][aria-label="Resources"]';
+const defaultUser = {
+  loginName: "test-user-a@example.test",
+  isAnonymousGuestUser: false,
+};
 const reads: {
   id: string;
   path: string;
@@ -24,11 +46,14 @@ const reads: {
   signal?: AbortSignal | null;
 }[] = [];
 const v1 = {};
+// The production ES5 subclass calls its base as a function.
+function BaseClientSideWebPart() {}
+BaseClientSideWebPart.prototype.onInit = () => Promise.resolve();
 const externals: Record<string, unknown> = {
   react: React,
   "react-dom": ReactDOM,
   "react-dom/client": ReactDOMClient,
-  "@microsoft/sp-webpart-base": { BaseClientSideWebPart: function () {} },
+  "@microsoft/sp-webpart-base": { BaseClientSideWebPart },
   "@microsoft/sp-property-pane": {
     PropertyPaneTextField: (name: string) => ({ name }),
   },
@@ -55,16 +80,24 @@ Object.assign(window, {
 const script = document.createElement("script");
 script.src = "/stage4-web-part.js";
 const harness = {
-  mount(id: string, properties: Properties) {
+  async mount(id: string, properties: Properties, options?: MountOptions) {
     let part = instances.get(id);
     if (!part) {
       part = new WebPart();
-      part.domElement = document.createElement("section");
-      part.domElement.id = id;
-      document.body.append(part.domElement);
+      const container =
+        document.getElementById(id) ?? document.createElement("section");
+      container.id = id;
+      if (options?.width !== undefined)
+        container.style.width = `${options.width}px`;
+      if (!container.isConnected) document.body.append(container);
+      part.domElement = container;
+      part.properties = properties;
       part.context = {
+        instanceId: options ? options.instanceId : id,
         pageContext: {
           web: { absoluteUrl: location.origin + "/sites/catalog" },
+          user:
+            options?.user === null ? undefined : (options?.user ?? defaultUser),
         },
         spHttpClient: {
           async get(url: string, configuration: unknown, options: RequestInit) {
@@ -90,16 +123,47 @@ const harness = {
           },
         },
       };
+      await part.onInit();
       instances.set(id, part);
+      firstFrames.delete(id);
+      const mountedPart = part;
+      const observer = new MutationObserver(() => {
+        if (!container.querySelector(navSelector)) return;
+        observer.disconnect();
+        firstFrameObservers.delete(id);
+        requestAnimationFrame(() => {
+          if (instances.get(id) !== mountedPart) return;
+          const nav = container.querySelector(navSelector);
+          if (!nav?.parentElement) return;
+          const grid = getComputedStyle(nav.parentElement);
+          firstFrames.set(id, {
+            expanded:
+              nav
+                .querySelector("button[aria-expanded]")
+                ?.getAttribute("aria-expanded") ?? null,
+            width: Math.round(nav.getBoundingClientRect().width),
+            transitionDuration: getComputedStyle(nav).transitionDuration,
+            gridDuration: grid.transitionDuration,
+            gridProperty: grid.transitionProperty,
+          });
+        });
+      });
+      firstFrameObservers.set(id, observer);
+      observer.observe(container, { childList: true, subtree: true });
     }
     part.properties = properties;
     part.render();
   },
-  theme(id: string) {
-    instances.get(id)!.onThemeChanged({ isInverted: true });
+  firstFrame(id: string) {
+    return firstFrames.get(id);
+  },
+  theme(id: string, isInverted = true) {
+    instances.get(id)!.onThemeChanged({ isInverted });
   },
   dispose(id: string) {
     const part = instances.get(id)!;
+    firstFrameObservers.get(id)?.disconnect();
+    firstFrameObservers.delete(id);
     part.onDispose();
     instances.delete(id);
   },

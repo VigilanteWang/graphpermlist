@@ -9,8 +9,16 @@ export const useContentStyles = makeStyles({
     gap: "16px",
     minWidth: "0",
   },
-  back: { alignSelf: "flex-start" },
   heading: { margin: "0", outlineOffset: "4px" },
+  familyBody: {
+    containerType: "inline-size",
+    gap: "0",
+    // 由子项查询正文容器宽度，只在实际渲染的两项之间留出间距。
+    "& > * + *": { marginBlockStart: "12px" },
+    "@container (min-width: 720px)": {
+      "& > * + *": { marginBlockStart: "8px" },
+    },
+  },
   body: {
     animationName: {
       from: { opacity: 0, transform: "translateX(16px)" },

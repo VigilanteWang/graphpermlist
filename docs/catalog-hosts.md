@@ -2,7 +2,7 @@
 
 独立网站和 SharePoint Web Part 共用 `ExplorerShell`。网站通过 Vite 环境变量选源，SharePoint 按 Web Part 实例选源。API 模式读取 NestJS 提供的目录，JSON 模式读取已校验的 schema 6 发布物。
 
-两个宿主在导航栏底部显示 **Updated**，按浏览器本地时区格式化。JSON 模式显示当前快照的生成时间，API 模式显示 SQLite 各 resource 的活动版本中最晚的导入时间。JSON 首页在时间上方提供 **Refresh snapshot**。
+两个宿主在展开的桌面导航栏底部显示 **Updated**，按浏览器本地时区格式化。JSON 模式显示当前快照的生成时间，API 模式显示 SQLite 各 resource 的活动版本中最晚的导入时间。JSON 首页在时间上方提供 **Refresh snapshot**。
 
 在仓库根目录的 `.env` 或进程环境设置 `PERMISSIONS_OUTPUT_NAME`，可在时间下方显示云标签，例如 `Current cloud: 21v`。空值时隐藏。修改后须重启 Vite 开发服务器或重新构建对应宿主。
 
@@ -53,6 +53,10 @@ cp ./release/permissions/catalog/current.json "./release/permissions/catalog/$sn
 <a name="sharepoint-的安装与升级"></a>
 
 ## SharePoint
+
+桌面导航偏好保存在当前浏览器的同源 localStorage 中。Web Part 使用实例 ID 和登录名计算作用于该实例的用户摘要。摘要用于减少明文暴露，同源脚本仍能读取存储，不能用于鉴权。登录名或实例变化、清理站点数据都可能使偏好重置。无法识别用户或无法使用摘要、存储时，仍可在当前页面收放。
+
+在真实页面上，用同一账号将两个实例分别设为收起和展开，重载后核对实例 ID 和各自状态。再用另一账号打开同一实例，核对默认状态和切回原账号后的恢复结果。窄列只显示顶部图标，需将实例放宽并展开导航才能手动刷新 JSON 快照。
 
 ### 1. 生成并安装 SPFx 包
 

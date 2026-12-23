@@ -13,7 +13,10 @@ import {
 } from "./approval-assertions.js";
 import { expectHomeContent } from "./home-assertions.js";
 
-test.use({ timezoneId: "Asia/Shanghai" });
+test.use({
+  timezoneId: "Asia/Shanghai",
+  contextOptions: { reducedMotion: "reduce" },
+});
 
 const run = promisify(execFile);
 const catalogDirectory = "/catalog/权限 目录/";
@@ -24,6 +27,11 @@ let origin: string;
 let server: Server;
 let publication = "multi";
 let manifest: { snapshot: string };
+let updatedManifest: { snapshot: string };
+let pendingManifest:
+  { started: () => void; released: Promise<void>; status?: number } | undefined;
+const cloudName =
+  process.env.PERMISSIONS_OUTPUT_NAME?.trim() ?? "Global test cloud";
 const modes = {
   api: { VITE_CATALOG_SOURCE: "api", VITE_API_BASE_URL: "/api/v1" },
   json: {
@@ -58,6 +66,18 @@ test.beforeAll(async () => {
       }
       let file: string;
       if (path.startsWith("/catalog/")) {
+        if (basename(path) === "current.json" && pendingManifest) {
+          const pending = pendingManifest;
+          pendingManifest = undefined;
+          pending.started();
+          await pending.released;
+          if (response.destroyed) return;
+          if (pending.status) {
+            response.writeHead(pending.status);
+            response.end();
+            return;
+          }
+        }
         file = join(directory, publication, basename(path));
       } else {
         const [, mode, ...parts] = path.split("/");
@@ -108,7 +128,7 @@ test.beforeAll(async () => {
         "--output",
         output,
         "--generated-at",
-        "2026-11-20T00:00:00.000Z",
+        single ? "2026-11-22T01:10:00.000Z" : "2026-11-20T00:00:00.000Z",
       ],
       {
         env: { ...process.env, PERMISSIONS_CONFIG: single ? singleConfig : "" },
@@ -129,11 +149,15 @@ test.beforeAll(async () => {
   manifest = JSON.parse(
     await readFile(join(directory, "multi/current.json"), "utf8"),
   );
+  updatedManifest = JSON.parse(
+    await readFile(join(directory, "single/current.json"), "utf8"),
+  );
   for (const [mode, configuration] of Object.entries(modes)) {
     const env = {
       ...process.env,
       VITE_API_BASE_URL: "",
       VITE_CATALOG_MANIFEST_PATH: "",
+      PERMISSIONS_OUTPUT_NAME: cloudName,
       ...configuration,
     };
     await run(
@@ -225,7 +249,7 @@ test("production API and JSON websites share Home content, filtering, details, a
       calls.push(request.url());
   });
   await page.goto(`${origin}/api/`);
-  await expectHomeContent(page, resources.items);
+  await expectHomeContent(page, resources.items, { cloudVisible: true });
   await expect(lastUpdate).toHaveText("Updated: 2026-11-21 03:05");
   await expect(refresh).toHaveCount(0);
   const apiResult = await browse(page);
@@ -246,7 +270,7 @@ test("production API and JSON websites share Home content, filtering, details, a
   await page.route("**/api/v1/**", (route) => route.abort());
   await page.setViewportSize({ width: 1081, height: 1057 });
   await page.goto(`${origin}/json/`);
-  await expectHomeContent(page, resources.items);
+  await expectHomeContent(page, resources.items, { cloudVisible: true });
   await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
   await expect(refresh).toBeVisible();
   const refreshTop = await refresh.evaluate(
@@ -266,7 +290,9 @@ test("production API and JSON websites share Home content, filtering, details, a
     lastUpdateBounds.lineHeight,
   );
   const cloud = nav.getByText(/^Current cloud:/);
-  if (await cloud.count()) {
+  if (cloudName) {
+    await expect(cloud).toHaveText(`Current cloud: ${cloudName}`);
+    await expect(cloud).toBeVisible();
     await expect(cloud).toHaveCSS(
       "font-size",
       await lastUpdate.evaluate((el) => getComputedStyle(el).fontSize),
@@ -274,14 +300,39 @@ test("production API and JSON websites share Home content, filtering, details, a
     expect(
       await cloud.evaluate((el) => el.getBoundingClientRect().y),
     ).toBeGreaterThan(lastUpdateBounds.y);
+  } else {
+    await expect(cloud).toHaveCount(0);
   }
+  await refresh.focus();
   await page.setViewportSize({ width: 320, height: 1057 });
+  await expect(nav).toHaveCSS("height", "56px");
   const footer = lastUpdate.locator("..");
-  await expect(footer).toHaveCSS("grid-column", "1 / -1");
+  const hiddenRefresh = nav.getByRole("button", {
+    name: "Refresh snapshot",
+    includeHidden: true,
+  });
+  await expect(footer).toBeHidden();
+  await expect(hiddenRefresh).toHaveCount(1);
+  await expect(hiddenRefresh).toBeHidden();
+  await expect(lastUpdate).toBeHidden();
+  await expect(cloud).toHaveCount(cloudName ? 1 : 0);
+  await expect(cloud).toBeHidden();
+  await expect(
+    nav.getByRole("button", { name: "Home", exact: true }),
+  ).toBeFocused();
+  await nav.getByTestId("resource-destination").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("main").getByRole("button").first(),
+  ).toBeFocused();
   expect(
     await nav.evaluate((element) => element.scrollWidth),
   ).toBeLessThanOrEqual(320);
   await page.setViewportSize({ width: 1081, height: 1057 });
+  await expect(refresh).toBeVisible();
+  await expect(lastUpdate).toBeVisible();
+  await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
+  if (cloudName) await expect(cloud).toBeVisible();
   const jsonResult = await browse(page);
   await expect(refresh).toHaveCount(0);
   await expect(lastUpdate).toHaveText("Updated: 2026-11-20 08:00");
@@ -314,6 +365,200 @@ test("production API and JSON websites share Home content, filtering, details, a
     ).toBeTruthy();
   } finally {
     publication = "multi";
+  }
+});
+
+test("JSON refresh survives desktop and phone navigation changes, retains data on failure, and cancels on leaving Home", async ({
+  page,
+}) => {
+  const manifestUrl = `${origin}${encodeURI(catalogDirectory)}current.json`;
+  const snapshotUrl = `${origin}${encodeURI(catalogDirectory)}${updatedManifest.snapshot}`;
+  const reads: string[] = [];
+  const manifestResponses: number[] = [];
+  const isCatalog = (url: string) =>
+    url.startsWith(`${origin}${encodeURI(catalogDirectory)}`);
+  page.on("request", (request) => {
+    if (isCatalog(request.url())) reads.push(request.url());
+  });
+  page.on("response", (response) => {
+    if (response.url() === manifestUrl)
+      manifestResponses.push(response.status());
+  });
+  await page.setViewportSize({ width: 915, height: 705 });
+  await page.goto(`${origin}/json/`);
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const main = page.getByRole("main");
+  const home = nav.getByRole("button", { name: "Home", exact: true });
+  const graph = nav.getByRole("button", {
+    name: "Microsoft Graph",
+    exact: true,
+  });
+  const collapse = nav.getByRole("button", {
+    name: "Collapse navigation",
+    exact: true,
+  });
+  const expand = nav.getByRole("button", {
+    name: "Expand navigation",
+    exact: true,
+  });
+  const refresh = nav.getByRole("button", {
+    name: "Refresh snapshot",
+    exact: true,
+  });
+  const timestamp = nav.locator("time");
+  const cards = main
+    .getByRole("group", { name: "API resources" })
+    .getByRole("button");
+  await expect(timestamp).toHaveAttribute(
+    "datetime",
+    "2026-11-20T00:00:00.000Z",
+  );
+  await expect(cards).toHaveCount(3);
+  reads.length = 0;
+  manifestResponses.length = 0;
+
+  for (const outcome of ["success", "failure", "cancel"] as const) {
+    const held = Promise.withResolvers<void>();
+    const started = Promise.withResolvers<void>();
+    pendingManifest = {
+      started: started.resolve,
+      released: held.promise,
+      status: outcome === "failure" ? 503 : undefined,
+    };
+    try {
+      publication = outcome === "success" ? "single" : "multi";
+      try {
+        await refresh.click();
+        await started.promise;
+        await expect(refresh).toHaveAttribute("aria-disabled", "true");
+        await collapse.click();
+        await expect(refresh).toBeHidden();
+        await page.setViewportSize({ width: 320, height: 705 });
+        await expect(nav).toHaveCSS("height", "56px");
+        await expect(refresh).toBeHidden();
+        await page.setViewportSize({ width: 915, height: 705 });
+        await expand.click();
+        await expect(refresh).toHaveAttribute("aria-disabled", "true");
+        expect(reads).toEqual([manifestUrl]);
+        expect(manifestResponses).toEqual([]);
+
+        if (outcome === "cancel") {
+          const aborted = page.waitForEvent("requestfailed", {
+            predicate: (request) => request.url() === manifestUrl,
+          });
+          await graph.click();
+          const request = await aborted;
+          expect(request.failure()?.errorText).toBe("net::ERR_ABORTED");
+          await expect(
+            main.getByRole("heading", { name: "Microsoft Graph", exact: true }),
+          ).toBeVisible();
+          await home.click();
+          await expect(nav.getByRole("alert")).toHaveCount(0);
+        }
+      } finally {
+        pendingManifest = undefined;
+        held.resolve();
+      }
+      if (outcome === "failure") {
+        await expect(nav.getByRole("alert")).toHaveText(
+          "Could not read the complete catalog file.",
+        );
+      }
+      await expect(refresh).toBeEnabled();
+      await expect(timestamp).toHaveAttribute(
+        "datetime",
+        "2026-11-22T01:10:00.000Z",
+      );
+      await expect(nav.getByText(/^Updated:/)).toHaveText(
+        "Updated: 2026-11-22 09:10",
+      );
+      await expect(cards).toHaveCount(1);
+      expect(reads.splice(0)).toEqual(
+        outcome === "success" ? [manifestUrl, snapshotUrl] : [manifestUrl],
+      );
+      // Chromium may report an unread 503 body as aborted after receiving the status.
+      expect(manifestResponses.splice(0)).toEqual(
+        outcome === "cancel" ? [] : [outcome === "failure" ? 503 : 200],
+      );
+    } finally {
+      publication = "multi";
+    }
+  }
+});
+
+test("standalone API and JSON websites make zero navigation preference accesses", async ({
+  page,
+}) => {
+  const preference = "graphpermlist:v1:navCollapsed:test-user:test-instance";
+  await page.addInitScript((key) => {
+    const { getItem, setItem, removeItem } = Storage.prototype;
+    setItem.call(window.localStorage, key, "true");
+    const accesses: string[] = [];
+    const track = (operation: string, item: string) => {
+      if (item.startsWith("graphpermlist:v1:navCollapsed:"))
+        accesses.push(operation);
+    };
+    Storage.prototype.getItem = function (item) {
+      track("read", item);
+      return getItem.call(this, item);
+    };
+    Storage.prototype.setItem = function (item, value) {
+      track("write", item);
+      setItem.call(this, item, value);
+    };
+    Storage.prototype.removeItem = function (item) {
+      track("remove", item);
+      removeItem.call(this, item);
+    };
+    Object.defineProperty(window, "navPreferenceAudit", {
+      value: () => ({
+        accesses,
+        originalValue: getItem.call(window.localStorage, key),
+      }),
+    });
+  }, preference);
+  const checkAudit = () =>
+    page.evaluate(() => {
+      const readAudit: unknown = Reflect.get(window, "navPreferenceAudit");
+      if (typeof readAudit !== "function")
+        throw new Error("Missing storage audit");
+      return readAudit();
+    });
+  await page.setViewportSize({ width: 915, height: 705 });
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const collapse = nav.getByRole("button", {
+    name: "Collapse navigation",
+    exact: true,
+  });
+  const expand = nav.getByRole("button", {
+    name: "Expand navigation",
+    exact: true,
+  });
+  const home = page
+    .getByRole("main")
+    .getByRole("heading", { name: "Select an API", exact: true });
+  for (const source of ["api", "json"]) {
+    await page.goto(`${origin}/${source}/`);
+    await expect(home).toBeVisible();
+    if (source === "json") {
+      const refresh = nav.getByRole("button", {
+        name: "Refresh snapshot",
+        exact: true,
+      });
+      const requested = page.waitForRequest((request) =>
+        request.url().endsWith("/current.json"),
+      );
+      await refresh.click();
+      await requested;
+      await expect(refresh).toBeEnabled();
+    }
+    await collapse.click();
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    expect(await checkAudit()).toEqual({ accesses: [], originalValue: "true" });
+    await page.reload();
+    await expect(home).toBeVisible();
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    expect(await checkAudit()).toEqual({ accesses: [], originalValue: "true" });
   }
 });
 

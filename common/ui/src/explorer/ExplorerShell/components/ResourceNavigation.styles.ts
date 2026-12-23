@@ -1,7 +1,7 @@
-/** resource 主导航的宽窄容器排版。 */
+/** resource 主导航的桌面侧栏、窄屏图标行和切换动效。 */
 import { makeStyles, tokens } from "@fluentui/react-components";
 
-/** 主导航在宽容器中把状态区放在侧栏底部，窄容器中让状态区横跨两列导航。 */
+/** 三种导航布局复用入口样式，并在图标模式调整选中标记的方向。 */
 export const useNavigationStyles = makeStyles({
   nav: {
     display: "flex",
@@ -16,29 +16,153 @@ export const useNavigationStyles = makeStyles({
     maxHeight: "100dvh",
     boxSizing: "border-box",
     overflowY: "auto",
+    overflowX: "hidden",
   },
   viewportNav: {
     position: "static",
     alignSelf: "stretch",
     minHeight: "0",
   },
-  navTitle: {
-    fontSize: tokens.fontSizeBase500,
-    lineHeight: tokens.lineHeightBase500,
-    marginBottom: "8px",
+  collapsedNav: {
+    paddingLeft: "10px",
+    paddingRight: "10px",
+    scrollbarWidth: "none",
   },
   narrowNav: {
     position: "static",
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    padding: "12px",
-    height: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    // 入口放得下时居中，溢出时从第一项开始横向滚动。
+    justifyContent: "safe center",
+    padding: "6px 12px",
+    height: "56px",
     maxHeight: "none",
-    overflowY: "visible",
-    "& > strong": { gridColumn: "1 / -1" },
+    overflowX: "auto",
+    overflowY: "hidden",
+    scrollbarWidth: "none",
+  },
+  animateNav: {
+    transitionProperty: "padding-left, padding-right",
+    transitionDuration: tokens.durationSlower,
+    transitionTimingFunction: tokens.curveEasyEase,
+    "@media (prefers-reduced-motion: reduce)": { transitionDuration: "0ms" },
+  },
+  header: {
+    display: "grid",
+    position: "relative",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "start",
+    flexShrink: 0,
+    minHeight: "56px",
+    marginBottom: "8px",
+  },
+  navTitle: {
+    position: "absolute",
+    insetInlineStart: "0",
+    width: "120px",
+    fontSize: tokens.fontSizeBase500,
+    lineHeight: tokens.lineHeightBase500,
+    // 收起时，标题淡出可以与开关位移同步，但不会遮住开关操作。
+    pointerEvents: "none",
+  },
+  toggle: {
+    gridColumnStart: "2",
+    minWidth: "32px",
+    width: "32px",
+    height: "32px",
+    padding: 0,
+    marginInlineEnd: "0",
+    zIndex: 1,
+  },
+  centerToggle: {
+    marginInlineEnd: "6px",
+  },
+  animateToggle: {
+    transitionProperty: "margin-inline-end",
+    transitionDuration: tokens.durationSlower,
+    transitionTimingFunction: tokens.curveEasyEase,
+    "@media (prefers-reduced-motion: reduce)": { transitionDuration: "0ms" },
+  },
+  destination: {
+    position: "relative",
+    flexShrink: 0,
+    height: "40px",
+    padding: 0,
+    "&[aria-current='page']": {
+      "&::after": {
+        insetInlineStart: "0",
+        top: "50%",
+        transform: "translateY(-50%)",
+        marginInlineStart: "0",
+        animationName: "none",
+      },
+    },
+  },
+  iconDestination: {
+    backgroundColor: tokens.colorSubtleBackground,
+    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    "&[aria-current='page']": {
+      backgroundColor: tokens.colorNeutralBackground1,
+      color: tokens.colorBrandForeground1,
+    },
+  },
+  narrowDestination: {
+    flex: "1 0 44px",
+    minWidth: "44px",
+    maxWidth: "100px",
+    height: "44px",
+    "&[aria-current='page']": {
+      "&::after": {
+        insetInlineStart: "50%",
+        top: "auto",
+        bottom: "0",
+        width: "20px",
+        height: "3px",
+        marginInlineStart: "-10px",
+        transform: "none",
+      },
+    },
+  },
+  destinationIcon: {
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%, -50%)",
+    fontSize: "22px",
+    pointerEvents: "none",
+  },
+  destinationLabel: {
+    position: "absolute",
+    top: "50%",
+    insetInlineStart: "10px",
+    insetInlineEnd: "10px",
+    transform: "translateY(-50%)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  },
+  hiddenLayer: {
+    opacity: 0,
+    visibility: "hidden",
+  },
+  fadeIn: {
+    transitionProperty: "opacity, visibility",
+    transitionDuration: "130ms",
+    transitionDelay: "90ms",
+    transitionTimingFunction: tokens.curveEasyEase,
+    "@media (prefers-reduced-motion: reduce)": {
+      transitionDuration: "0ms",
+      transitionDelay: "0ms",
+    },
+  },
+  fadeOut: {
+    transitionProperty: "opacity, visibility",
+    transitionDuration: "90ms",
+    transitionTimingFunction: tokens.curveEasyEase,
+    "@media (prefers-reduced-motion: reduce)": { transitionDuration: "0ms" },
   },
   footer: {
-    gridColumn: "1 / -1",
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
@@ -48,5 +172,8 @@ export const useNavigationStyles = makeStyles({
     minWidth: "0",
     overflowWrap: "anywhere",
     color: tokens.colorNeutralForeground2,
+  },
+  hidden: {
+    display: "none",
   },
 });

@@ -38,6 +38,7 @@ const glossary = [
 export async function expectHomeContent(
   root: Page | Locator,
   resources: CatalogResourceSummary[],
+  { cloudVisible }: { cloudVisible?: boolean } = {},
 ) {
   const main = root.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
@@ -113,6 +114,9 @@ export async function expectHomeContent(
   await expect(main.getByText(/^Current cloud:/)).toHaveCount(0);
   const cloud = nav.getByText(/^Current cloud:/);
   if (expectedCloud === "") await expect(cloud).toHaveCount(0);
-  else if (expectedCloud)
+  else if (expectedCloud) {
     await expect(cloud).toHaveText(`Current cloud: ${expectedCloud}`);
+    if (cloudVisible === true) await expect(cloud).toBeVisible();
+    if (cloudVisible === false) await expect(cloud).toBeHidden();
+  }
 }

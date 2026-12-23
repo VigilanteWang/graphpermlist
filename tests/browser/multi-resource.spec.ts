@@ -3,6 +3,7 @@ import {
   expect,
   test,
   type APIRequestContext,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import type { CatalogApiResourceListResponse } from "../../common/contracts/src/index.js";
@@ -29,6 +30,24 @@ function resourceNav(page: Page, displayName: string) {
   return page
     .getByRole("navigation", { name: "Resources" })
     .getByRole("button", { name: displayName, exact: true });
+}
+
+async function clickDestinationIcon(page: Page, destination: Locator) {
+  const icon = destination.locator('svg[aria-hidden="true"]');
+  await expect(icon).toBeVisible();
+  await icon.scrollIntoViewIfNeeded();
+  const bounds = await icon.boundingBox();
+  if (!bounds) throw new Error("Resource icon has no click target");
+  await page.mouse.click(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2,
+  );
+}
+
+function iconPaths(icon: Locator) {
+  return icon
+    .locator("path")
+    .evaluateAll((elements) => elements.map((path) => path.getAttribute("d")));
 }
 
 function catalogPath(url: string): string | undefined {
@@ -172,6 +191,7 @@ test("Home and navigation discover real API resources with their own definition 
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const resources = await readResources(request);
   expect(resources.map((item) => item.displayName)).toEqual(
     expect.arrayContaining([
@@ -182,10 +202,22 @@ test("Home and navigation discover real API resources with their own definition 
   );
   await page.goto("/");
   const cards = page.getByRole("group", { name: "API resources", exact: true });
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const destinations = nav.getByTestId("resource-destination");
+  const selected = destinations.and(page.locator('[aria-current="page"]'));
+  const main = page.getByRole("main");
+  const collapse = nav.getByRole("button", {
+    name: "Collapse navigation",
+    exact: true,
+  });
+  const expand = nav.getByRole("button", {
+    name: "Expand navigation",
+    exact: true,
+  });
   await expect(cards.getByRole("button")).toHaveCount(resources.length);
-  await expect(
-    page.getByRole("navigation", { name: "Resources" }).getByRole("button"),
-  ).toHaveCount(resources.length + 1);
+  await expect(destinations).toHaveCount(resources.length + 1);
+  await expect(collapse).toHaveAttribute("aria-expanded", "true");
+  await expect(selected).toHaveAccessibleName("Home");
 
   for (const {
     displayName,
@@ -202,7 +234,14 @@ test("Home and navigation discover real API resources with their own definition 
         `${permissionCount} permissions ${totalDefinitionCount} definitions$`,
       ),
     );
-    await expect(resourceNav(page, displayName)).toBeEnabled();
+    const destination = resourceNav(page, displayName);
+    await expect(destination).toBeEnabled();
+    const cardIcon = browseCard.locator("svg");
+    if (await cardIcon.count()) {
+      expect(await iconPaths(cardIcon)).toEqual(
+        await iconPaths(destination.locator("svg")),
+      );
+    }
 
     await browseCard.press("Enter");
     await expect(
@@ -215,6 +254,23 @@ test("Home and navigation discover real API resources with their own definition 
     await resourceNav(page, "Home").press("Space");
   }
 
+  await collapse.click();
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  for (const { displayName } of resources) {
+    await clickDestinationIcon(page, resourceNav(page, displayName));
+    await expect(
+      main.getByRole("heading", { name: displayName, exact: true }),
+    ).toBeVisible();
+    await expect(selected).toHaveCount(1);
+    await expect(selected).toHaveAccessibleName(displayName);
+    await clickDestinationIcon(page, resourceNav(page, "Home"));
+    await expect(
+      main.getByRole("heading", { name: "Select an API", exact: true }),
+    ).toBeVisible();
+    await expect(selected).toHaveCount(1);
+    await expect(selected).toHaveAccessibleName("Home");
+  }
+
   await cards
     .getByRole("button", { name: "Browse Power BI", exact: true })
     .press("Enter");
@@ -223,6 +279,132 @@ test("Home and navigation discover real API resources with their own definition 
   await expect(
     page.getByRole("button", { name: "Back to categories", exact: true }),
   ).toHaveCount(0);
+});
+
+test("expanded navigation reveals distinct clipped names on hover and keyboard focus", async ({
+  page,
+}) => {
+  const names = [
+    "Reporting and analytics for North",
+    "Reporting and analytics for South",
+  ];
+  await page.route(api, async (route) => {
+    const response = await route.fetch();
+    const catalog: CatalogApiResourceListResponse = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...catalog,
+        items: catalog.items.map((item, index) => ({
+          ...item,
+          displayName: names[index] ?? item.displayName,
+        })),
+      },
+    });
+  });
+  await page.goto("/");
+  const first = resourceNav(page, names[0]);
+  const second = resourceNav(page, names[1]);
+  for (const button of [first, second]) {
+    await expect(button).toBeVisible();
+    expect(
+      await button
+        .locator("span[aria-hidden=true]")
+        .evaluate((label) => label.scrollWidth > label.clientWidth),
+    ).toBe(true);
+  }
+  await first.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(names[0]);
+  await page.mouse.move(400, 300);
+  await first.focus();
+  await page.keyboard.press("Tab");
+  await expect(second).toBeFocused();
+  await expect(page.getByRole("tooltip")).toHaveText(names[1]);
+});
+
+test("an unknown resource has a distinct fallback icon and navigates from its center", async ({
+  page,
+  request,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 705 });
+  const response = await request.get(api);
+  expect(response.ok()).toBeTruthy();
+  const resources: CatalogApiResourceListResponse = await response.json();
+  const powerBi = resources.items.find(({ resourceId }) =>
+    powerBiPath.endsWith(resourceId),
+  );
+  if (!powerBi) throw new Error("Power BI test catalog is missing");
+  const unknown = {
+    ...powerBi,
+    displayName: "Unrecognized API",
+    resourceId: "aaaaaaaa-0000-4000-8000-000000000005",
+  };
+  const extra = [6, 7, 8].map((suffix) => ({
+    ...powerBi,
+    resourceId: "aaaaaaaa-0000-4000-8000-00000000000" + suffix,
+    displayName: "Additional API " + suffix,
+  }));
+  await page.route(api, (route) =>
+    route.fulfill({
+      json: { ...resources, items: [...resources.items, ...extra, unknown] },
+    }),
+  );
+  await page.route(`**/${unknown.resourceId}/permissions`, async (route) => {
+    const payload = await request.get(`${apiOrigin}${powerBiPath}/permissions`);
+    await route.fulfill({ response: payload });
+  });
+  await page.goto("/");
+  const icon = resourceNav(page, unknown.displayName).locator("svg");
+  await expect(icon).toBeVisible();
+  const fallbackPaths = await iconPaths(icon);
+  expect(fallbackPaths.length).toBeGreaterThan(0);
+  for (const displayName of [
+    "Home",
+    ...resources.items.map((item) => item.displayName),
+  ]) {
+    if (
+      [
+        "Home",
+        "Microsoft Graph",
+        "SharePoint Online",
+        "Power BI Service",
+      ].includes(displayName)
+    ) {
+      expect(fallbackPaths).not.toEqual(
+        await iconPaths(resourceNav(page, displayName).locator("svg")),
+      );
+    }
+  }
+  const nav = page.getByRole("navigation", { name: "Resources" });
+  const last = resourceNav(page, unknown.displayName);
+  expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true,
+  );
+  await resourceNav(page, "Home").focus();
+  for (const entry of [...resources.items, ...extra, unknown]) {
+    await page.keyboard.press("Tab");
+    await expect(resourceNav(page, entry.displayName)).toBeFocused();
+  }
+  await expect
+    .poll(() => nav.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => last.evaluate((el) => el.getBoundingClientRect().right))
+    .toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await clickDestinationIcon(page, last);
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: unknown.displayName, exact: true }),
+  ).toBeVisible();
+  await expect(resourceNav(page, unknown.displayName)).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("Power BI merges Application and Delegated Tenant.Read.All on the same row", async ({

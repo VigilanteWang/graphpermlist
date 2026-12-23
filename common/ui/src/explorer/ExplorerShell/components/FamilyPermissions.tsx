@@ -5,7 +5,6 @@ import {
   AccordionHeader,
   AccordionItem,
   AccordionPanel,
-  Button,
 } from "@fluentui/react-components";
 import { PermissionGrid } from "../../../permissions/PermissionGrid/PermissionGrid.js";
 import type { useFamilyBrowse } from "../hooks/useFamilyBrowse.js";
@@ -24,34 +23,28 @@ export function FamilyPermissions({
 }: FamilyPermissionsProps): React.ReactElement {
   const styles = useFamilyStyles();
   return (
-    <>
-      <div className={styles.actions}>
-        <Button onClick={browse.expandAll}>Expand all</Button>
-        <Button onClick={browse.collapseAll}>Collapse all</Button>
-      </div>
-      <Accordion
-        multiple
-        collapsible
-        openItems={browse.open}
-        onToggle={(_, data) =>
-          browse.setOpen(
-            data.openItems.filter(
-              (item): item is string => typeof item === "string",
-            ),
-          )
-        }
-      >
-        {browse.groups.map(([family, items]) => (
-          <AccordionItem value={family} key={family} className={styles.group}>
-            <AccordionHeader>
-              {family} ({items.length})
-            </AccordionHeader>
-            <AccordionPanel>
-              <PermissionGrid rows={items} onOpen={onOpenPermission} />
-            </AccordionPanel>
-          </AccordionItem>
-        ))}
-      </Accordion>
-    </>
+    <Accordion
+      multiple
+      collapsible
+      openItems={browse.open}
+      onToggle={(_, data) =>
+        browse.setOpen(
+          data.openItems.filter(
+            (item): item is string => typeof item === "string",
+          ),
+        )
+      }
+    >
+      {browse.groups.map(([family, items]) => (
+        <AccordionItem value={family} key={family} className={styles.group}>
+          <AccordionHeader>
+            {family} ({items.length})
+          </AccordionHeader>
+          <AccordionPanel>
+            <PermissionGrid rows={items} onOpen={onOpenPermission} />
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </Accordion>
   );
 }

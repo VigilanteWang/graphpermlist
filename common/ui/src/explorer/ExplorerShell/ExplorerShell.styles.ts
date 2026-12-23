@@ -18,14 +18,25 @@ export const useExplorerStyles = makeStyles({
     gridTemplateColumns: "200px minmax(0, 1fr)",
     minHeight: "680px",
   },
-  // 仅独立网站启用 viewport 布局；SPFx 默认让SharePoint 页面决定高度与滚动。
+  animate: {
+    "@media (prefers-reduced-motion: no-preference)": {
+      transitionProperty: "grid-template-columns",
+      transitionDuration: tokens.durationSlower,
+      transitionTimingFunction: tokens.curveEasyEase,
+    },
+  },
+  rail: { gridTemplateColumns: "64px minmax(0, 1fr)" },
+  // 仅独立网站启用 viewport 布局；SPFx 默认让 SharePoint 页面决定高度与滚动。
   viewportRoot: { height: "100dvh", overflow: "hidden", borderRadius: "0" },
   viewportLayout: {
     height: "100%",
     minHeight: "0",
     gridTemplateRows: "minmax(0, 1fr)",
   },
-  narrowLayout: { gridTemplateColumns: "minmax(0, 1fr)", minHeight: "0" },
+  narrowLayout: {
+    gridTemplateColumns: "minmax(0, 1fr)",
+    minHeight: "0",
+  },
   narrowViewportLayout: { gridTemplateRows: "auto minmax(0, 1fr)" },
   main: {
     minWidth: "0",
