@@ -14,6 +14,7 @@ import {
   sanitizePermissionsData,
 } from "@graph/catalog-source";
 import { writeGraphManifest } from "./fixtures/graph-manifest.mjs";
+import { createWritableApiModule } from "./fixtures/writable-api.mjs";
 import {
   addVerificationResource,
   sourceDigest,
@@ -33,7 +34,6 @@ const {
   CatalogImport,
   CatalogDefinition,
 } = require("../apps/api/dist/catalog/catalog.entities.js");
-const { AppModule } = require("../apps/api/dist/app.module.js");
 const { validateEnvironment } = require("../apps/api/dist/configuration.js");
 const { Test } = apiRequire("@nestjs/testing");
 const { ConfigService } = apiRequire("@nestjs/config");
@@ -83,7 +83,9 @@ function createJson(directory) {
 }
 
 async function openDatabase(t, databasePath) {
-  const module = await Test.createTestingModule({ imports: [AppModule] })
+  const module = await Test.createTestingModule({
+    imports: [createWritableApiModule()],
+  })
     .overrideProvider(ConfigService)
     .useValue(
       new ConfigService(
@@ -357,7 +359,20 @@ test("default SQLite and schema 6 preserve all three sources, identity, metadata
 });
 
 test("collection reads return complete results at the candidate limit and reject broader queries", async (t) => {
-  const { http, database, importer } = await openDatabase(t, ":memory:");
+  // 写连接补齐候选数据，查询始终经过同一文件上的真实只读 HTTP 连接。
+  const path = join(await directory(t), "limit.sqlite");
+  const { database, importer, config } = await openDatabase(t, path);
+  const { AppModule } = apiRequire("./dist/app.module.js");
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(ConfigService)
+    .useValue(config)
+    .compile();
+  const reader = module.createNestApplication({ logger: false });
+  t.after(() => reader.close());
+  configureApp(reader);
+  await reader.listen(0, "127.0.0.1");
+  assert.equal(reader.get(DataSource).options.readonly, true);
+  const http = createApiCatalogClient(`${await reader.getUrl()}/api/v1`);
   const imported = await importer.importFile();
   const graphVersion = imported.resources.find(
     (resource) => resource.resourceId === graph,

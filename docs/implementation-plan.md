@@ -30,6 +30,27 @@ git diff --check
 
 两版类型、132 项单测、构建、包与边界检查通过。浏览器各通过 74 项，按清单跳过 2 项。候选版另用端口 3242/5342 补验四资源 2 项、单资源 1 项通过。覆盖网站与模拟 AMD 宿主 API/JSON。核对改动的 SPFx 源码注释与实际 getter。唯一 solution 和 Web Part 标识及包名不变。真实 SharePoint 外部组件供应、主题、身份及文档库权限待验，未部署。
 
+### S07 · [#42](https://github.com/VigilanteWang/graphpermlist/issues/42)
+
+原 HTTP 和 CLI 共用可写模块。现在由入口选择角色，HTTP 不注册导入服务或迁移，文件使用 SQLite readonly，内存连接启用 query_only。只有 migrate 注册迁移并允许建库，import 只打开已有库。测试夹具单独组装可写模块。应用响应头、标识、日志和[代理职责](catalog-operations.md#api-与反向代理的安全职责)已分开。保留 Express、DTO、CORS 与错误契约。
+
+```sh
+npm run build:api
+export SQLITE_PATH="$(mktemp -d)/sub/db.sqlite"
+export PERMISSIONS_CONFIG="$PWD/data/commercial/catalog-resources.json"
+export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+export PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+npm run start:api
+npm run import:data
+npm run db:migrate
+npm run import:data
+npm run import:data
+PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= node --test tests/*.test.mjs
+npm run typecheck
+```
+
+逐条运行。缺库的前两条启动与导入命令均按预期退出 1，无文件或目录产生。3 次迁移、1,917 条导入及第二次全复用通过。135 项测试通过，含文件与内存拒写、错误脱敏、CORS 预检、400/413、失败回退及旧库升级。用写连接造数、真实只读 HTTP 查询，2,000 条完整返回，2,001 条超限搜索返回 422，无搜索的分类统计仍为 2,001。复核源码文件头、声明、关键逻辑中文注释和英文契约。真实反向代理、文件账号权限及平台日志待验。
+
 ## Family 页头、响应式资源导航与 SharePoint 导航偏好
 
 [Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。

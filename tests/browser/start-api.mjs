@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { createWritableApiModule } from "../fixtures/writable-api.mjs";
 
 // 浏览器验收始终从默认真实资源清单或专用测试清单构造隔离内存数据库。
 process.env.SQLITE_PATH = ":memory:";
@@ -8,14 +9,17 @@ const require = createRequire(import.meta.url);
 const apiRequire = createRequire(
   new URL("../../apps/api/package.json", import.meta.url),
 );
-const { createApp } = require("../../apps/api/dist/bootstrap.js");
+const { configureApp } = require("../../apps/api/dist/bootstrap.js");
+const { NestFactory } = apiRequire("@nestjs/core");
 const { DataSource } = apiRequire("typeorm");
 const { ConfigService } = apiRequire("@nestjs/config");
 const {
   CatalogImportService,
 } = require("../../apps/api/dist/catalog/load/catalog-import.service.js");
-const app = await createApp();
+const app = await NestFactory.create(createWritableApiModule());
 try {
+  configureApp(app);
+  app.enableShutdownHooks();
   const database = app.get(DataSource);
   if (database.options.database !== ":memory:")
     throw new Error("Browser tests require an in-memory catalog.");
