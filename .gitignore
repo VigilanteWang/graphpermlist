@@ -10,10 +10,41 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 *.sppkg
+
+# Keep local SQLite databases and their sidecar files out of the index.
 *.sqlite*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Local configuration may contain credentials, including in host-specific variants.
 .env
-.env.local
-/.env.prepare-*/
+.env.*
+.envrc
+!/.env.example
+!/apps/web/.env.example
+
+# Keep local certificates, key stores and private keys out of the index.
+*.key
+*.pem
+*.crt
+*.cer
+*.der
+*.pfx
+*.p12
+*.jks
+id_rsa
+id_ecdsa
+id_ed25519
+id_dsa
+
+# Store actual approval inputs in temp/ or these local data directories.
+/data/private/
+/data/approvals/
+permission-approvals*.[cC][sS][vV]
+!/data/commercial/permission-approvals.example.csv
+
 /data/.prepare-data-*/
 .DS_Store
 # Preserve the user-provided export locally; only the sanitized data/ input is versioned.

@@ -51,6 +51,15 @@ npm run typecheck
 
 逐条运行。缺库的前两条启动与导入命令均按预期退出 1，无文件或目录产生。3 次迁移、1,917 条导入及第二次全复用通过。135 项测试通过，含文件与内存拒写、错误脱敏、CORS 预检、400/413、失败回退及旧库升级。用写连接造数、真实只读 HTTP 查询，2,000 条完整返回，2,001 条超限搜索返回 422，无搜索的分类统计仍为 2,001。复核源码文件头、声明、关键逻辑中文注释和英文契约。真实反向代理、文件账号权限及平台日志待验。
 
+### S08 · [#43](https://github.com/VigilanteWang/graphpermlist/issues/43)
+
+原基线没有工作流。[Catalog verification](../.github/workflows/verify.yml) 对目标为 main 的 PR 运行审计和回归，每周一 04:17 UTC 仅审计。固定 checkout、setup-node 提交，仅授予 contents read，关闭凭据持久化和自动缓存。无租户凭据、私有输入或产物上传。审批示例只传给 Chromium。首次定期运行需等工作流进入默认分支。
+
+1. 执行 `node scripts/check-advisories.mjs`。有依赖和仅有锁文件、工作区清单的环境均通过。[基线](../.github/audit-baseline.json) 对应 S01 的 14 条 GHSA、18 个公告与安装路径组合。全树 known 18、added 0、removed 0，生产为 0。脚本报告新增与消失的公告，按严重度、路径和版本复核，拒绝未知或不完整报告。新增命中或生产命中使任务失败。基线改动须单独审阅原因和移除条件，修复后删去对应记录。
+2. 执行 `node --test tests/advisories.test.mjs tests/sensitive-files.test.mjs`。4 项通过，含模拟严重度、版本和范围变化、报告错误、`git check-ignore --no-index` 和 `git ls-files`。两份 .env.example、示例 CSV、脱敏源及测试夹具均可跟踪，索引命中忽略规则 0 项。真实审批 CSV 放在仓库外或 temp/、data/private/、data/approvals/。任意目录下的 permission-approvals*.csv 默认忽略，仅保留指定示例。忽略规则不能阻止强制添加、任意改名或清除历史记录。
+3. `actionlint .github/workflows/verify.yml`（1.7.12）通过。按 S01 命令复验，第二次 `npm ci` 安装 1,416 个包，类型、构建和 SPFx 边界通过。新增审计测试前 `npm test` 137 项通过。加入后 `node --test tests/*.test.mjs` 139 项通过。复查脚本文件头、函数说明和关键逻辑中文注释。最终浏览器及远端运行记录见本批 PR 和 #43。
+4. 建议合并前确认 audit 与 regression 通过并审阅基线变化。GitHub 接口未返回 Dependabot alerts、Secret scanning、Push protection 和 main 分支保护状态，均未知。未更改远端设置。后续从本批 PR 的 HEAD 核对 CI 和 Issue 记录，再按授权安排其他阶段。不要据本地结果推断真实代理和 SharePoint 已验收。
+
 ## Family 页头、响应式资源导航与 SharePoint 导航偏好
 
 [Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。
