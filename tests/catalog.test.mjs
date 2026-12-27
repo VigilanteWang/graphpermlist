@@ -7,10 +7,14 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { writeGraphManifest } from "./fixtures/graph-manifest.mjs";
 const require = createRequire(import.meta.url);
+// 与 API 共用同一份 Nest 和 TypeORM，避免依赖 npm 将工作区依赖提升到根目录。
+const apiRequire = createRequire(
+  new URL("../apps/api/package.json", import.meta.url),
+);
 process.env.SQLITE_PATH = ":memory:";
-const { Test } = require("@nestjs/testing");
-const { ConfigService } = require("@nestjs/config");
-const { DataSource } = require("typeorm");
+const { Test } = apiRequire("@nestjs/testing");
+const { ConfigService } = apiRequire("@nestjs/config");
+const { DataSource } = apiRequire("typeorm");
 const { AppModule } = require("../apps/api/dist/app.module.js");
 const { validateEnvironment } = require("../apps/api/dist/configuration.js");
 const { configureApp } = require("../apps/api/dist/bootstrap.js");

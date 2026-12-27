@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+// 与 API 共用同一份 Nest 和 TypeORM，避免依赖 npm 将工作区依赖提升到根目录。
+const apiRequire = createRequire(
+  new URL("../apps/api/package.json", import.meta.url),
+);
 process.env.SQLITE_PATH = ":memory:";
-const { Test } = require("@nestjs/testing");
-const { DataSource } = require("typeorm");
+const { Test } = apiRequire("@nestjs/testing");
+const { DataSource } = apiRequire("typeorm");
 const { AppModule } = require("../apps/api/dist/app.module.js");
 const { configureApp } = require("../apps/api/dist/bootstrap.js");
 const {
@@ -13,8 +17,8 @@ const {
 const {
   PermissionQueryDto,
 } = require("../apps/api/dist/catalog/permission-query.dto.js");
-const { plainToInstance } = require("class-transformer");
-const { validateSync } = require("class-validator");
+const { plainToInstance } = apiRequire("class-transformer");
+const { validateSync } = apiRequire("class-validator");
 
 const graph = "00000003-0000-0000-c000-000000000000";
 

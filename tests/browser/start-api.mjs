@@ -4,9 +4,13 @@ import { createRequire } from "node:module";
 process.env.SQLITE_PATH = ":memory:";
 process.env.PERMISSIONS_CONFIG = process.env.CATALOG_TEST_RESOURCE_CONFIG ?? "";
 const require = createRequire(import.meta.url);
+// 与 API 共用同一份 Nest 和 TypeORM，避免依赖 npm 将工作区依赖提升到根目录。
+const apiRequire = createRequire(
+  new URL("../../apps/api/package.json", import.meta.url),
+);
 const { createApp } = require("../../apps/api/dist/bootstrap.js");
-const { DataSource } = require("typeorm");
-const { ConfigService } = require("@nestjs/config");
+const { DataSource } = apiRequire("typeorm");
+const { ConfigService } = apiRequire("@nestjs/config");
 const {
   CatalogImportService,
 } = require("../../apps/api/dist/catalog/load/catalog-import.service.js");

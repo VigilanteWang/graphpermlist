@@ -1,5 +1,35 @@
 # Implementation plan
 
+## Epic #36 第一批安全检查
+
+[父需求 #36](https://github.com/VigilanteWang/graphpermlist/issues/36) 本批按授权合用分支 `codex/security-batch-36` 和一个 PR，各 Issue 独立提交。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main` 与本地 main 同为 `6c27a5fdc9753e3e1ef72a0413474c40a0ef1e96`，开始时没有开放 PR。
+
+### S01 · [#37](https://github.com/VigilanteWang/graphpermlist/issues/37)
+
+[审计表、全部 42 条公告、锁文件变化与复查条件](dependency-audit.md)。Nest 核心 11.2.15、TypeORM 1.1.4、csv-parse 7.0.3、Microsoft SPFx 1.24.2。保留 React 18.3.1。全树 127 → 46，Critical 24 → 0，High 21 → 11，omit dev 28 → 0。三份数据摘要匹配。残留 14 条工具链公告。
+
+两版均以 Node 22.16.0、npm 10.9.2、Chromium 141.0.7390.37 原速运行。沿用测试定义的视口和动效，含 320px、915×705、1135×900、减少动效和正常动效。默认 commercial 三资源共 1,917 definitions。旧版复用已有安装，候选版先执行 `npm ci`。在仓库根执行以下命令。
+
+```sh
+export CATALOG_TEST_API_PORT=3241 CATALOG_TEST_WEB_PORT=5341
+export PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+unset CATALOG_TEST_RESOURCE_CONFIG
+npm run typecheck
+npm test
+npm run build
+node scripts/check-boundaries.mjs
+export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+npm run test:browser
+dir=$(mktemp -d)
+node tests/fixtures/add-verification-resource.mjs "$dir"
+jq '.resources |= .[:1]' "$dir/catalog-resources.json" > "$dir/one.json"
+CATALOG_TEST_RESOURCE_CONFIG="$dir/catalog-resources.json" npm run test:browser -- multi-resource.spec.ts -g 'fourth resource|Home and navigation'
+CATALOG_TEST_RESOURCE_CONFIG="$dir/one.json" npm run test:browser -- multi-resource.spec.ts -g single-entry
+git diff --check
+```
+
+两版类型、132 项单测、构建、包与边界检查通过。浏览器各通过 74 项，按清单跳过 2 项。候选版另用端口 3242/5342 补验四资源 2 项、单资源 1 项通过。覆盖网站与模拟 AMD 宿主 API/JSON。核对改动的 SPFx 源码注释与实际 getter。唯一 solution 和 Web Part 标识及包名不变。真实 SharePoint 外部组件供应、主题、身份及文档库权限待验，未部署。
+
 ## Family 页头、响应式资源导航与 SharePoint 导航偏好
 
 [Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。

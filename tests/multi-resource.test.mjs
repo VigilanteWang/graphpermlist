@@ -21,6 +21,10 @@ import {
 } from "./fixtures/add-verification-resource.mjs";
 
 const require = createRequire(import.meta.url);
+// 与 API 共用同一份 Nest 和 TypeORM，避免依赖 npm 将工作区依赖提升到根目录。
+const apiRequire = createRequire(
+  new URL("../apps/api/package.json", import.meta.url),
+);
 const { configureApp } = require("../apps/api/dist/bootstrap.js");
 const {
   CatalogImportService,
@@ -31,9 +35,9 @@ const {
 } = require("../apps/api/dist/catalog/catalog.entities.js");
 const { AppModule } = require("../apps/api/dist/app.module.js");
 const { validateEnvironment } = require("../apps/api/dist/configuration.js");
-const { Test } = require("@nestjs/testing");
-const { ConfigService } = require("@nestjs/config");
-const { DataSource } = require("typeorm");
+const { Test } = apiRequire("@nestjs/testing");
+const { ConfigService } = apiRequire("@nestjs/config");
+const { DataSource } = apiRequire("typeorm");
 const dataRoot = new URL("../data/commercial/", import.meta.url);
 const [graph, powerBi, sharePoint] = [
   "00000003-0000-0000-c000-000000000000",
