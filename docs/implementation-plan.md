@@ -53,7 +53,9 @@ npm run typecheck
 
 ### S08 · [#43](https://github.com/VigilanteWang/graphpermlist/issues/43)
 
-原基线没有工作流。[Catalog verification](../.github/workflows/verify.yml) 对目标为 main 的 PR 运行审计和回归，每周一 04:17 UTC 仅审计。固定 checkout、setup-node 提交，仅授予 contents read，关闭凭据持久化和自动缓存。无租户凭据、私有输入或产物上传。审批示例只传给 Chromium。首次定期运行需等工作流进入默认分支。
+原基线没有工作流。[Catalog verification](../.github/workflows/verify.yml) 仅在目标为 main 的 PR 上运行依赖审计和回归测试。项目用于演示，不安排每周审计。固定 checkout、setup-node 提交，仅授予 contents read，关闭凭据持久化和自动缓存。无租户凭据、私有输入或产物上传。审批示例只传给 Chromium。
+
+取消定时任务后，使用 Node 和 yaml 解析工作流，与 `985d9fa` 比对，确认仅保留目标为 main 的 pull_request，移除冗余事件判断，两项任务的步骤与权限不变。`node scripts/check-advisories.mjs` 无新增或移除，生产命中 0。`node --test tests/advisories.test.mjs` 两项通过。远端结果见 PR #45 的对应提交。
 
 1. 执行 `node scripts/check-advisories.mjs`。有依赖和仅有锁文件、工作区清单的环境均通过。[基线](../.github/audit-baseline.json) 对应 S01 的 14 条 GHSA、18 个公告与安装路径组合。全树 known 18、added 0、removed 0，生产为 0。脚本报告新增与消失的公告，按严重度、路径和版本复核，拒绝未知或不完整报告。新增命中或生产命中使任务失败。基线改动须单独审阅原因和移除条件，修复后删去对应记录。
 2. 执行 `node --test tests/advisories.test.mjs tests/sensitive-files.test.mjs`。4 项通过，含模拟严重度、版本和范围变化、报告错误、`git check-ignore --no-index` 和 `git ls-files`。两份 .env.example、示例 CSV、脱敏源及测试夹具均可跟踪，索引命中忽略规则 0 项。真实审批 CSV 放在仓库外或 temp/、data/private/、data/approvals/。任意目录下的 permission-approvals*.csv 默认忽略，仅保留指定示例。忽略规则不能阻止强制添加、任意改名或清除历史记录。
