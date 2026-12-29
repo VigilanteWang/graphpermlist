@@ -21,6 +21,15 @@ For new and changed code, prefer inference and precise domain types, and reuse e
 
 Use the Node version in `.nvmrc` and npm 10.9.2 from the repository root. Run `npm ci` for a clean install. `docs/catalog-operations.md` lists prerequisites for `db:migrate`, `import:data`, `start:api`, `export:json` and `verify:json`. Use isolated SQLite and output paths for verification. Run the relevant checks from `npm run typecheck`, `npm test`, `npm run build` and `npm run test:browser`. Browser tests require Chromium and built artifacts. See `docs/catalog-hosts.md` for development, source selection and package checks.
 
+## Review guidelines
+
+- Compare API and JSON results for the same queries, filters, ordering and pagination.
+- Check that stale requests cannot overwrite newer React state after navigation, filter changes or retries.
+- Keep Node-only and write-side modules out of browser bundles. Verify HTTP queries cannot create or modify SQLite databases.
+- Preserve the SPFx solution and Web Part identifiers, package name and output path.
+- Validate external data at runtime before use. Check tracked files, logs and artifacts for credentials, real approvals and tenant data.
+- Review audit baseline changes against the advisory, dependency path, locked version and removal criteria.
+
 ## 中文源码注释要求
 
 - 为初级程序员编写简体中文注释，解释用途、数据流、业务规则和边界；新增或修改程序源码（如 .ts、.tsx、.js、.mjs、.cjs 及手写类型声明）时同步维护。

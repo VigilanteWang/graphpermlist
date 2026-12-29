@@ -9,6 +9,7 @@ const apiOrigin = `http://127.0.0.1:${apiPort}`;
 const webOrigin = `http://127.0.0.1:${webPort}`;
 export default defineConfig({
   testDir: "./tests/browser",
+  forbidOnly: !!process.env.CI,
   workers: 1,
   use: { baseURL: webOrigin, headless: true },
   webServer: [

@@ -95,6 +95,12 @@ function main() {
   ]) {
     const result = compare(audit(options, packages), accepted);
     console.log(scope, JSON.stringify(result, null, 2));
+    // 已消失的公告只提醒人工清理。注解只写数量，具体条目见上面的 removed 列表。
+    if (result.removed.length && process.env.GITHUB_ACTIONS === "true") {
+      console.warn(
+        `::warning file=.github/audit-baseline.json::${result.removed.length} baseline entries no longer match. Review the removed list and delete obsolete entries.`,
+      );
+    }
     if (result.added.length) process.exitCode = 1;
   }
 }

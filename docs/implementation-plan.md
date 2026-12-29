@@ -62,6 +62,13 @@ npm run typecheck
 3. `actionlint .github/workflows/verify.yml`（1.7.12）通过。按 S01 命令复验，第二次 `npm ci` 安装 1,416 个包，类型、构建和 SPFx 边界通过。新增审计测试前 `npm test` 137 项通过。加入后 `node --test tests/*.test.mjs` 139 项通过。复查脚本文件头、函数说明和关键逻辑中文注释。最终浏览器及远端运行记录见本批 PR 和 #43。
 4. 建议合并前确认 audit 与 regression 通过并审阅基线变化。GitHub 接口未返回 Dependabot alerts、Secret scanning、Push protection 和 main 分支保护状态，均未知。未更改远端设置。后续从本批 PR 的 HEAD 核对 CI 和 Issue 记录，再按授权安排其他阶段。不要据本地结果推断真实代理和 SharePoint 已验收。
 
+#### PR 检查改进
+
+- 以 `315dddd` 为对照，使用 Node 和 yaml 验证工作流只新增按工作流名和 PR 编号分组的并发控制。新提交取消同一 PR 的旧运行。未用连续推送模拟远端取消。
+- `CI=true npm run test:browser -- --list` 发现 76 项。隔离配置副本加一条 `test.only`，本地列表退出 0，CI 列表因 forbidOnly 退出 1。列表检查不执行浏览器测试。
+- `node --test tests/advisories.test.mjs` 两项通过。用隔离的空审计报告和两条过期基线模拟 GitHub Actions，只输出一条含数量的 warning，退出 0。无过期条目或本地环境均无注解。复核脚本中文注释和 AGENTS.md 的 Review guidelines。
+- `node scripts/check-advisories.mjs` 本地退出 1，原有 18 条保留，移除 0，生产命中 0。新增 4 条来自 node-forge 1.4.6（High 1、Moderate 1、Low 2）。`npm explain node-forge` 定位到 SPFx 开发工具 @rushstack/debug-certificate-manager 1.7.30 的 ~1.4.0 约束。四条公告的修复版本从 1.5.0 开始。需单独评估上游兼容升级，未扩大豁免或改动锁文件。合并前核对 PR #45 最新 audit、regression 和 Codex 审查提交。
+
 ## Family 页头、响应式资源导航与 SharePoint 导航偏好
 
 [Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。
