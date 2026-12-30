@@ -94,6 +94,28 @@
 | memo 580 reduce 1 | 123/26380/408/265/110 | 123/26380/370/274/111 | True 122185→122185 | True 122185→122185 |
 | memo 580 reduce 4 | 123/26380/1728/1118/496 | 123/26380/1548/1064/519 | True 122185→122185 | True 122185→122185 |
 
+### S04 · [#40](https://github.com/VigilanteWang/graphpermlist/issues/40)
+
+从 group 到 debounce。Power BI Service 聚焦输入框，Playwright pressSequentially 输入 report，delay 75 ms。API 原来依次发送 r、re、rep、repo、repor、report，现仅 report。JSON 冷启动读取 current.json 和快照，热查询两版均零新增文件读取。两种模式最终均为 8 permissions、8 definitions，输入保持焦点。另复测 Entra ID 的 a。250 ms 等待计入响应延迟，不计为脚本执行。单次输入的等待和大结果成本仍在。
+
+- 输入值与提交词分开，等待时停用旧 load，沿用 AbortSignal 和迟到保护。其他筛选与当前词一起提交。合成期间不提交，切 resource 丢弃未确认候选。清空、Reset、切换、慢输、模拟中文 composition 和 75 ms 输入见 `npm run test:browser -- search.spec.ts`，原 5 项通过。自审补测合成结束时清空、合成中切 resource 保留合成前草稿。修复前两项均失败，改用本次确认信号和合成前的草稿后，集成分支 7 项通过。另复验 catalog.spec.ts 的乱序、展开记忆、三类 Retry 和 spfx-config.spec.ts 卸载。输入法用合成事件模拟，未使用系统输入法。
+- 复核 Effect。试过按分组身份直接派生搜索展开，report 外壳提交从防抖版 10 降到 9，但 4× 的 a 仍需 123 张表，最长任务 1,846 ms，未证明大结果改善，沿用原展开记忆。目录清空写入与重试保留数据、详情清空写入与同键重开相关。保留两者，外壳计数不包含详情组件内部独立提交。
+
+| 构建与场景 | 宽度、动效、CPU | 调用 | DOM | 耗时 | GET/JSON 查询 |
+| --- | --- | --- | --- | --- | --- |
+| debounce a search | 1440 reduce 1 | 123/1420/5 | 26380 | 469/353/164 | 1/0 |
+| debounce a search | 1440 reduce 4 | 123/1420/5 | 26380 | 1907/1447/533 | 1/0 |
+| debounce json type | 1440 reduce 1 | 2/32/10 | 406 | 0/30/6 | 0/1 |
+| debounce json type | 1440 reduce 4 | 2/32/10 | 406 | 87/133/25 | 0/1 |
+| debounce report type | 1440 reduce 1 | 2/32/10 | 406 | 0/30/5 | 1/0 |
+| debounce report type | 1440 reduce 4 | 2/32/10 | 406 | 72/114/23 | 1/0 |
+| group a search | 1440 reduce 1 | 123/1420/4 | 26380 | 403/302/107 | 1/0 |
+| group a search | 1440 reduce 4 | 123/1420/4 | 26380 | 1536/1105/436 | 1/0 |
+| group json type | 1440 reduce 1 | 130/1704/18 | 406 | 190/355/96 | 0/6 |
+| group json type | 1440 reduce 4 | 130/1704/18 | 406 | 742/1263/352 | 0/6 |
+| group report type | 1440 reduce 1 | 130/1704/24 | 406 | 194/355/103 | 6/0 |
+| group report type | 1440 reduce 4 | 130/1704/24 | 406 | 672/1323/318 | 6/0 |
+
 ## Epic #36 第一批安全检查
 
 [父需求 #36](https://github.com/VigilanteWang/graphpermlist/issues/36) 本批按授权合用分支 `codex/security-batch-36` 和一个 PR，各 Issue 独立提交。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main` 与本地 main 同为 `6c27a5fdc9753e3e1ef72a0413474c40a0ef1e96`，开始时没有开放 PR。

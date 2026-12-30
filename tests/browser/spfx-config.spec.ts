@@ -1085,3 +1085,24 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     expect(await part.evaluate((el) => el.scrollWidth)).toBe(580);
   });
 }
+
+test("disposing a packaged Web Part cancels pending search submission", async ({
+  page,
+}) => {
+  await openHost(page);
+  await mount(page, "search");
+  await home(page, "search").click();
+  const part = page.locator("#search");
+  await expect(part.getByTestId("catalog-counts")).toBeVisible();
+  const queries: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).searchParams.has("q"))
+      queries.push(request.url());
+  });
+  await page.clock.install();
+  await part.getByRole("textbox", { name: "Search permissions" }).fill("Mail");
+  await page.evaluate(() => window.spfx.dispose("search"));
+  await page.clock.fastForward(1000);
+  await expect(part).toBeEmpty();
+  expect(queries).toEqual([]);
+});

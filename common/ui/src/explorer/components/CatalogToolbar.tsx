@@ -14,12 +14,16 @@ import { useToolbarStyles } from "./CatalogToolbar.styles.js";
 /** 筛选框接收的当前筛选条件和更新条件的回调。 */
 interface CatalogToolbarProps {
   criteria: PermissionQueryOptions;
+  updateSearch: (value: string, confirmed?: boolean) => void;
+  startComposition: () => void;
   updateCriteria: (patch: Partial<PermissionQueryOptions>) => void;
 }
 
 /** 搜索和筛选控件。单项修改保留其他条件，重置时一次恢复全部筛选，保留当前 resource 和 category。 */
 export function CatalogToolbar({
   criteria,
+  updateSearch,
+  startComposition,
   updateCriteria,
 }: CatalogToolbarProps): React.ReactElement {
   const styles = useToolbarStyles();
@@ -32,7 +36,12 @@ export function CatalogToolbar({
         <Input
           className={styles.search}
           value={criteria.q ?? ""}
-          onChange={(_, data) => updateCriteria({ q: data.value })}
+          onCompositionStart={startComposition}
+          onCompositionEnd={(event) => {
+            // 取输入法最终确认的文本，兼容最后一次 change 发生在合成结束之前的浏览器。
+            updateSearch(event.currentTarget.value, true);
+          }}
+          onChange={(_, data) => updateSearch(data.value)}
           placeholder="Search name, GUID or official wording"
         />
       </Field>

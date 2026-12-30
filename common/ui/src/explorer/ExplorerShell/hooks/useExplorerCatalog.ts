@@ -14,12 +14,14 @@ import { useCatalogRequest } from "../../../hooks/useCatalogRequest.js";
  * @param resourceId - 当前 Resource App ID。停留在 Home 时为 undefined。
  * @param category - 当前打开的 category。停留在 category 列表时为 undefined。
  * @param query - 控制器已组装好的查询参数，包含筛选框里的条件和当前 category。
+ * @param searchPending - 等待提交搜索词时，先停用旧查询，让请求 Hook 取消旧请求并隐藏旧数据。
  */
 export function useExplorerCatalog(
   client: CatalogClient,
   resourceId: string | undefined,
   category: CatalogCategorySummary | undefined,
   query: PermissionQueryOptions,
+  searchPending: boolean,
 ) {
   const resourcesLoad = React.useCallback(
     (signal: AbortSignal) => client.resources(signal),
@@ -45,12 +47,13 @@ export function useExplorerCatalog(
   // 每次渲染都按相同顺序调用各路 Hook。传入 undefined 时，该路的 Effect 会跳过请求。
   // 直接按 family 浏览时不请求 category；当前没有 category 筛选，查询覆盖整个 resource。
   const categories = useCatalogRequest(
-    resource && !showFamilies ? categoriesLoad : undefined,
+    !searchPending && resource && !showFamilies ? categoriesLoad : undefined,
   );
   const rows = useCatalogRequest(
-    resource && showFamilies ? rowsLoad : undefined,
+    !searchPending && resource && showFamilies ? rowsLoad : undefined,
   );
   return {
+    searchPending,
     resources,
     resource,
     showFamilies,

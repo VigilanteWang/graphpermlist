@@ -101,7 +101,7 @@ export function CatalogContent({
         </>
       )}
       {error && <RequestError error={error} retry={visibleRequest.retry} />}
-      {!error && visibleRequest.loading && (
+      {!error && (catalog.searchPending || visibleRequest.loading) && (
         <Spinner label="Loading permissions" />
       )}
       {!showFamilies && counts}
