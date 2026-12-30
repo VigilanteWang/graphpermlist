@@ -108,7 +108,7 @@ test("clear and Reset filters apply immediately and cancel the pending term", as
   await expect(search).toHaveValue("");
   await expect(counts).toHaveText(initialCounts);
   await page.clock.runFor(debounceMs + 50);
-  expect(requests).toEqual([`${powerBiPath}?q=`]);
+  expect(requests).toEqual([]);
   requests.length = 0;
 
   const permissionType = page.getByLabel("Permission type", { exact: true });
@@ -126,7 +126,7 @@ test("clear and Reset filters apply immediately and cancel the pending term", as
   await expect(permissionType).toHaveValue("");
   await expect(counts).toHaveText(initialCounts);
   await page.clock.runFor(debounceMs + 50);
-  expect(requests).toEqual([`${powerBiPath}?q=&showDisabled=false`]);
+  expect(requests).toEqual([]);
 });
 
 test("filter and resource changes immediately use the latest term without a later GET", async ({

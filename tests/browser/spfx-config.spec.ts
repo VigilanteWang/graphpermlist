@@ -1,3 +1,4 @@
+import { checkApiReuse } from "./cache-assertions.js";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -1105,4 +1106,10 @@ test("disposing a packaged Web Part cancels pending search submission", async ({
   await page.clock.fastForward(1000);
   await expect(part).toBeEmpty();
   expect(queries).toEqual([]);
+});
+
+test("spfx API reuses validated categories, lists and details", async ({ page }) => {
+  await openHost(page);
+  await mount(page, "cached");
+  await checkApiReuse(page);
 });

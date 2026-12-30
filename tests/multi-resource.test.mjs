@@ -105,8 +105,10 @@ async function openDatabase(t, databasePath) {
   await app.listen(0, "127.0.0.1");
   const config = app.get(ConfigService);
   config.set("PERMISSIONS_CONFIG", "");
+  const baseUrl = `${await app.getUrl()}/api/v1`;
   return {
-    http: createApiCatalogClient(`${await app.getUrl()}/api/v1`),
+    http: createApiCatalogClient(baseUrl),
+    newClient: () => createApiCatalogClient(baseUrl),
     database,
     config,
     importer: app.get(CatalogImportService),
@@ -413,17 +415,23 @@ test("collection reads return complete results at the candidate limit and reject
   );
 
   await definitions.insert(copyDefinition(fillCount));
+  // 旧页面仍可命中 2,000 条时的结果。用新实例验证同一只读服务对新数据的实际响应。
+  assert.equal(
+    (await http.categories(graph, search)).definitionCount,
+    fillCount,
+  );
+  const fresh = createApiCatalogClient(`${await reader.getUrl()}/api/v1`);
   const tooBroad = {
     status: 422,
     message:
       "This query requires reading more than 2,000 candidate definitions. Narrow the filters and try again.",
   };
-  await assert.rejects(http.permissions(graph, search), tooBroad);
-  await assert.rejects(http.categories(graph, search), tooBroad);
-  assert.equal((await http.categories(graph, all)).definitionCount, 2_001);
+  await assert.rejects(fresh.permissions(graph, search), tooBroad);
+  await assert.rejects(fresh.categories(graph, search), tooBroad);
+  assert.equal((await fresh.categories(graph, all)).definitionCount, 2_001);
   assert.equal(
     (
-      await http.permissions(graph, {
+      await fresh.permissions(graph, {
         ...search,
         category: sample.category,
         family: sample.family,
@@ -438,7 +446,7 @@ test("fourth resource uses files and config only; failed batches and publication
   const { configPath, config: catalog } = await addVerificationResource(dir);
   const fourth = catalog.resources.at(-1);
   const release = join(dir, "publication");
-  const { http, database, config, importer } = await openDatabase(
+  const { http, newClient, database, config, importer } = await openDatabase(
     t,
     ":memory:",
   );
@@ -519,8 +527,9 @@ test("fourth resource uses files and config only; failed batches and publication
     "all-permissions",
   );
   await json.refresh();
+  assert.deepEqual(await http.detail(verificationId, "Tenant.Read.All"), flat);
   assertParity(
-    await http.detail(verificationId, "Tenant.Read.All"),
+    await newClient().detail(verificationId, "Tenant.Read.All"),
     await json.detail(verificationId, "Tenant.Read.All"),
   );
   const schema6 = await published(release);

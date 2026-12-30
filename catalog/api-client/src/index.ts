@@ -2,6 +2,7 @@
 import type {
   CatalogApiErrorBody,
   CatalogClient,
+  CatalogQueryMetadata,
   PermissionQueryOptions,
 } from "@graph/contracts";
 
@@ -25,6 +26,22 @@ export class CatalogApiError extends Error {
   }
 }
 
+/** 通过路由校验的独立副本。命中时按对应路由读取，保留成功时确定的过期时间。 */
+interface CacheEntry {
+  value: CatalogQueryMetadata;
+  expiresAt: number;
+}
+
+/** 同键并发请求的顺序记录。即使新结果已被淘汰，也能辨别迟到的旧响应。 */
+interface RequestOrder {
+  active: number;
+  issued: number;
+  lastSuccess: number;
+}
+
+const ttlMs = 5 * 60 * 1000;
+const capacity = 32;
+
 /**
  * 创建只读目录客户端。所有查询使用同一个 API 基址，发送请求时省略浏览器凭据。
  * @param baseUrl - 包含 /api/v1 的 API 基址。
@@ -37,8 +54,12 @@ export function createApiCatalogClient(
 ): CatalogClient {
   // 去掉末尾斜杠，避免拼接路径时出现重复分隔符。
   const base = baseUrl.replace(/\/+$/, "");
-  /** 执行一次 GET 查询。保留显式的筛选值，HTTP 失败时保留原状态和消息。 */
-  async function get<T>(
+  // 只在这个 client 里复用已完成的查询。Map 从最久未访问排到最近访问。
+  const cache = new Map<string, CacheEntry>();
+  const pending = new Map<string, RequestOrder>();
+
+  /** 目录读取入口。缓存键使用等价的默认值，实际 GET 仍发送调用方提供的参数。 */
+  async function get<T extends CatalogQueryMetadata>(
     path: string,
     read: (value: unknown) => T,
     query?: PermissionQueryOptions,
@@ -50,6 +71,57 @@ export function createApiCatalogClient(
       if (value !== undefined) params.set(key, String(value));
     }
     const url = `${base}${path}${params.size ? `?${params}` : ""}`;
+    signal?.throwIfAborted();
+    // 仅归一化这两个默认值。显式的 adminConsentRequired=false 有独立含义。
+    if (query?.q === "") params.delete("q");
+    if (query?.showDisabled === false) params.delete("showDisabled");
+    params.sort();
+    const key = `${base}${path}?${params}`;
+    const hit = cache.get(key);
+    if (hit) {
+      cache.delete(key);
+      if (hit.expiresAt > Date.now()) {
+        cache.set(key, hit);
+        // 外部调用方可以修改任意嵌套字段，因此每次只交付独立副本。
+        return read(structuredClone(hit.value));
+      }
+    }
+
+    // 并发未命中各用自己的 signal 和请求，只共享顺序信息。
+    const order = pending.get(key) ?? { active: 0, issued: 0, lastSuccess: 0 };
+    pending.set(key, order);
+    order.active++;
+    const sequence = ++order.issued;
+    try {
+      const raw = await request(url, signal);
+      // 即使传输层忽略取消，迟到的正文也不能参与校验和缓存。
+      signal?.throwIfAborted();
+      const result = read(raw);
+      if (result.dataState === "ready" && sequence > order.lastSuccess) {
+        order.lastSuccess = sequence;
+        const now = Date.now();
+        // 过期项先释放，避免它们挤掉仍然有效的查询。
+        for (const [id, entry] of cache) {
+          if (entry.expiresAt <= now) cache.delete(id);
+        }
+        cache.delete(key);
+        cache.set(key, {
+          value: structuredClone(result),
+          expiresAt: now + ttlMs,
+        });
+        if (cache.size > capacity) {
+          const oldest = cache.keys().next();
+          if (!oldest.done) cache.delete(oldest.value);
+        }
+      }
+      return result;
+    } finally {
+      if (--order.active === 0) pending.delete(key);
+    }
+  }
+
+  /** 单次 HTTP 请求。保留服务端错误和取消原因，成功正文交给对应路由校验。 */
+  async function request(url: string, signal?: AbortSignal): Promise<unknown> {
     const response = await fetcher(url, { signal, credentials: "omit" });
     if (!response.ok) {
       // 错误正文可能不是 JSON；解析失败时仍构造可显示的错误。
@@ -97,7 +169,7 @@ export function createApiCatalogClient(
         throw error;
       throw new Error("Invalid catalog API response.");
     }
-    return read(raw);
+    return raw;
   }
   /** resource URL 路径的构造函数，对标识编码以避免特殊字符改变路径结构。 */
   const resourcePath = (id: string): string =>
