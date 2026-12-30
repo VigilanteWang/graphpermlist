@@ -142,9 +142,11 @@ async function openApi(t, db) {
   t.after(() => app.close());
   configureApp(app);
   await app.listen(0, "127.0.0.1");
+  const baseUrl = `${await app.getUrl()}/api/v1`;
   return {
     database: app.get(DataSource),
-    http: createApiCatalogClient(`${await app.getUrl()}/api/v1`),
+    http: createApiCatalogClient(baseUrl),
+    newClient: () => createApiCatalogClient(baseUrl),
   };
 }
 
@@ -567,7 +569,7 @@ test("approval CSV matches exact typed keys and preserves definitions across per
   assertWarnings(imported.stderr);
   assertWarnings((await commands.export()).stderr);
   await commands.verify();
-  const { http, database } = await openApi(t, commands.db);
+  const { http, database, newClient } = await openApi(t, commands.db);
   const json = jsonReader(commands.release);
   const expected = new Map([
     ["Delegated/Typed.Read", [false, true, true]],
@@ -681,7 +683,9 @@ test("approval CSV matches exact typed keys and preserves definitions across per
     ...before.get(secondResource),
     reused: true,
   });
-  const updated = await http.detail(firstResource, "Typed.Read");
+  // 同一实例保留旧审批，新实例读取刚导入的版本并与刷新后的 JSON 对照。
+  assert.deepEqual(await http.detail(firstResource, "Typed.Read"), afterFailure);
+  const updated = await newClient().detail(firstResource, "Typed.Read");
   const application = updated.allDefinitions.find(
     (definition) => definition.permissionType === "Application",
   );

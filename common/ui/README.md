@@ -28,7 +28,7 @@
 
 ### 筛选与 family 浏览
 
-- 筛选框提供 **Search permissions**、**Permission type** 和 **Show disabled**。卡片计数和 permission 列表随条件更新。有筛选条件时，重置图标按钮 **Reset filters** 可用。重置会清空搜索词、将类型恢复为 **All** 并取消勾选 **Show disabled**，保留当前 resource 和 category。 [CatalogToolbar](src/explorer/components/CatalogToolbar.tsx)
+- 筛选框提供 **Search permissions**、**Permission type** 和 **Show disabled**。输入框即时更新。停止输入 250 ms 后提交搜索词，输入法合成期间暂不提交。清空、切换 resource 和调整其他筛选会立即应用已确认的输入。等待期间会取消旧查询并隐藏旧结果。有筛选条件时，重置图标按钮 **Reset filters** 可用。重置会清空搜索词、将类型恢复为 **All** 并取消勾选 **Show disabled**，保留当前 resource 和 category。 [CatalogToolbar](src/explorer/components/CatalogToolbar.tsx)
 - 切换 resource 时保留这三项筛选，清除选中的 category 和打开的 details。普通浏览的 family 展开记录按 resource 和 category 保存。搜索时自动展开命中的 family，清空搜索后恢复普通浏览的记录。进入 category 时焦点移到标题，通过 **Back to categories** 返回时恢复到原卡片，若该卡片已被筛选掉则聚焦 resource 标题。 [useExplorerController](src/explorer/ExplorerShell/hooks/useExplorerController.ts) · [useFamilyBrowse](src/explorer/ExplorerShell/hooks/useFamilyBrowse.ts)
 
 ### Permission 列表、审批与 details
@@ -91,7 +91,7 @@ flowchart LR
 | [`ExplorerShell`](src/explorer/ExplorerShell/ExplorerShell.tsx)                                                                                                                                                                       | 共享 UI 的入口，组合导航、首页和资源浏览页面。                                                                                                                                                                  |
 | [`ResourceNavigation`](src/explorer/ExplorerShell/components/ResourceNavigation.tsx)、[`SnapshotRefresh`](src/explorer/ExplorerShell/components/SnapshotRefresh.tsx)                                                                  | 显示 Home 和 resource 导航、目录时间、云标签，并在可刷新时提供快照刷新入口。                                                                                                                                    |
 | [`HomePage`](src/explorer/HomePage/HomePage.tsx)、[`ResourceCards`](src/explorer/HomePage/components/ResourceCards.tsx)、[`CatalogAbout`](src/explorer/HomePage/components/CatalogAbout.tsx)                                          | 组合目录首页、API 卡片与目录介绍。                                                                                                                                                                              |
-| [`CatalogToolbar`](src/explorer/components/CatalogToolbar.tsx)                                                                                                                                                                        | 显示当前筛选条件，并把用户修改交给 `updateCriteria`。                                                                                                                                                           |
+| [`CatalogToolbar`](src/explorer/components/CatalogToolbar.tsx)                                                                                                                                                                        | 显示当前筛选条件，用 `updateSearch` 更新输入，其他修改交给 `updateCriteria`。                                                                                                                                                           |
 | [`CatalogContent`](src/explorer/ExplorerShell/components/CatalogContent.tsx)                                                                                                                                                          | 根据 resource 的浏览方式和当前 category 显示 [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx) 或 [`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)。 |
 | [`CategoryCards`](src/explorer/ExplorerShell/components/CategoryCards.tsx)、[`FamilyPermissions`](src/explorer/ExplorerShell/components/FamilyPermissions.tsx)、[`PermissionGrid`](src/permissions/PermissionGrid/PermissionGrid.tsx) | 分别显示 category 卡片、可展开的 family 分组和 permission 表格。                                                                                                                                                |
 | [`DetailsPanel`](src/permissions/DetailsPanel/DetailsPanel.tsx)、[`DefinitionDetails`](src/permissions/DetailsPanel/components/DefinitionDetails.tsx)、[`CopyValue`](src/permissions/DetailsPanel/components/CopyValue.tsx)           | 展示选中 permission 的完整定义，并提供名称复制操作。                                                                                                                                                            |
@@ -122,15 +122,15 @@ flowchart TD
     Browse["useFamilyBrowse<br/>按 family 分组"]
     Content["ExplorerShell<br/>显示更新后的内容"]
 
-    Toolbar -->|"调用 updateCriteria"| Controller
+    Toolbar -->|"调用 updateSearch"| Controller
     Controller -->|"重新渲染时传入 query"| Catalog
     Catalog --> Request
     Request -->|"查询完成后重新渲染"| Browse
     Browse --> Content
 ```
 
-1. **用户输入**。在 `CatalogToolbar` 输入 `mail`，筛选框调用 `updateCriteria({ q: 'mail' })`。
-2. **组装查询**。`useExplorerController` 更新 `criteria`。重新渲染时，它结合当前 `category` 生成新 `query`。
+1. **用户输入**。在 `CatalogToolbar` 输入 `mail`，筛选框调用 `updateSearch('mail')`。
+2. **组装查询**。`useExplorerController` 更新 `criteria`。计时结束或立即提交时，它用 `submittedQ`、其他筛选条件和当前 `category` 生成 `query`。
 3. **执行查询**。`useExplorerCatalog` 准备 permission 查询函数。渲染提交后，`useCatalogRequest` 的 Effect 调用它，通过 `client.permissions(resourceId, query, signal)` 请求当前 category 的结果。停留在 category 卡片页时，对应的请求是 `client.categories(resourceId, query, signal)`。
 4. **显示结果**。请求完成后保存结果并触发渲染。`useFamilyBrowse` 对返回的 permission 行分组并展开命中的 family，`ExplorerShell` 把结果交给内容区显示。
 
@@ -141,7 +141,7 @@ flowchart TD
 | `criteria`   | 筛选框保存的搜索词、permission 类型和 Show disabled 的状态。                                       |
 | `category`   | 按配置为 permission 划分的大类，例如 Graph 的 Exchange。                                           |
 | `family`     | 在 resource 或 category 中显示的 permission 分组，例如 `Mail`。每组可以展开查看其中的 permission。 |
-| `query`      | 结合 `criteria` 和当前 `category` 得到的查询参数。                                                 |
+| `query`      | 用已提交的搜索词替换草稿，再结合其他筛选和当前 `category` 得到的查询参数。                         |
 | `catalog`    | 此处指 `useExplorerCatalog` 返回给页面的查询状态和派生数据。                                       |
 | `resources`  | API 资源列表和目录状态。Home 和侧栏使用同一份结果，并按 Resource App ID 定位选中的 resource。      |
 | `categories` | category 列表和计数，用于显示分类卡片。                                                            |

@@ -147,6 +147,8 @@ export function ExplorerShell({
             <>
               <CatalogToolbar
                 criteria={model.criteria}
+                updateSearch={model.updateSearch}
+                startComposition={model.startComposition}
                 updateCriteria={model.updateCriteria}
               />
               <CatalogContent

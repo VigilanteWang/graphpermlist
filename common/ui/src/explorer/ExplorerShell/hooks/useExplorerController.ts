@@ -32,17 +32,37 @@ export function useExplorerController(
   // category 保存当前打开的类别。直接浏览 family 的 resource 无需选择 category。
   const [category, setCategory] = React.useState<CatalogCategorySummary>();
   // criteria 保存当前的搜索词和筛选选项，例如 permission 类型和是否显示禁用项。
-  // 筛选框读取 criteria，并通过 updateCriteria 更新它。当前 category 由导航单独管理。
+  // 筛选框读取 criteria，并通过 updateSearch 或 updateCriteria 更新它。当前 category 由导航单独管理。
   const [criteria, setCriteria] = React.useState<PermissionQueryOptions>({});
+  // 输入框立即显示草稿，目录只查询已提交的词。输入法选词期间暂停提交。
+  const [submittedQ, setSubmittedQ] = React.useState<string>();
+  const [composition, setComposition] = React.useState<{
+    before: string | undefined;
+  }>();
+  const composing = composition !== undefined;
+  const draft = criteria.q;
+  const searchPending = composing || draft !== submittedQ;
+  React.useEffect(() => {
+    if (!searchPending || composing) return;
+    const timer = window.setTimeout(() => setSubmittedQ(draft), 250);
+    // 下一次输入、立即提交和卸载都会使旧计时器失效。
+    return () => window.clearTimeout(timer);
+  }, [draft, composing, searchPending]);
   // 保存当前详情里的 permission 名称，例如 User.Read。undefined 表示详情关闭。
   const [detail, setDetail] = React.useState<string>();
   const browseKey = JSON.stringify([resourceId, category?.category]);
-  // 把筛选框的 criteria 和当前 category 组装成查询参数。两者都没变时复用 query，避免重复查询。
+  // 用已提交的搜索词覆盖草稿，结合其他筛选和当前 category 组装查询。
   const query = React.useMemo(
-    () => ({ ...criteria, category: category?.category }),
-    [criteria, category],
+    () => ({ ...criteria, q: submittedQ, category: category?.category }),
+    [criteria, submittedQ, category],
   );
-  const catalog = useExplorerCatalog(client, resourceId, category, query);
+  const catalog = useExplorerCatalog(
+    client,
+    resourceId,
+    category,
+    query,
+    searchPending,
+  );
   // 对当前查到的 permission 按 family 分组，分别记住各 resource 和 category 的展开状态。
   // 开始搜索或搜索结果更新时，自动展开所有命中的 family。
   const browse = useFamilyBrowse(
@@ -74,6 +94,12 @@ export function useExplorerController(
    * @param fromHomeCard - 是否由 Home 卡片进入，需要把焦点移到新页面的标题。
    */
   function navigate(nextResourceId?: string, fromHomeCard = false): void {
+    // resource 切换沿用已输入的搜索词，未确认的输入法候选不带到下一页。
+    if (composing) {
+      setComposition(undefined);
+      setSubmittedQ(composition.before);
+      setCriteria((previous) => ({ ...previous, q: composition.before }));
+    } else setSubmittedQ(draft);
     if (nextResourceId && nextResourceId !== lastResourceId.current) {
       // family 属于特定 resource，切换时清理可能由应用层传入的限定条件。
       setCriteria((previous) =>
@@ -90,14 +116,30 @@ export function useExplorerController(
     setCategory(undefined);
     setDetail(undefined);
   }
+  /** 合成开始前保留已输入的文本，切换 resource 时即使防抖还未结束也不会丢失。 */
+  function startComposition(): void {
+    setComposition({ before: draft });
+  }
+  /** 搜索框的即时输入操作。清空时立即恢复普通浏览，其余输入由计时器合并。 */
+  function updateSearch(q: string, confirmed = false): void {
+    // 合成结束事件与状态更新在同一批次，清空判断必须使用本次确认信号。
+    if (confirmed) setComposition(undefined);
+    setDetail(undefined);
+    setCriteria((previous) =>
+      previous.q === q ? previous : { ...previous, q },
+    );
+    if (!q && (confirmed || !composing)) setSubmittedQ(q);
+  }
   /**
    * 筛选框更新筛选条件时调用，同时关闭当前的 permission 详情。
    *
-   * @param patch - 本次要改的字段，例如 { q: 'mail' }。其余筛选条件继续保留。
+   * @param patch - 本次要改的字段，例如 { showDisabled: true }。其余筛选条件继续保留。
    */
   function updateCriteria(patch: Partial<PermissionQueryOptions>): void {
     setDetail(undefined);
-    // 用 patch 覆盖 previous 中同名字段。
+    // 其他筛选与最新搜索词一次提交。Reset 自带空词，不能被待提交的旧词覆盖。
+    if (patch.q !== undefined) setComposition(undefined);
+    if (!composing || patch.q !== undefined) setSubmittedQ(patch.q ?? draft);
     setCriteria((previous) => ({ ...previous, ...patch }));
   }
   /** 打开 category，并记住是从哪张卡片进去的，方便返回时恢复键盘焦点。 */
@@ -107,21 +149,25 @@ export function useExplorerController(
   }
   /** 返回 category 列表并关闭详情。等列表数据可用后，Effect 会把焦点放回原卡片或标题。 */
   function backToCategories(): void {
+    if (!composing) setSubmittedQ(draft);
     setCategory(undefined);
     setDetail(undefined);
   }
   /** 打开 permission 详情前，先记住页面上当前聚焦的元素，关闭后可以回到那里。 */
-  function openDetail(value: string): void {
-    const document = root.current?.ownerDocument;
-    const activeElement = document?.activeElement;
-    const elementType = document?.defaultView?.HTMLElement;
-    // 使用宿主页面自己的 HTMLElement 构造器，SharePoint 位于其他窗口时也能正确识别。
-    detailTrigger.current =
-      elementType && activeElement instanceof elementType
-        ? activeElement
-        : null;
-    setDetail(value);
-  }
+  const openDetail = React.useCallback(
+    (value: string): void => {
+      const document = root.current?.ownerDocument;
+      const activeElement = document?.activeElement;
+      const elementType = document?.defaultView?.HTMLElement;
+      // 使用宿主页面自己的 HTMLElement 构造器，SharePoint 位于其他窗口时也能正确识别。
+      detailTrigger.current =
+        elementType && activeElement instanceof elementType
+          ? activeElement
+          : null;
+      setDetail(value);
+    },
+    [root],
+  );
   /** 详情关闭和焦点恢复操作。下一帧如果原来的焦点元素仍在页面上，就把焦点还给它。 */
   function closeDetail(): void {
     const trigger = detailTrigger.current;
@@ -146,6 +192,8 @@ export function useExplorerController(
     browse,
     navigate,
     updateCriteria,
+    updateSearch,
+    startComposition,
     openCategory,
     backToCategories,
     openDetail,

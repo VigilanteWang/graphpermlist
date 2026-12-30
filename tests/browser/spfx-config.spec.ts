@@ -1,3 +1,4 @@
+import { checkApiReuse } from "./cache-assertions.js";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -1059,4 +1060,56 @@ test("the standalone website ignores SharePoint preferences and reloads expanded
     ),
   ).toBe(false);
   expect(new Map(await storageEntries(page)).get(key)).toBe("true");
+});
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`narrow packaged Web Part preserves broad Entra results with motion ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openHost(page);
+    await mount(page, "large", undefined, { width: 580 });
+    const part = page.locator("#large");
+    await home(page, "large").click();
+    await part.getByRole("button", { name: "Open Entra ID" }).click();
+    const grids = part.locator('[role="grid"]');
+    await part.getByRole("button", { name: "Expand all" }).click();
+    await expect(grids).toHaveCount(123);
+    await part.getByRole("button", { name: "Collapse all" }).click();
+    await expect(grids).toHaveCount(0);
+    await part.getByRole("textbox", { name: "Search permissions" }).fill("a");
+    await expect(grids).toHaveCount(123);
+    await expect(part.getByTestId("catalog-counts")).toHaveText(
+      "355 permissions · 634 definitions",
+    );
+    await expect(grids.last()).toContainText("VerifiedId-Profile.ReadWrite.All");
+    expect(await part.evaluate((el) => el.scrollWidth)).toBe(580);
+  });
+}
+
+test("disposing a packaged Web Part cancels pending search submission", async ({
+  page,
+}) => {
+  await openHost(page);
+  await mount(page, "search");
+  await home(page, "search").click();
+  const part = page.locator("#search");
+  await expect(part.getByTestId("catalog-counts")).toBeVisible();
+  const queries: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).searchParams.has("q"))
+      queries.push(request.url());
+  });
+  await page.clock.install();
+  await part.getByRole("textbox", { name: "Search permissions" }).fill("Mail");
+  await page.evaluate(() => window.spfx.dispose("search"));
+  await page.clock.fastForward(1000);
+  await expect(part).toBeEmpty();
+  expect(queries).toEqual([]);
+});
+
+test("spfx API reuses validated categories, lists and details", async ({ page }) => {
+  await openHost(page);
+  await mount(page, "cached");
+  await checkApiReuse(page);
 });

@@ -1,3 +1,4 @@
+import { checkApiReuse } from "./cache-assertions.js";
 import { test, expect, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
@@ -593,3 +594,8 @@ for (const source of ["api", "json"]) {
     expect(external).toEqual([]);
   });
 }
+
+test("website API reuses validated categories, lists and details", async ({ page }) => {
+  await page.goto(`${origin}/api/`);
+  await checkApiReuse(page);
+});

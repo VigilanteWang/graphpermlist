@@ -247,3 +247,264 @@ test("client reports malformed success JSON and preserves cancellation", async (
     (value) => value === error,
   );
 });
+
+test("cache TTL starts after success, expires at five minutes and is not renewed by a hit", async (t) => {
+  let now = 1_000;
+  t.mock.method(Date, "now", () => now);
+  const reading = Promise.withResolvers();
+  const body = Promise.withResolvers();
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () =>
+    ++calls === 1
+      ? {
+          ok: true,
+          json: () => {
+            reading.resolve();
+            return body.promise;
+          },
+        }
+      : Response.json(responses[0]),
+  );
+
+  const first = client.resources();
+  await reading.promise;
+  now += 60_000;
+  body.resolve(responses[0]);
+  assert.deepEqual(await first, responses[0]);
+  now += 5 * 60_000 - 1;
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(calls, 1);
+  now += 1;
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(calls, 2);
+});
+
+test("each client owns its cache, including clients with the same base URL", async () => {
+  const fetched = [];
+  const fetcher = async (url) => {
+    fetched.push(url);
+    return Response.json(responses[0]);
+  };
+  for (const base of ["/one/api/v1", "/one/api/v1/", "/two/api/v1"]) {
+    const client = createApiCatalogClient(base, fetcher);
+    await client.resources();
+    await client.resources();
+  }
+  assert.deepEqual(fetched, [
+    "/one/api/v1/resources",
+    "/one/api/v1/resources",
+    "/two/api/v1/resources",
+  ]);
+});
+
+test("cache holds 32 entries and evicts the least recently used entry", async () => {
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () => {
+    calls++;
+    return Response.json(responses[2]);
+  });
+  const lookup = (index) => client.permissions("example", { q: String(index) });
+  for (let index = 0; index < 32; index++) await lookup(index);
+  await lookup(0);
+  assert.equal(calls, 32);
+  await lookup(32);
+  await lookup(0);
+  assert.equal(calls, 33);
+  await lookup(1);
+  assert.equal(calls, 34);
+});
+
+test("cache keys normalize equivalent queries and isolate routes, resources, details and filters", async () => {
+  const fetched = [];
+  const routeFixtures = new Map([
+    ["resources", responses[0]],
+    ["categories", responses[1]],
+    ["permissions", responses[2]],
+    ["families", responses[4]],
+  ]);
+  const client = createApiCatalogClient("/api/v1", async (url) => {
+    fetched.push(url);
+    const route = url.split("?")[0].split("/").at(-1);
+    return Response.json(routeFixtures.get(route) ?? responses[3]);
+  });
+  const permissions = (query) => client.permissions("example", query);
+  const queries = [
+    [() => client.resources(), 0],
+    [() => client.categories("example"), 1],
+    [() => permissions(), 2],
+    [() => client.permissions("other"), 2],
+    [() => client.detail("example", "Example.Read"), 3],
+    [() => client.detail("example", "Example.Write"), 3],
+    [() => client.families("example"), 4],
+    [() => client.families("example", "Example"), 4],
+    [() => permissions({ q: "read" }), 2],
+    [() => permissions({ category: "example" }), 2],
+    [() => permissions({ family: "Example" }), 2],
+    [() => permissions({ permissionType: "Application" }), 2],
+    [() => permissions({ adminConsentRequired: false }), 2],
+    [() => permissions({ showDisabled: true }), 2],
+    [() => permissions({ q: "read", permissionType: "Application" }), 2],
+  ];
+  for (const [index, [query, fixture]] of queries.entries()) {
+    assert.deepEqual(await query(), responses[fixture]);
+    assert.deepEqual(await query(), responses[fixture]);
+    assert.equal(fetched.length, index + 1);
+  }
+  await permissions({ q: "" });
+  await permissions({ showDisabled: false });
+  await permissions({ q: "", showDisabled: false });
+  await permissions({ permissionType: "Application", q: "read" });
+  assert.equal(fetched.length, queries.length);
+  assert.ok(fetched.some((url) => url.endsWith("?adminConsentRequired=false")));
+});
+
+test("cache retains a ready empty result and checks again after not-imported", async () => {
+  const notImported = { dataState: "not-imported", source: null, items: [] };
+  const empty = {
+    ...metadata,
+    permissionCount: 0,
+    definitionCount: 0,
+    items: [],
+  };
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () =>
+    Response.json(++calls === 1 ? { ...empty, ...notImported } : empty),
+  );
+  assert.deepEqual(await client.permissions("example"), {
+    ...empty,
+    ...notImported,
+  });
+  assert.deepEqual(await client.permissions("example"), empty);
+  assert.deepEqual(await client.permissions("example"), empty);
+  assert.equal(calls, 2);
+});
+
+test("failed network, HTTP, JSON and validation attempts can retry the same query", async () => {
+  const attempts = [
+    () => {
+      throw new TypeError("Offline");
+    },
+    () => Response.json({ message: "Unavailable" }, { status: 503 }),
+    () => new Response("<html>Login</html>"),
+    () => Response.json({ ...responses[0], source: {} }),
+    () => Response.json(responses[0]),
+  ];
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () =>
+    attempts[calls++](),
+  );
+  await assert.rejects(client.resources(), /Offline/);
+  await assert.rejects(client.resources(), { status: 503 });
+  await assert.rejects(client.resources(), /Invalid catalog API response/);
+  await assert.rejects(client.resources(), /Invalid catalog API response/);
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(calls, attempts.length);
+});
+
+test("an already aborted signal rejects even when a cache entry is available", async () => {
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () => {
+    calls++;
+    return Response.json(responses[0]);
+  });
+  await client.resources();
+  await assert.rejects(client.resources(AbortSignal.abort()), {
+    name: "AbortError",
+  });
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(calls, 1);
+});
+
+test("canceling one pending request leaves another request for the same key independent", async () => {
+  const pending = [Promise.withResolvers(), Promise.withResolvers()];
+  const signals = [];
+  const client = createApiCatalogClient("/api/v1", async (_url, { signal }) => {
+    signals.push(signal);
+    return pending[signals.length - 1].promise;
+  });
+  const first = new AbortController();
+  const second = new AbortController();
+  const canceled = client.resources(first.signal);
+  const other = client.resources(second.signal);
+  assert.deepEqual(signals, [first.signal, second.signal]);
+  const rejected = assert.rejects(canceled, { name: "AbortError" });
+  first.abort();
+  pending[0].resolve(Response.json(responses[0]));
+  await rejected;
+  pending[1].resolve(Response.json(responses[0]));
+  assert.deepEqual(await other, responses[0]);
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(signals.length, 2);
+});
+
+for (const evict of [false, true]) {
+  test(`an older response cannot replace a newer cached result${evict ? " after eviction" : ""}`, async () => {
+    const earlier = Promise.withResolvers();
+    const later = Promise.withResolvers();
+    const payload = (fileName) => ({
+      ...responses[2],
+      source: { ...source, fileName },
+    });
+    let calls = 0;
+    const client = createApiCatalogClient("/api/v1", async () => {
+      calls++;
+      if (calls === 1) return earlier.promise;
+      if (calls === 2) return later.promise;
+      return Response.json(payload("fresh.json"));
+    });
+    const olderRequest = client.permissions("example");
+    const newerRequest = client.permissions("example");
+    later.resolve(Response.json(payload("newer.json")));
+    assert.deepEqual(await newerRequest, payload("newer.json"));
+    if (evict) {
+      for (let index = 0; index < 32; index++) {
+        await client.permissions("example", { q: String(index) });
+      }
+    }
+    earlier.resolve(Response.json(payload("older.json")));
+    assert.deepEqual(await olderRequest, payload("older.json"));
+    assert.deepEqual(
+      await client.permissions("example"),
+      payload(evict ? "fresh.json" : "newer.json"),
+    );
+    assert.equal(calls, evict ? 35 : 2);
+  });
+}
+
+test("cached detail snapshots isolate caller changes to nested definitions", async () => {
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () => {
+    calls++;
+    return Response.json(responses[3]);
+  });
+  const lookup = () => client.detail("example", "Example.Read");
+  const first = await lookup();
+  first.source.fileName = "changed.json";
+  first.item.definitions[0].description = "changed";
+  const hit = await lookup();
+  assert.deepEqual(hit, responses[3]);
+  hit.allDefinitions[0].title = "changed";
+  hit.item.visibleTypes.pop();
+  assert.deepEqual(await lookup(), responses[3]);
+  assert.equal(calls, 1);
+});
+
+test("cancellation during body reading skips the cache and allows a retry", async () => {
+  const abort = new AbortController();
+  let calls = 0;
+  const client = createApiCatalogClient("/api/v1", async () => {
+    if (++calls > 1) return Response.json(responses[0]);
+    return {
+      ok: true,
+      json: async () => {
+        abort.abort();
+        return {};
+      },
+    };
+  });
+  await assert.rejects(client.resources(abort.signal), { name: "AbortError" });
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.deepEqual(await client.resources(), responses[0]);
+  assert.equal(calls, 2);
+});
