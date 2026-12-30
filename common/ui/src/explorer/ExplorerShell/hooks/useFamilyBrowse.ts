@@ -24,10 +24,12 @@ export function useFamilyBrowse(
   // 点击展开或收起时，只要 rows 还是同一个数组，就可以直接使用上次分好的组。
   const groups = React.useMemo(() => {
     const result = new Map<string, MergedPermissionRow[]>();
-    // 用 family 名称从 Map 里取出已收集的 permission，第一次遇到这个 family 就从空数组开始。
-    // 把已有的行和当前行放进一个新数组，再存回这个 family 对应的条目。
-    for (const row of rows ?? [])
-      result.set(row.family, [...(result.get(row.family) ?? []), row]);
+    // 每个 family 只创建一个局部数组，按查询顺序追加，不改动传入的 rows 或上一次分组。
+    for (const row of rows ?? []) {
+      const group = result.get(row.family);
+      if (group) group.push(row);
+      else result.set(row.family, [row]);
+    }
     // 每组有两项：第一项是折叠项标题用的 family 名称，第二项是展开后显示的 permission 行。
     // 例如 [['User', [userReadRow, userWriteRow]], ['Group', [groupReadRow]]]。
     // userReadRow 等变量各代表一条 permission 行。

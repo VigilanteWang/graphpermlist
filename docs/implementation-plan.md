@@ -43,6 +43,57 @@
 
 定向运行 `npm run test:browser -- catalog.spec.ts -g "expanded Entra|User.Read opens|search expansion"`，3 项通过，含末行详情关闭后的滚动位置和键盘焦点。
 
+### S03 · [#39](https://github.com/VigilanteWang/graphpermlist/issues/39)
+
+从 memo 的折叠 Entra ID 分别 Expand all 或输入 a，结果均为 355/634，起始 scrollTop 为 0。两项临时对照单独从 memo 构建。以最后一行 VerifiedId-Profile.ReadWrite.All 做 Chromium window.find 检查，再跳到底部，350 ms 后重读高度。
+
+- lazy 用 IntersectionObserver 首次相交时才挂载，之后保留。每行预估 130px，表头 40px。首次只能找到部分行，末行查找失败，未挂载的按钮也无法 Tab 到达。宽屏高度 59,508 → 60,103px。排除。
+- cv 仅给 AccordionPanel 添加 content-visibility auto 和相同的固有高度估算。仍挂载全部表格。能找到末行，但宽屏高度 63,604 → 65,023px，布局时间增加。排除。上述两案均未进入产品代码。
+- group 保留全部表格和原 useMemo 依赖。只向本轮 Map 内每个 family 独有的数组追加。用真实 Entra 列表在 Node 中对两种分组做 deepStrictEqual，保留 family、行顺序与行对象。新建分组数组从 355 减到 123，省去 897 次已有行引用复制。各预热一万轮，再做三组各一万轮，单次中位数约 22.4 → 10.8 μs。首次挂载量没有变化，不能据此宣称解决了大表长任务。
+- `npm run test:browser -- catalog.spec.ts -g "broad search|expanded Entra"` 两项通过，覆盖 580px 查找和 Tab、清空搜索、末行焦点和滚动。另用 `node_modules/.bin/tsc --noEmit --strict --target ES2022 --module NodeNext --skipLibCheck tests/browser/catalog.spec.ts` 通过。
+
+| 构建与操作 | 宽度、动效、CPU | 调用 | DOM | 耗时 | GET/JSON 查询 |
+| --- | --- | --- | --- | --- | --- |
+| cv search | 1440 reduce 1 | 123/1420/4 | 26380 | 505/358/188 | 1/0 |
+| cv search | 1440 reduce 4 | 123/1420/4 | 26380 | 1819/1258/708 | 1/0 |
+| cv expand | 1440 reduce 1 | 123/1420/1 | 26380 | 466/323/167 | 0/0 |
+| cv expand | 1440 reduce 4 | 123/1420/1 | 26380 | 1736/1205/680 | 0/0 |
+| group search | 1440 reduce 1 | 123/1420/4 | 26380 | 403/302/107 | 1/0 |
+| group search | 1440 reduce 4 | 123/1420/4 | 26380 | 1536/1105/436 | 1/0 |
+| group expand | 1440 reduce 1 | 123/1420/1 | 26380 | 424/295/102 | 0/0 |
+| group expand | 1440 reduce 4 | 123/1420/1 | 26380 | 1598/1063/421 | 0/0 |
+| lazy search | 1440 reduce 1 | 16/180/4 | 4449 | 57/81/25 | 1/0 |
+| lazy search | 1440 reduce 4 | 16/180/4 | 4449 | 230/294/94 | 1/0 |
+| lazy expand | 1440 reduce 1 | 16/180/1 | 4449 | 64/72/20 | 0/0 |
+| lazy expand | 1440 reduce 4 | 16/180/1 | 4449 | 244/250/82 | 0/0 |
+| memo search | 1440 reduce 1 | 123/1420/4 | 26380 | 415/308/112 | 1/0 |
+| memo search | 1440 reduce 4 | 123/1420/4 | 26380 | 1537/1106/438 | 1/0 |
+| memo expand | 1440 reduce 1 | 123/1420/1 | 26380 | 452/317/104 | 0/0 |
+| memo expand | 1440 reduce 4 | 123/1420/1 | 26380 | 1624/1079/432 | 0/0 |
+
+补充探索每格单次。两操作列依次为表格首次调用 / DOM / 最长任务 / 脚本 / 布局，末两列为能否查找及滚动高度变化。宽窄均为网站容器，正常动画时高度还受过渡影响。另执行 `npm run build:spfx` 和 `npm run test:browser -- spfx-config.spec.ts -g "narrow packaged"`，生产 AMD 模拟宿主 580px 两种动效均通过，展开、收起、搜索、末行和计数正确。
+
+| 构建、宽度、动效、CPU | 展开 | 搜索 a | 展开查找与高度 | 搜索查找与高度 |
+| --- | --- | --- | --- | --- |
+| cv 1440 no-preference 1 | 123/26380/429/307/148 | 123/26380/428/313/155 | True 46760→48179 | True 47280→48699 |
+| cv 1440 no-preference 4 | 123/26380/1966/1308/741 | 123/26380/1776/1258/660 | True 50637→52056 | True 62621→64040 |
+| cv 580 no-preference 1 | 123/26380/417/292/156 | 123/26380/402/295/151 | True 49405→53388 | True 49685→53668 |
+| cv 580 no-preference 4 | 123/26380/1493/996/579 | 123/26380/1486/1040/600 | True 67888→71871 | True 72882→76865 |
+| cv 580 reduce 1 | 123/26380/383/264/138 | 123/26380/389/278/144 | True 74302→78285 | True 74302→78285 |
+| cv 580 reduce 4 | 123/26380/1896/1164/859 | 123/26380/1484/1032/596 | True 74302→78285 | True 74302→78285 |
+| lazy 1440 no-preference 1 | 16/4449/73/75/29 | 16/4449/59/76/29 | False 59508→60103 | False 59508→60103 |
+| lazy 1440 no-preference 4 | 16/4449/234/231/78 | 16/4449/230/287/94 | False 59508→60103 | False 59508→60103 |
+| lazy 580 no-preference 1 | 12/3901/55/64/26 | 12/3901/0/76/30 | False 63183→64822 | False 63183→64822 |
+| lazy 580 no-preference 4 | 12/3901/198/203/73 | 12/3901/196/283/95 | False 63183→64822 | False 63183→64822 |
+| lazy 580 reduce 1 | 12/3901/56/66/19 | 12/3901/0/71/24 | False 63183→64822 | False 63183→64822 |
+| lazy 580 reduce 4 | 12/3901/188/202/65 | 12/3901/180/245/83 | False 63183→64822 | False 63183→64822 |
+| memo 1440 no-preference 1 | 123/26380/423/294/111 | 123/26380/394/292/149 | True 80585→80585 | True 80585→80585 |
+| memo 1440 no-preference 4 | 123/26380/1815/1224/477 | 123/26380/1898/1341/541 | True 80585→80585 | True 80585→80585 |
+| memo 580 no-preference 1 | 123/26380/443/289/127 | 123/26380/390/287/155 | True 122185→122185 | True 122185→122185 |
+| memo 580 no-preference 4 | 123/26380/1641/1058/457 | 123/26380/1475/1027/459 | True 122185→122185 | True 122185→122185 |
+| memo 580 reduce 1 | 123/26380/408/265/110 | 123/26380/370/274/111 | True 122185→122185 | True 122185→122185 |
+| memo 580 reduce 4 | 123/26380/1728/1118/496 | 123/26380/1548/1064/519 | True 122185→122185 | True 122185→122185 |
+
 ## Epic #36 第一批安全检查
 
 [父需求 #36](https://github.com/VigilanteWang/graphpermlist/issues/36) 本批按授权合用分支 `codex/security-batch-36` 和一个 PR，各 Issue 独立提交。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main` 与本地 main 同为 `6c27a5fdc9753e3e1ef72a0413474c40a0ef1e96`，开始时没有开放 PR。

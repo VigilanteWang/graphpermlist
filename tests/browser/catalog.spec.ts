@@ -11,6 +11,9 @@ import type {
   PermissionQueryOptions,
 } from "../../common/contracts/src/index.js";
 
+// 目录页需要验证浏览器原生页内查找，使用完整 Chromium 并固定英文区域设置。
+test.use({ channel: "chromium", locale: "en-US" });
+
 const resourceId = "00000003-0000-0000-c000-000000000000";
 const api = `http://127.0.0.1:${Number(process.env.CATALOG_TEST_API_PORT ?? 3000)}/api/v1/resources/${resourceId}`;
 
@@ -1151,4 +1154,50 @@ test("expanded Entra grids keep the last permission reachable and restore focus 
   expect(calls).toEqual([
     new URL(api).pathname + "/permissions/VerifiedId-Profile.ReadWrite.All",
   ]);
+});
+
+test("broad search exposes the final Entra family to find and Tab in a narrow container", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 580, height: 900 });
+  await openGraph(page);
+  await openCategory(page, "Entra ID");
+  const search = page.getByRole("textbox", { name: "Search permissions" });
+  await search.fill("a");
+  const grids = page.locator('[role="grid"]');
+  await expect(grids).toHaveCount(123);
+  await assertCounts(page, { permissionCount: 355, definitionCount: 634 });
+  const value = "VerifiedId-Profile.ReadWrite.All";
+  const last = grids.last().getByRole("button", { name: value, exact: true });
+  await expect(last).toBeVisible();
+  // 退出搜索框的编辑选区，再从文档开头查找，核对原生查找选中的节点和完整文字。
+  await search.blur();
+  await expect
+    .poll(() =>
+      last.evaluate((button, text) => {
+        const selection = window.getSelection();
+        const find: unknown = Reflect.get(window, "find");
+        if (!selection || typeof find !== "function") return null;
+        selection.removeAllRanges();
+        const found = find.call(window, text, true, false, true);
+        const selected = selection.toString();
+        const inButton = button.contains(selection.anchorNode);
+        return { found, selected, inButton };
+      }, value),
+    )
+    .toEqual({ found: true, selected: value, inButton: true });
+  const header = page
+    .getByTestId("catalog-body")
+    .locator("button[aria-expanded]")
+    .last();
+  await header.focus();
+  await page.keyboard.press("Tab");
+  await expect
+    .poll(() =>
+      grids.last().evaluate((el) => el.contains(document.activeElement)),
+    )
+    .toBe(true);
+  await search.fill("");
+  await expect(grids).toHaveCount(0);
+  await assertCounts(page, { permissionCount: 355, definitionCount: 634 });
 });
