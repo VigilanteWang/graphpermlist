@@ -21,7 +21,7 @@ export function createSharePointFileReader(
       redirect: "error",
       headers: { Accept: "application/json", "OData-Version": "" },
     });
-    // SPFx 1.24.1 的运行时有 body getter，但公开类型将其标为 alpha。
+    // SPFx 1.24.2 的运行时有 body getter，但公开类型将其标为 alpha。
     // 仅对真实流做能力检查；不访问 protected nativeResponse，也不缓冲无界正文。
     const body = "body" in response ? response.body : undefined;
     const stream =

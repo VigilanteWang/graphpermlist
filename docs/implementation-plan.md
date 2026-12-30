@@ -1,5 +1,74 @@
 # Implementation plan
 
+## Epic #36 第一批安全检查
+
+[父需求 #36](https://github.com/VigilanteWang/graphpermlist/issues/36) 本批按授权合用分支 `codex/security-batch-36` 和一个 PR，各 Issue 独立提交。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main` 与本地 main 同为 `6c27a5fdc9753e3e1ef72a0413474c40a0ef1e96`，开始时没有开放 PR。
+
+### S01 · [#37](https://github.com/VigilanteWang/graphpermlist/issues/37)
+
+[审计表、全部 42 条公告、锁文件变化与复查条件](dependency-audit.md)。Nest 核心 11.2.15、TypeORM 1.1.4、csv-parse 7.0.3、Microsoft SPFx 1.24.2。保留 React 18.3.1。全树 127 → 46，Critical 24 → 0，High 21 → 11，omit dev 28 → 0。三份数据摘要匹配。残留 14 条工具链公告。
+
+两版均以 Node 22.16.0、npm 10.9.2、Chromium 141.0.7390.37 原速运行。沿用测试定义的视口和动效，含 320px、915×705、1135×900、减少动效和正常动效。默认 commercial 三资源共 1,917 definitions。旧版复用已有安装，候选版先执行 `npm ci`。在仓库根执行以下命令。
+
+```sh
+export CATALOG_TEST_API_PORT=3241 CATALOG_TEST_WEB_PORT=5341
+export PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+unset CATALOG_TEST_RESOURCE_CONFIG
+npm run typecheck
+npm test
+npm run build
+node scripts/check-boundaries.mjs
+export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+npm run test:browser
+dir=$(mktemp -d)
+node tests/fixtures/add-verification-resource.mjs "$dir"
+jq '.resources |= .[:1]' "$dir/catalog-resources.json" > "$dir/one.json"
+CATALOG_TEST_RESOURCE_CONFIG="$dir/catalog-resources.json" npm run test:browser -- multi-resource.spec.ts -g 'fourth resource|Home and navigation'
+CATALOG_TEST_RESOURCE_CONFIG="$dir/one.json" npm run test:browser -- multi-resource.spec.ts -g single-entry
+git diff --check
+```
+
+两版类型、132 项单测、构建、包与边界检查通过。浏览器各通过 74 项，按清单跳过 2 项。候选版另用端口 3242/5342 补验四资源 2 项、单资源 1 项通过。覆盖网站与模拟 AMD 宿主 API/JSON。核对改动的 SPFx 源码注释与实际 getter。唯一 solution 和 Web Part 标识及包名不变。真实 SharePoint 外部组件供应、主题、身份及文档库权限待验，未部署。
+
+### S07 · [#42](https://github.com/VigilanteWang/graphpermlist/issues/42)
+
+原 HTTP 和 CLI 共用可写模块。现在由入口选择角色，HTTP 不注册导入服务或迁移，文件使用 SQLite readonly，内存连接启用 query_only。只有 migrate 注册迁移并允许建库，import 只打开已有库。测试夹具单独组装可写模块。应用响应头、标识、日志和[代理职责](catalog-operations.md#api-与反向代理的安全职责)已分开。保留 Express、DTO、CORS 与错误契约。
+
+```sh
+npm run build:api
+export SQLITE_PATH="$(mktemp -d)/sub/db.sqlite"
+export PERMISSIONS_CONFIG="$PWD/data/commercial/catalog-resources.json"
+export PERMISSIONS_APPROVALS_CSV="$PWD/data/commercial/permission-approvals.example.csv"
+export PERMISSIONS_APPROVALS_COLUMN_MAP='{}'
+npm run start:api
+npm run import:data
+npm run db:migrate
+npm run import:data
+npm run import:data
+PERMISSIONS_CONFIG= PERMISSIONS_APPROVALS_CSV= node --test tests/*.test.mjs
+npm run typecheck
+```
+
+逐条运行。缺库的前两条启动与导入命令均按预期退出 1，无文件或目录产生。3 次迁移、1,917 条导入及第二次全复用通过。135 项测试通过，含文件与内存拒写、错误脱敏、CORS 预检、400/413、失败回退及旧库升级。用写连接造数、真实只读 HTTP 查询，2,000 条完整返回，2,001 条超限搜索返回 422，无搜索的分类统计仍为 2,001。复核源码文件头、声明、关键逻辑中文注释和英文契约。真实反向代理、文件账号权限及平台日志待验。
+
+### S08 · [#43](https://github.com/VigilanteWang/graphpermlist/issues/43)
+
+原基线没有工作流。[Catalog verification](../.github/workflows/verify.yml) 仅在目标为 main 的 PR 上运行依赖审计和回归测试。项目用于演示，不安排每周审计。固定 checkout、setup-node 提交，仅授予 contents read，关闭凭据持久化和自动缓存。无租户凭据、私有输入或产物上传。审批示例只传给 Chromium。
+
+取消定时任务后，使用 Node 和 yaml 解析工作流，与 `985d9fa` 比对，确认仅保留目标为 main 的 pull_request，移除冗余事件判断，两项任务的步骤与权限不变。`node scripts/check-advisories.mjs` 无新增或移除，生产命中 0。`node --test tests/advisories.test.mjs` 两项通过。远端结果见 PR #45 的对应提交。
+
+1. 执行 `node scripts/check-advisories.mjs`。有依赖和仅有锁文件、工作区清单的环境均通过。[基线](../.github/audit-baseline.json) 对应 S01 的 14 条 GHSA、18 个公告与安装路径组合。全树 known 18、added 0、removed 0，生产为 0。脚本报告新增与消失的公告，按严重度、路径和版本复核，拒绝未知或不完整报告。新增命中或生产命中使任务失败。基线改动须单独审阅原因和移除条件，修复后删去对应记录。
+2. 执行 `node --test tests/advisories.test.mjs tests/sensitive-files.test.mjs`。4 项通过，含模拟严重度、版本和范围变化、报告错误、`git check-ignore --no-index` 和 `git ls-files`。两份 .env.example、示例 CSV、脱敏源及测试夹具均可跟踪，索引命中忽略规则 0 项。真实审批 CSV 放在仓库外或 temp/、data/private/、data/approvals/。任意目录下的 permission-approvals*.csv 默认忽略，仅保留指定示例。忽略规则不能阻止强制添加、任意改名或清除历史记录。
+3. `actionlint .github/workflows/verify.yml`（1.7.12）通过。按 S01 命令复验，第二次 `npm ci` 安装 1,416 个包，类型、构建和 SPFx 边界通过。新增审计测试前 `npm test` 137 项通过。加入后 `node --test tests/*.test.mjs` 139 项通过。复查脚本文件头、函数说明和关键逻辑中文注释。最终浏览器及远端运行记录见本批 PR 和 #43。
+4. 建议合并前确认 audit 与 regression 通过并审阅基线变化。GitHub 接口未返回 Dependabot alerts、Secret scanning、Push protection 和 main 分支保护状态，均未知。未更改远端设置。后续从本批 PR 的 HEAD 核对 CI 和 Issue 记录，再按授权安排其他阶段。不要据本地结果推断真实代理和 SharePoint 已验收。
+
+#### PR 检查改进
+
+- 以 `315dddd` 为对照，使用 Node 和 yaml 验证工作流只新增按工作流名和 PR 编号分组的并发控制。新提交取消同一 PR 的旧运行。未用连续推送模拟远端取消。
+- `CI=true npm run test:browser -- --list` 发现 76 项。隔离配置副本加一条 `test.only`，本地列表退出 0，CI 列表因 forbidOnly 退出 1。列表检查不执行浏览器测试。
+- `node --test tests/advisories.test.mjs` 两项通过。用隔离的空审计报告和两条过期基线模拟 GitHub Actions，只输出一条含数量的 warning，退出 0。无过期条目或本地环境均无注解。复核脚本中文注释和 AGENTS.md 的 Review guidelines。
+- `node scripts/check-advisories.mjs` 本地退出 1，原有 18 条保留，移除 0，生产命中 0。新增 4 条来自 node-forge 1.4.6（High 1、Moderate 1、Low 2）。`npm explain node-forge` 定位到 SPFx 开发工具 @rushstack/debug-certificate-manager 1.7.30 的 ~1.4.0 约束。四条公告的修复版本从 1.5.0 开始。需单独评估上游兼容升级，未扩大豁免或改动锁文件。合并前核对 PR #45 最新 audit、regression 和 Codex 审查提交。
+
 ## Family 页头、响应式资源导航与 SharePoint 导航偏好
 
 [Epic #31](https://github.com/VigilanteWang/graphpermlist/issues/31) 从已核实的 `main` `5c1b60ce7574cbddd31499676c1d3b8f2b625b03` 建立 `codex/family-header-navigation`。本阶段开始时 #29、#30 已合入。下方审批阶段记录保留当时的交接状态。
