@@ -1110,3 +1110,45 @@ for (const q of [
     ).toBeFocused();
   });
 }
+
+test("expanded Entra grids keep the last permission reachable and restore focus after navigation changes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openGraph(page);
+  await openCategory(page, "Entra ID");
+  await assertCounts(page, { permissionCount: 355, definitionCount: 634 });
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/"))
+      calls.push(new URL(request.url()).pathname);
+  });
+  await page.getByRole("button", { name: "Expand all", exact: true }).click();
+  const grids = page.locator('[role="grid"]');
+  await expect(grids).toHaveCount(123);
+  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  const last = grids
+    .last()
+    .getByRole("button", {
+      name: "VerifiedId-Profile.ReadWrite.All",
+      exact: true,
+    });
+  await last.scrollIntoViewIfNeeded();
+  await last.focus();
+  const main = page.locator("main");
+  const top = await main.evaluate((el) => el.scrollTop);
+  expect(top).toBeGreaterThan(0);
+  expect(calls).toEqual([]);
+  await last.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText(
+    "VerifiedId-Profile.ReadWrite.All",
+  );
+  await page.keyboard.press("Escape");
+  await expect(last).toBeFocused();
+  await expect(grids).toHaveCount(123);
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(top);
+  expect(calls).toEqual([
+    new URL(api).pathname + "/permissions/VerifiedId-Profile.ReadWrite.All",
+  ]);
+});

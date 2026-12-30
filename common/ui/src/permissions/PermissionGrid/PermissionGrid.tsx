@@ -22,7 +22,7 @@ export interface PermissionGridProps {
 }
 
 /** 一个 family 的 permission 表格。同名 permission 合在一行，列里的文案和标签来自命中筛选的 definitions。 */
-export function PermissionGrid({
+function PermissionGridView({
   rows,
   onOpen,
 }: PermissionGridProps): React.ReactElement {
@@ -102,3 +102,6 @@ export function PermissionGrid({
     </div>
   );
 }
+
+/** 按 rows 和 onOpen 的引用复用表格。导航和抽屉更新时跳过渲染，筛选返回新行时重新展示。 */
+export const PermissionGrid = React.memo(PermissionGridView);

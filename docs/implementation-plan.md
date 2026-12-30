@@ -1,5 +1,48 @@
 # Implementation plan
 
+## Epic #36 第二批交互性能
+
+[第一批 PR #45](https://github.com/VigilanteWang/graphpermlist/pull/45) 已合入。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main`、main 均为 `3bcfd86`。本批按授权共用分支 `codex/react-batch-36` 和一个 PR，每步独立提交。仅使用默认 commercial 三资源（1,917 definitions）与示例审批。Node 22.16.0、npm 10.9.2，`npm ci` 安装 1,416 个包，基线 `npm run build` 通过。
+
+### 测量方法
+
+1. 用 `npm run build:shared` 和 `npm run build:api` 编译。按下方回归命令设置示例审批，用 `node tests/browser/start-api.mjs` 在回环地址启动内存 SQLite 服务。用 `npm run export:json -- --output "$dir"` 和 `npm run verify:json -- --output "$dir"` 生成并校验临时快照。
+2. 生产 Web 用 Vite build，API 指向上述服务，JSON 指向同源 current.json。仅在临时构建注入函数入口计数和 ExplorerShell 无依赖数组的 useLayoutEffect 提交计数。Chromium 141.0.7390.37，1440×900，减少动画，逐次新建页面，待数据稳定后操作。CDP Emulation.setCPUThrottlingRate 取 1 和 4。每组 3 次，按指标取中位数，另标的探索样本除外。
+3. 表中调用依次为 PermissionGrid / DefinitionField / 外壳提交。DOM 为 catalog-body 内元素数。耗时依次为 PerformanceObserver 最长任务 / CDP Performance.getMetrics 的 ScriptDuration 和 LayoutDuration 增量，单位 ms。0 表示未观察到 ≥50 ms 的长任务或耗时四舍五入为零。窗口从操作前至结果出现后两帧加 180 ms，正常动画加 550 ms，包含自动化开销，不等同于用户等待时间。GET 为新增目录请求，JSON 查询为本地调用，文件读取另计。
+
+### S02 · [#38](https://github.com/VigilanteWang/graphpermlist/issues/38)
+
+依次进入 Graph → Entra ID 或 Power BI Service，Expand all 后收导航、打开首行、Escape 关闭。base 为 main，memo 仅用 useCallback 稳定引用和 React.memo 默认比较。点击时仍从宿主取 activeElement。两组计数各为 355/634、202/204，焦点回到 APIConnectors.Read.All 和 App.Read.All。ResizeObserver 的卸载 disconnect 保持原样。
+
+| 构建、数据与操作 | 宽度、动效、CPU | 调用 | DOM | 耗时 | GET/JSON 查询 |
+| --- | --- | --- | --- | --- | --- |
+| base graph close | 1440 reduce 1 | 123/2840/1 | 26380 | 186/188/7 | 0/0 |
+| base graph close | 1440 reduce 4 | 123/2840/1 | 26380 | 654/659/20 | 0/0 |
+| base graph nav | 1440 reduce 1 | 123/2840/1 | 26380 | 222/221/26 | 0/0 |
+| base graph nav | 1440 reduce 4 | 123/2840/1 | 26380 | 824/782/106 | 0/0 |
+| base graph open | 1440 reduce 1 | 123/2840/1 | 26380 | 216/192/7 | 1/0 |
+| base graph open | 1440 reduce 4 | 123/2840/1 | 26380 | 862/750/25 | 1/0 |
+| base power close | 1440 reduce 1 | 60/1616/1 | 10048 | 83/84/4 | 0/0 |
+| base power close | 1440 reduce 4 | 60/1616/1 | 10048 | 304/310/15 | 0/0 |
+| base power nav | 1440 reduce 1 | 60/1616/1 | 10048 | 99/107/11 | 0/0 |
+| base power nav | 1440 reduce 4 | 60/1616/1 | 10048 | 382/397/43 | 0/0 |
+| base power open | 1440 reduce 1 | 60/1616/1 | 10048 | 99/92/3 | 1/0 |
+| base power open | 1440 reduce 4 | 60/1616/1 | 10048 | 393/347/11 | 1/0 |
+| memo graph close | 1440 reduce 1 | 0/0/1 | 26380 | 0/18/7 | 0/0 |
+| memo graph close | 1440 reduce 4 | 0/0/1 | 26380 | 202/79/23 | 0/0 |
+| memo graph nav | 1440 reduce 1 | 0/0/1 | 26380 | 56/49/24 | 0/0 |
+| memo graph nav | 1440 reduce 4 | 0/0/1 | 26380 | 223/231/99 | 0/0 |
+| memo graph open | 1440 reduce 1 | 0/0/1 | 26380 | 52/29/6 | 1/0 |
+| memo graph open | 1440 reduce 4 | 0/0/1 | 26380 | 209/109/24 | 1/0 |
+| memo power close | 1440 reduce 1 | 0/0/1 | 10048 | 0/11/4 | 0/0 |
+| memo power close | 1440 reduce 4 | 0/0/1 | 10048 | 69/38/14 | 0/0 |
+| memo power nav | 1440 reduce 1 | 0/0/1 | 10048 | 0/29/11 | 0/0 |
+| memo power nav | 1440 reduce 4 | 0/0/1 | 10048 | 104/111/41 | 0/0 |
+| memo power open | 1440 reduce 1 | 0/0/1 | 10048 | 0/20/3 | 1/0 |
+| memo power open | 1440 reduce 4 | 0/0/1 | 10048 | 86/68/11 | 1/0 |
+
+定向运行 `npm run test:browser -- catalog.spec.ts -g "expanded Entra|User.Read opens|search expansion"`，3 项通过，含末行详情关闭后的滚动位置和键盘焦点。
+
 ## Epic #36 第一批安全检查
 
 [父需求 #36](https://github.com/VigilanteWang/graphpermlist/issues/36) 本批按授权合用分支 `codex/security-batch-36` 和一个 PR，各 Issue 独立提交。主工作树初始干净，`git fetch origin main`、`git ls-remote origin refs/heads/main` 与本地 main 同为 `6c27a5fdc9753e3e1ef72a0413474c40a0ef1e96`，开始时没有开放 PR。
